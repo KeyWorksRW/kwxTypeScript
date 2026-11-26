@@ -11,13 +11,13 @@ export class kwxRendererNative extends wxRendererNative {
     return this._ptr;
   }
 
-  Delete(): void {
+  override Delete(): void {
     if (this._disposed || this._borrowed) return;
     this._disposed = true;
     lib.symbols.kwxRendererNative_Delete(this._ptr);
   }
 
-  [Symbol.dispose](): void {
+  override [Symbol.dispose](): void {
     this.Delete();
   }
 

@@ -13,12 +13,11 @@
 // 16x16 null.xpm placeholder and the 32x32 sample.xpm frame icon are the same
 // artwork converted to SVG and loaded at run time from this folder.
 //
-// Reported deviation: a custom wxArtProvider subclass cannot be plugged in from
-// the TypeScript runtime — the only callback shape available is
-// `void(pointer, pointer, pointer)`, while kwxArtProv's CreateBitmap callback
-// must *return* a wxBitmap pointer. File/Plug-in art provider therefore drives
-// an equivalent local provider that answers exactly the four wxART_MESSAGE_BOX
-// ids MyArtProvider::CreateBitmap() answered.
+// File/Plug-in art provider installs the real MyArtProvider: kwxArtProv is
+// kwxFFI's wxArtProvider subclass hook, so Push()/Pop() below drive the actual
+// wxWidgets art-provider stack. Its data callback publishes the artwork through
+// kwxArtProv_SetCreateBitmapResult, and wxWidgets then rescales or extends it
+// exactly as it does for the C++ provider.
 
 declare const __dirname: string;
 
@@ -27,12 +26,14 @@ import {
     ART_ADD_BOOKMARK,
     ART_BUTTON,
     ART_CDROM,
+    ART_CLOSE,
     ART_CMN_DIALOG,
     ART_COPY,
     ART_CROSS_MARK,
     ART_CUT,
     ART_DELETE,
     ART_DEL_BOOKMARK,
+    ART_EDIT,
     ART_ERROR,
     ART_EXECUTABLE_FILE,
     ART_FILE_OPEN,
@@ -52,6 +53,8 @@ import {
     ART_GO_HOME,
     ART_GO_TO_PARENT,
     ART_GO_UP,
+    ART_GOTO_FIRST,
+    ART_GOTO_LAST,
     ART_HARDDISK,
     ART_HELP,
     ART_HELP_BOOK,
@@ -64,26 +67,30 @@ import {
     ART_LIST_VIEW,
     ART_MENU,
     ART_MESSAGE_BOX,
+    ART_MINUS,
     ART_MISSING_IMAGE,
     ART_NEW,
     ART_NEW_DIR,
     ART_NORMAL_FILE,
     ART_OTHER,
     ART_PASTE,
+    ART_PLUS,
     ART_PRINT,
     ART_QUESTION,
     ART_QUIT,
     ART_REDO,
+    ART_REFRESH,
     ART_REMOVABLE,
     ART_REPORT_VIEW,
+    ART_STOP,
     ART_TICK_MARK,
     ART_TIP,
     ART_TOOLBAR,
     ART_UNDO,
     ART_WARNING,
     BORDER_SUNKEN,
+    createKwxArtProv,
     createWxBitmapDefault,
-    createWxBitmapFromImage,
     createWxBoxSizer,
     createWxBusyCursor,
     createWxButton,
@@ -124,10 +131,10 @@ import {
     LogError,
     LogMessage,
     LogWarning,
+    kwxArtProv,
     kwxMessageBox,
     OK,
     readAndDeleteWxString,
-    readWxString,
     RESIZE_BORDER,
     RIGHT,
     run,
@@ -139,6 +146,7 @@ import {
     wrapWxLog,
     wxArtProvider_GetBitmap,
     wxArtProvider_GetIcon,
+    wxArtProvider_Pop,
     wxBitmap,
     wxBitmapBundle_FromSVGFile,
     wxBitmapBundle,
@@ -158,11 +166,12 @@ import {
     wxStaticBitmap,
     wxStaticText,
     wxString,
-    wxStringClientData,
+    wxStringClientData_FromClientData,
     wxVersionString,
     wxWindow,
+    wrapWxStringClientData,
 } from "kwx";
-import { Callback, exit, Pointer } from "kwx/platform";
+import { Callback, exit, Pointer, readCString } from "kwx/platform";
 
 // ---------------------------------------------------------------------------
 // IDs — arttest.cpp:59-65
@@ -298,17 +307,21 @@ function releaseAssets(): void
 // Art id / client tables — artbrows.cpp:45-118
 // ---------------------------------------------------------------------------
 
+/**
+ * A wxART_* id or client is a wxString in C++, but the binding exports each
+ * one as a JS string, so the tables and the callback compare strings.
+ */
 interface ArtEntry
 {
     /** The C++ label: the stringized art id, e.g. "wxART_ERROR". */
     label: string;
-    id: Pointer;
+    id: string;
 }
 
 interface ClientEntry
 {
     label: string;
-    client: Pointer;
+    client: string;
 }
 
 /**
@@ -329,28 +342,15 @@ const CLIENT_IDS: ClientEntry[] = [
 /**
  * The art ids FillBitmaps() inserts, in source order.
  *
- * Eight of them (wxART_GOTO_FIRST, wxART_GOTO_LAST, wxART_PLUS, wxART_MINUS,
- * wxART_CLOSE, wxART_EDIT, wxART_REFRESH, wxART_STOP) have no exported constant
- * in the current kwxFFI build. wx/artprov.h defines every wxART_* with
- * wxART_MAKE_ART_ID(), i.e. a plain string literal of the macro name, so the
- * identical id is reproduced with a wxString of that literal.
+ * Every wxART_* id is the exported constant, so the table is exactly the
+ * ART_ICON() list of artbrows.cpp:61-118.
  */
 let artTable: ArtEntry[] = [];
-
-/** wxStrings created for the art ids that have no exported constant. */
-const extraArtIdStrings: wxString[] = [];
-
-function extraArtId(label: string): Pointer
-{
-    const value = createWxString(label);
-    extraArtIdStrings.push(value);
-    return value.ptr;
-}
 
 function buildArtTable(): void
 {
     const entries: ArtEntry[] = [];
-    const add = (label: string, id: Pointer) => { entries.push({ label, id }); };
+    const add = (label: string, id: string) => { entries.push({ label, id }); };
 
     add("wxART_ERROR", ART_ERROR);
     add("wxART_QUESTION", ART_QUESTION);
@@ -369,8 +369,8 @@ function buildArtTable(): void
     add("wxART_GO_DOWN", ART_GO_DOWN);
     add("wxART_GO_TO_PARENT", ART_GO_TO_PARENT);
     add("wxART_GO_HOME", ART_GO_HOME);
-    add("wxART_GOTO_FIRST", extraArtId("wxART_GOTO_FIRST"));
-    add("wxART_GOTO_LAST", extraArtId("wxART_GOTO_LAST"));
+    add("wxART_GOTO_FIRST", ART_GOTO_FIRST);
+    add("wxART_GOTO_LAST", ART_GOTO_LAST);
     add("wxART_PRINT", ART_PRINT);
     add("wxART_HELP", ART_HELP);
     add("wxART_TIP", ART_TIP);
@@ -395,31 +395,26 @@ function buildArtTable(): void
     add("wxART_PASTE", ART_PASTE);
     add("wxART_UNDO", ART_UNDO);
     add("wxART_REDO", ART_REDO);
-    add("wxART_PLUS", extraArtId("wxART_PLUS"));
-    add("wxART_MINUS", extraArtId("wxART_MINUS"));
-    add("wxART_CLOSE", extraArtId("wxART_CLOSE"));
+    add("wxART_PLUS", ART_PLUS);
+    add("wxART_MINUS", ART_MINUS);
+    add("wxART_CLOSE", ART_CLOSE);
     add("wxART_QUIT", ART_QUIT);
     add("wxART_FIND", ART_FIND);
     add("wxART_FIND_AND_REPLACE", ART_FIND_AND_REPLACE);
-    add("wxART_EDIT", extraArtId("wxART_EDIT"));
+    add("wxART_EDIT", ART_EDIT);
     add("wxART_FULL_SCREEN", ART_FULL_SCREEN);
     add("wxART_HARDDISK", ART_HARDDISK);
     add("wxART_FLOPPY", ART_FLOPPY);
     add("wxART_CDROM", ART_CDROM);
     add("wxART_REMOVABLE", ART_REMOVABLE);
-    add("wxART_REFRESH", extraArtId("wxART_REFRESH"));
-    add("wxART_STOP", extraArtId("wxART_STOP"));
+    add("wxART_REFRESH", ART_REFRESH);
+    add("wxART_STOP", ART_STOP);
 
     artTable = entries;
 }
 
 function releaseArtTable(): void
 {
-    for (const value of extraArtIdStrings)
-    {
-        value.Delete();
-    }
-    extraArtIdStrings.length = 0;
     artTable = [];
 }
 
@@ -427,23 +422,22 @@ function releaseArtTable(): void
 // MyArtProvider — arttest.cpp:108-136
 // ---------------------------------------------------------------------------
 
-/** The fixed pixel size of the art MyArtProvider returns. */
-const PROVIDER_ART_SIZE = 48;
+/** The pushed provider, or null while no provider is plugged in. */
+let artProvider: kwxArtProv | null = null;
 
-/** Set by File/Plug-in art provider: wxArtProvider::Push(new MyArtProvider). */
-let plugInProviderActive = false;
-
-/** readWxString(ART_MESSAGE_BOX) — the client MyArtProvider answers. */
-let messageBoxClientName = "";
+/** The callback that publishes MyArtProvider's artwork. */
+let artProviderCallback: Callback | null = null;
 
 /**
- * MyArtProvider::CreateBitmap(): the four standard message-box icons for the
- * wxART_MESSAGE_BOX client, wxNullBitmap for every other id or client.
+ * MyArtProvider::CreateBitmap() — arttest.cpp:120-136.
+ *
+ * The id and client are matched as text because the callback receives UTF-8
+ * buffers, not wxStrings; ART_* are already JS strings, so they are compared
+ * directly. Only the four wxART_MESSAGE_BOX ids are answered.
  */
-function customBundle(id: Pointer, clientName: string): wxBitmapBundle | null
+function artworkFor(id: string, client: string): wxBitmapBundle | null
 {
-    if (!plugInProviderActive) return null;
-    if (clientName !== messageBoxClientName) return null;
+    if (client !== ART_MESSAGE_BOX) return null;
 
     if (id === ART_INFORMATION) return assets.info;
     if (id === ART_ERROR) return assets.error;
@@ -452,76 +446,86 @@ function customBundle(id: Pointer, clientName: string): wxBitmapBundle | null
     return null;
 }
 
-/** wxArtProvider::GetBitmap(id, client, size). */
-function requestArtBitmap(
-    id: Pointer, client: Pointer, clientName: string,
-    width: number, height: number): wxBitmap | null
+/**
+ * kwxArtProv's data callback: publish the matching 48x48 artwork through
+ * kwxArtProv_SetCreateBitmapResult(). Publishing nothing leaves the null
+ * bitmap, which is exactly MyArtProvider returning wxNullBitmap.
+ */
+function onCreateBitmap(idPtr: Pointer, clientPtr: Pointer): void
 {
-    const custom = customBundle(id, clientName);
-    if (!custom)
-    {
-        return wxArtProvider_GetBitmap(id, client, width, height);
-    }
+    const provider = artProvider;
+    if (!provider || !idPtr || !clientPtr) return;
 
-    // MyArtProvider hands over its fixed 48x48 bitmap whatever size is asked
-    // for; wxArtProvider::RescaleOrResizeIfNeeded() then adapts it.
-    const art = custom.GetBitmap(PROVIDER_ART_SIZE, PROVIDER_ART_SIZE);
-    if (!art) return null;
+    const needed = artworkFor(readCString(idPtr), readCString(clientPtr));
+    if (!needed) return;
 
-    if (width <= 0 || height <= 0) return art;
-    if (width === PROVIDER_ART_SIZE && height === PROVIDER_ART_SIZE) return art;
-
-    if (width < PROVIDER_ART_SIZE || height < PROVIDER_ART_SIZE)
-    {
-        // Scaling down: the same vector artwork is rendered at the target size.
-        // Dimensions and artwork match wxBitmap::Rescale() of the 48x48 raster;
-        // the sampled pixels differ slightly because the vector is rendered at
-        // the target size instead of being area-averaged from the raster.
-        const scaled = custom.GetBitmap(width, height);
-        art.Delete();
-        return scaled;
-    }
-
-    // Larger than the provider art: wxArtProvider pads it into a transparent
-    // bitmap of the requested size (its ExtendBitmap path). No size offered by
-    // this sample is an integer multiple of 48, so the upscale-by-integer-factor
-    // branch of RescaleOrResizeIfNeeded() is unreachable here.
-    const padded = padBitmapCentered(art, width, height);
-    if (!padded) return art;
-    art.Delete();
-    return padded;
-}
-
-/** artprov.cpp's ExtendBitmap(): paste the art into a larger transparent image. */
-function padBitmapCentered(bitmap: wxBitmap, width: number, height: number): wxBitmap | null
-{
-    const image = bitmap.ConvertToImage();
-    if (!image) return null;
+    const bitmap = needed.GetBitmap(48, 48);
+    if (!bitmap) return;
     try
     {
-        const offsetX = Math.floor((width - bitmap.GetWidth()) / 2);
-        const offsetY = Math.floor((height - bitmap.GetHeight()) / 2);
-        image.Resize(width, height, offsetX, offsetY, -1, -1, -1);
-        return createWxBitmapFromImage(image.ptr, -1);
+        // SetCreateBitmapResult() copies the bitmap, so it can be freed here.
+        provider.SetCreateBitmapResult(bitmap.ptr);
     }
     finally
     {
-        image.Delete();
+        bitmap.Delete();
     }
 }
 
 /**
- * wxArtProvider::GetIcon(id, client, size). For the custom provider the vector
- * art is rendered at the icon size, giving the same artwork and dimensions as
- * wxArtProvider rescaling the fixed 48x48 bitmap.
+ * File/Plug-in art provider, checked: wxArtProvider::Push(new MyArtProvider).
  */
-function requestArtIcon(
-    id: Pointer, client: Pointer, clientName: string,
-    width: number, height: number): wxIcon | null
+function pushArtProvider(): void
 {
-    const custom = customBundle(id, clientName);
-    if (custom) return custom.GetIcon(width, height);
+    if (artProvider) return;
 
+    const callback = new Callback(
+        { parameters: ["pointer", "pointer", "pointer"], result: "void" },
+        (_data, idPtr, clientPtr) => { onCreateBitmap(idPtr, clientPtr); },
+    );
+    const provider = createKwxArtProv(null, null);
+    if (!provider)
+    {
+        callback.close();
+        return;
+    }
+
+    provider.SetOnCreateBitmapWithData(callback.pointer, null);
+    provider.Push();
+
+    artProvider = provider;
+    artProviderCallback = callback;
+}
+
+/** File/Plug-in art provider, unchecked: wxArtProvider::Pop(). */
+function popArtProvider(): void
+{
+    if (!artProvider) return;
+
+    // wxArtProvider::Pop() removes the latest provider *and deletes it*, so the
+    // helper is gone here: it must not be released, and nothing may touch it
+    // again. Dropping the reference is all that is left to do.
+    wxArtProvider_Pop();
+    artProvider = null;
+
+    if (artProviderCallback)
+    {
+        artProviderCallback.close();
+        artProviderCallback = null;
+    }
+}
+
+/** wxArtProvider::GetBitmap(id, client, size) on the real provider stack. */
+function requestArtBitmap(
+    id: string, client: string, width: number, height: number): wxBitmap | null
+{
+    return wxArtProvider_GetBitmap(id, client, width, height);
+}
+
+/** wxArtProvider::GetIcon(id, client, size) on the real provider stack. */
+function requestArtIcon(
+    id: string, client: string, width: number, height: number): wxIcon | null
+{
     return wxArtProvider_GetIcon(id, client, width, height);
 }
 
@@ -553,12 +557,10 @@ interface BrowserState
     text: wxStaticText;
     sizes: wxChoice;
     choice: wxChoice;
-    /** m_client — an owned wxString holding the current wxArtClient id. */
-    client: wxString | null;
-    /** The same value as a JS string, used by the custom provider match. */
-    clientName: string;
+    /** m_client — the current wxArtClient id, a js string in this binding. */
+    client: string;
     /** m_currentArtId */
-    currentArtId: Pointer;
+    currentArtId: string;
     events: BoundEvent[];
 }
 
@@ -580,15 +582,14 @@ function fillClients(choice: wxChoice): void
 
 /** FillBitmaps(): one row per art id; image 0 when the id has no art. */
 function fillBitmaps(
-    state: BrowserState, images: wxImageList,
-    client: Pointer, clientName: string): void
+    state: BrowserState, images: wxImageList, client: string): void
 {
     for (let index = 0; index < artTable.length; ++index)
     {
         const entry = artTable[index];
         let imageIndex = 0;
 
-        const icon = requestArtIcon(entry.id, client, clientName, 16, 16);
+        const icon = requestArtIcon(entry.id, client, 16, 16);
         if (icon)
         {
             try
@@ -621,13 +622,14 @@ function selectedBitmapSize(state: BrowserState): number
  * the dimensions it actually came back with.
  */
 function setArtBitmap(
-    state: BrowserState, id: Pointer, client: Pointer,
-    clientName: string, size: number): void
+    state: BrowserState, id: string, client: string, size: number): void
 {
-    const bitmap = requestArtBitmap(id, client, clientName, size, size);
+    const bitmap = requestArtBitmap(id, client, size, size);
 
-    const width = bitmap ? bitmap.GetWidth() : 0;
-    const height = bitmap ? bitmap.GetHeight() : 0;
+    // wxNullBitmap reports -1 for both dimensions, so an absent art result
+    // sizes the canvas and labels it exactly as the C++ sample does.
+    const width = bitmap ? bitmap.GetWidth() : -1;
+    const height = bitmap ? bitmap.GetHeight() : -1;
 
     // m_canvas->SetSize(bmp.GetWidth(), bmp.GetHeight())
     state.canvas.SetSize(-1, -1, width, height, SIZE_USE_EXISTING);
@@ -660,6 +662,7 @@ function setArtBitmap(
 function setArtClient(state: BrowserState, clientName: string): void
 {
     const busy = createWxBusyCursor();
+    state.client = clientName;
 
     const images = createWxImageList(16, 16, true, 0);
 
@@ -667,11 +670,6 @@ function setArtClient(state: BrowserState, clientName: string): void
     if (selection < 0) selection = 0;
 
     state.list.DeleteAllItems();
-
-    const client = createWxString(clientName);
-    const previous = state.client;
-    state.client = client;
-    state.clientName = clientName;
 
     if (images)
     {
@@ -692,7 +690,7 @@ function setArtClient(state: BrowserState, clientName: string): void
             }
         }
 
-        fillBitmaps(state, images, client.ptr, clientName);
+        fillBitmaps(state, images, clientName);
 
         // m_list->AssignImageList(img, wxIMAGE_LIST_SMALL) — the list takes
         // ownership of the image list.
@@ -702,14 +700,15 @@ function setArtClient(state: BrowserState, clientName: string): void
     state.list.SetColumnWidth(0, LIST_AUTOSIZE);
     state.list.SetItemState(selection, LIST_STATE_FOCUSED, LIST_STATE_FOCUSED);
 
-    if (previous) previous.Delete();
+    // The dialog owns no wxString for m_client any more: m_client is the js
+    // string this binding uses for a wxArtClient.
 
     // C++ SetArtClient() overwrites m_client only: m_currentArtId keeps its
     // previous value (wxART_ERROR if no row has ever been selected).
     const entry = artTable[selection];
     if (entry)
     {
-        setArtBitmap(state, entry.id, client.ptr, clientName, -1);
+        setArtBitmap(state, entry.id, clientName, -1);
     }
 
     if (busy) busy.Delete();
@@ -904,8 +903,7 @@ function createArtBrowserDialog(parent: wxFrame): BrowserState | null
 
     const state: BrowserState = {
         dialog, list, canvas, text, sizes, choice,
-        client: null,
-        clientName: "",
+        client: "",
         currentArtId: ART_ERROR,
         events: [],
     };
@@ -920,32 +918,37 @@ function createArtBrowserDialog(parent: wxFrame): BrowserState | null
         if (!entry || !state.client) return;
 
         state.currentArtId = entry.id;
-        setArtBitmap(state, entry.id, state.client.ptr, state.clientName,
-            selectedBitmapSize(state));
+        setArtBitmap(state, entry.id, state.client, selectedBitmapSize(state));
     });
 
     bindEvent(state, sizes, sizeChoiceId, sizeChoiceId, EVT_CHOICE, () =>
     {
         if (!state.client) return;
-        setArtBitmap(state, state.currentArtId, state.client.ptr, state.clientName,
+        setArtBitmap(state, state.currentArtId, state.client,
             selectedBitmapSize(state));
     });
 
-    bindEvent(state, choice, ID_ANY, ID_ANY, EVT_CHOICE, () =>
+    bindEvent(state, choice, ID_ANY, ID_ANY, EVT_CHOICE, (eventPtr) =>
     {
-        const data = state.choice.GetClientObject(state.choice.GetSelection());
+        // wxStringClientData *data = (wxStringClientData *)event.GetClientObject()
+        // — the cast is the binding's dynamic_cast helper, so a client object of
+        // another type yields null instead of being misread.
+        const event = new wxCommandEvent(eventPtr);
+        const data = event.GetClientObject();
         if (!data) return;
 
-        const stringData = new wxStringClientData(data.ptr, true);
-        const value = stringData.GetData();
+        const stringDataPtr = wxStringClientData_FromClientData(data.ptr);
+        if (!stringDataPtr) return;
+
+        // GetClientObject() borrows the choice's wxStringClientData.
+        const value = wrapWxStringClientData(stringDataPtr).GetData();
         if (!value) return;
 
         // wxStringClientData::GetData() hands back a new wxString.
-        const clientName = readAndDeleteWxString(value.ptr);
-        setArtClient(state, clientName);
+        setArtClient(state, readAndDeleteWxString(value.ptr));
     });
 
-    setArtClient(state, readWxString(ART_MESSAGE_BOX));
+    setArtClient(state, ART_MESSAGE_BOX);
 
     return state;
 }
@@ -960,7 +963,6 @@ function showArtBrowserDialog(frame: wxFrame): void
 
     releaseEvents(state);
     state.dialog.Destroy();
-    if (state.client) state.client.Delete();
 }
 
 // ---------------------------------------------------------------------------
@@ -1099,6 +1101,24 @@ function bindMenu(
     state.closures.push(closure);
 }
 
+/**
+ * Close the frame handlers' callbacks after run() returns.
+ *
+ * There is deliberately no UnbindClosure() here: OnQuit calls Close(true) and
+ * this sample installs no EVT_CLOSE_WINDOW handler, so wxWidgets destroys the
+ * frame and the whole handler chain with it. Reaching into a destroyed frame to
+ * unbind would be a use-after-free; the closures were owned by that chain.
+ */
+function releaseFrameEvents(state: FrameState): void
+{
+    for (const callback of state.callbacks)
+    {
+        callback.close();
+    }
+    state.callbacks.length = 0;
+    state.closures.length = 0;
+}
+
 /** MyFrame::OnLogs — the wxUSE_LOG branch of arttest.cpp:186-196. */
 function showLogSample(): void
 {
@@ -1150,7 +1170,14 @@ function connectFrameEvents(state: FrameState): void
     bindMenu(state, ID_PLUG_PROVIDER, (eventPtr) =>
     {
         const event = new wxCommandEvent(eventPtr);
-        plugInProviderActive = event.IsChecked();
+        if (event.IsChecked())
+        {
+            pushArtProvider();
+        }
+        else
+        {
+            popArtProvider();
+        }
     });
 }
 
@@ -1171,7 +1198,6 @@ export function main(): number
     // Everything below needs the native symbol table, so it runs after
     // initialize(): SIZE_CHOICE_ID, the art id table and the SVG assets.
     sizeChoiceId = wxNewId();
-    messageBoxClientName = readWxString(ART_MESSAGE_BOX);
     loadAssets();
     buildArtTable();
 
@@ -1193,10 +1219,19 @@ export function main(): number
 
     const exitCode = run();
 
-    for (const callback of state.callbacks)
+    releaseFrameEvents(state);
+
+    // The provider's callback is only meaningful while it is on the stack.
+    // Popping it keeps the art-provider stack balanced with the C++ sample,
+    // which lets wxWidgets destroy the provider at exit.
+    if (artProvider)
     {
-        callback.close();
+        wxArtProvider_Pop();
+        artProvider = null;
+        if (artProviderCallback) artProviderCallback.close();
+        artProviderCallback = null;
     }
+
     releaseArtTable();
     releaseAssets();
     shutdown();

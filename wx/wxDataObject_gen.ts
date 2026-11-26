@@ -23,7 +23,7 @@ export class wxDataObject {
   GetPreferredFormat(direction: number): wxDataFormat | null {
     const rawPtr = lib.symbols.wxDataObject_GetPreferredFormat(this._ptr, direction);
     if (rawPtr === null) return null;
-    return new wxDataFormat(rawPtr, true);
+    return new wxDataFormat(rawPtr);
   }
 
   GetFormatCount(direction: number): number {
@@ -44,6 +44,10 @@ export class wxDataObject {
 
   SetData(format: Pointer, length: number, buffer: Pointer): boolean {
     return (lib.symbols.wxDataObject_SetData(this._ptr, format, length, buffer) as number) !== 0;
+  }
+
+  GetAllFormats(formats: Pointer, direction: number): void {
+    lib.symbols.wxDataObject_GetAllFormats(this._ptr, formats, direction);
   }
 
 }

@@ -2,6 +2,7 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 
 export class wxFontEnumerator {
@@ -29,8 +30,34 @@ export class wxFontEnumerator {
     this.Delete();
   }
 
-  EnumerateEncodings(facename: Pointer): boolean {
-    return (lib.symbols.wxFontEnumerator_EnumerateEncodings(this._ptr, facename) as number) !== 0;
+  SetOnFacename(pFunction: Pointer): void {
+    lib.symbols.wxFontEnumerator_SetOnFacename(this._ptr, pFunction);
+  }
+
+  SetOnFontEncoding(pFunction: Pointer): void {
+    lib.symbols.wxFontEnumerator_SetOnFontEncoding(this._ptr, pFunction);
+  }
+
+  SetOnFacenameWithData(pFunction: Pointer, data: Pointer): void {
+    lib.symbols.wxFontEnumerator_SetOnFacenameWithData(this._ptr, pFunction, data);
+  }
+
+  SetOnFontEncodingWithData(pFunction: Pointer, data: Pointer): void {
+    lib.symbols.wxFontEnumerator_SetOnFontEncodingWithData(this._ptr, pFunction, data);
+  }
+
+  SetHookResult(keepGoing: boolean): void {
+    lib.symbols.wxFontEnumerator_SetHookResult(this._ptr, keepGoing ? 1 : 0);
+  }
+
+  EnumerateEncodings(facename: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof facename === "string") __s0 = createWxString(facename);
+      return (lib.symbols.wxFontEnumerator_EnumerateEncodings(this._ptr, __s0 ? __s0.ptr : (facename as Pointer)) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   EnumerateFacenames(encoding: number, fixedWidthOnly: number): boolean {
@@ -41,8 +68,37 @@ export class wxFontEnumerator {
     return lib.symbols.wxFontEnumerator_EnumerateFacenamesToArray(this._ptr, encoding, fixedWidthOnly ? 1 : 0, out);
   }
 
-  EnumerateEncodingsToArray(facename: Pointer, out: Pointer): number {
-    return lib.symbols.wxFontEnumerator_EnumerateEncodingsToArray(this._ptr, facename, out);
+  EnumerateEncodingsToArray(facename: string | Pointer, out: Pointer): number {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof facename === "string") __s0 = createWxString(facename);
+      return lib.symbols.wxFontEnumerator_EnumerateEncodingsToArray(this._ptr, __s0 ? __s0.ptr : (facename as Pointer), out);
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  OnFacename(facename: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof facename === "string") __s0 = createWxString(facename);
+      return (lib.symbols.wxFontEnumerator_OnFacename(this._ptr, __s0 ? __s0.ptr : (facename as Pointer)) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  OnFontEncoding(facename: string | Pointer, encoding: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof facename === "string") __s0 = createWxString(facename);
+      if (typeof encoding === "string") __s1 = createWxString(encoding);
+      return (lib.symbols.wxFontEnumerator_OnFontEncoding(this._ptr, __s0 ? __s0.ptr : (facename as Pointer), __s1 ? __s1.ptr : (encoding as Pointer)) as number) !== 0;
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
   }
 
 }

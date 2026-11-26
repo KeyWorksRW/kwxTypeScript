@@ -24,7 +24,7 @@ export class wxGridSizer extends wxSizer {
   override CalcMin(): wxSize | null {
     const rawPtr = lib.symbols.wxGridSizer_CalcMin(this._ptr);
     if (rawPtr === null) return null;
-    return new wxSize(rawPtr, true);
+    return new wxSize(rawPtr);
   }
 
   GetCols(): number {
@@ -67,6 +67,12 @@ export class wxGridSizer extends wxSizer {
 
 export function createWxGridSizer(rows: number, cols: number, vgap: number, hgap: number): wxGridSizer | null {
     const rawPtr = lib.symbols.wxGridSizer_Create(rows, cols, vgap, hgap);
+    if (rawPtr === null) return null;
+    return new wxGridSizer(rawPtr);
+}
+
+export function createWxGridSizer2(rows: number, cols: number, vgap: number, hgap: number): wxGridSizer | null {
+    const rawPtr = lib.symbols.wxGridSizer_Create2(rows, cols, vgap, hgap);
     if (rawPtr === null) return null;
     return new wxGridSizer(rawPtr);
 }

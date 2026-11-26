@@ -19,9 +19,15 @@ export class wxGridCellStringRenderer extends wxGridCellRenderer {
   override GetPreferredSize(grid: Pointer, attr: Pointer, dc: Pointer, row: number, col: number): wxSize | null {
     const rawPtr = lib.symbols.wxGridCellStringRenderer_GetPreferredSize(this._ptr, grid, attr, dc, row, col);
     if (rawPtr === null) return null;
-    return new wxSize(rawPtr, true);
+    return new wxSize(rawPtr);
   }
 
+}
+
+export function createWxGridCellStringRenderer(): wxGridCellStringRenderer | null {
+    const rawPtr = lib.symbols.wxGridCellStringRenderer_Ctor();
+    if (rawPtr === null) return null;
+    return new wxGridCellStringRenderer(rawPtr);
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

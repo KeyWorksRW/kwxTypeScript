@@ -4,6 +4,7 @@ import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxAuiTabArt } from "./wxAuiTabArt_gen.ts";
+import { wxFont } from "./wxFont_gen.ts";
 
 export class wxAuiGenericTabArt extends wxAuiTabArt {
   /** Returns the underlying native pointer. */
@@ -23,6 +24,26 @@ export class wxAuiGenericTabArt extends wxAuiTabArt {
 
   override SetActiveColour(colour: Pointer): void {
     lib.symbols.wxAuiGenericTabArt_SetActiveColour(this._ptr, colour);
+  }
+
+  override GetNormalFont(): wxFont | null {
+    const rawPtr = lib.symbols.wxAuiGenericTabArt_GetNormalFont(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxFont(rawPtr);
+  }
+
+  override GetSelectedFont(): wxFont | null {
+    const rawPtr = lib.symbols.wxAuiGenericTabArt_GetSelectedFont(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxFont(rawPtr);
+  }
+
+  override UpdateColoursFromSystem(): void {
+    lib.symbols.wxAuiGenericTabArt_UpdateColoursFromSystem(this._ptr);
+  }
+
+  override UpdateDpi(): void {
+    lib.symbols.wxAuiGenericTabArt_UpdateDpi(this._ptr);
   }
 
 }

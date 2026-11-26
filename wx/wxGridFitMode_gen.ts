@@ -29,6 +29,22 @@ export class wxGridFitMode {
     this.Delete();
   }
 
+  GetEllipsizeMode(): number {
+    return lib.symbols.wxGridFitMode_GetEllipsizeMode(this._ptr);
+  }
+
+  IsClip(): boolean {
+    return (lib.symbols.wxGridFitMode_IsClip(this._ptr) as number) !== 0;
+  }
+
+  IsOverflow(): boolean {
+    return (lib.symbols.wxGridFitMode_IsOverflow(this._ptr) as number) !== 0;
+  }
+
+  IsSpecified(): boolean {
+    return (lib.symbols.wxGridFitMode_IsSpecified(this._ptr) as number) !== 0;
+  }
+
 }
 
 export function createWxGridFitMode(): wxGridFitMode | null {

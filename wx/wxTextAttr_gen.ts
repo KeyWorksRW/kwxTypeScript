@@ -2,8 +2,10 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxArrayInt } from "./wxArrayInt_gen.ts";
+import { wxColour } from "./wxColour_gen.ts";
 
 export class wxTextAttr {
   protected readonly _ptr: Pointer;
@@ -62,8 +64,14 @@ export class wxTextAttr {
     lib.symbols.wxTextAttr_SetFlags(this._ptr, flags);
   }
 
-  SetFontFaceName(faceName: Pointer): void {
-    lib.symbols.wxTextAttr_SetFontFaceName(this._ptr, faceName);
+  SetFontFaceName(faceName: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof faceName === "string") __s0 = createWxString(faceName);
+      lib.symbols.wxTextAttr_SetFontFaceName(this._ptr, __s0 ? __s0.ptr : (faceName as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   SetFontSize(pointSize: number): void {
@@ -146,6 +154,354 @@ export class wxTextAttr {
     const rawPtr = lib.symbols.wxTextAttr_GetTabs(this._ptr);
     if (rawPtr === null) return null;
     return new wxArrayInt(rawPtr);
+  }
+
+  AddFlag(flag: bigint): void {
+    lib.symbols.wxTextAttr_AddFlag(this._ptr, flag);
+  }
+
+  GetBulletFont(): Pointer {
+    return lib.symbols.wxTextAttr_GetBulletFont(this._ptr);
+  }
+
+  GetBulletName(): Pointer {
+    return lib.symbols.wxTextAttr_GetBulletName(this._ptr);
+  }
+
+  GetBulletNumber(): number {
+    return lib.symbols.wxTextAttr_GetBulletNumber(this._ptr);
+  }
+
+  GetBulletStyle(): number {
+    return lib.symbols.wxTextAttr_GetBulletStyle(this._ptr);
+  }
+
+  GetBulletText(): Pointer {
+    return lib.symbols.wxTextAttr_GetBulletText(this._ptr);
+  }
+
+  GetCharacterStyleName(): Pointer {
+    return lib.symbols.wxTextAttr_GetCharacterStyleName(this._ptr);
+  }
+
+  GetFlags(): bigint {
+    return lib.symbols.wxTextAttr_GetFlags(this._ptr) as bigint;
+  }
+
+  GetFontEncoding(): number {
+    return lib.symbols.wxTextAttr_GetFontEncoding(this._ptr);
+  }
+
+  GetFontFaceName(): Pointer {
+    return lib.symbols.wxTextAttr_GetFontFaceName(this._ptr);
+  }
+
+  GetFontFamily(): number {
+    return lib.symbols.wxTextAttr_GetFontFamily(this._ptr);
+  }
+
+  GetFontSize(): number {
+    return lib.symbols.wxTextAttr_GetFontSize(this._ptr);
+  }
+
+  GetFontStrikethrough(): boolean {
+    return (lib.symbols.wxTextAttr_GetFontStrikethrough(this._ptr) as number) !== 0;
+  }
+
+  GetFontStyle(): number {
+    return lib.symbols.wxTextAttr_GetFontStyle(this._ptr);
+  }
+
+  GetFontUnderlined(): boolean {
+    return (lib.symbols.wxTextAttr_GetFontUnderlined(this._ptr) as number) !== 0;
+  }
+
+  GetFontWeight(): number {
+    return lib.symbols.wxTextAttr_GetFontWeight(this._ptr);
+  }
+
+  GetLeftSubIndent(): bigint {
+    return lib.symbols.wxTextAttr_GetLeftSubIndent(this._ptr) as bigint;
+  }
+
+  GetLineSpacing(): number {
+    return lib.symbols.wxTextAttr_GetLineSpacing(this._ptr);
+  }
+
+  GetListStyleName(): Pointer {
+    return lib.symbols.wxTextAttr_GetListStyleName(this._ptr);
+  }
+
+  GetOutlineLevel(): number {
+    return lib.symbols.wxTextAttr_GetOutlineLevel(this._ptr);
+  }
+
+  GetParagraphSpacingBefore(): number {
+    return lib.symbols.wxTextAttr_GetParagraphSpacingBefore(this._ptr);
+  }
+
+  GetParagraphStyleName(): Pointer {
+    return lib.symbols.wxTextAttr_GetParagraphStyleName(this._ptr);
+  }
+
+  GetRightIndent(): bigint {
+    return lib.symbols.wxTextAttr_GetRightIndent(this._ptr) as bigint;
+  }
+
+  GetTextEffectFlags(): number {
+    return lib.symbols.wxTextAttr_GetTextEffectFlags(this._ptr);
+  }
+
+  GetTextEffects(): number {
+    return lib.symbols.wxTextAttr_GetTextEffects(this._ptr);
+  }
+
+  GetURL(): Pointer {
+    return lib.symbols.wxTextAttr_GetURL(this._ptr);
+  }
+
+  GetUnderlineColour(): wxColour | null {
+    const rawPtr = lib.symbols.wxTextAttr_GetUnderlineColour(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxColour(rawPtr);
+  }
+
+  GetUnderlineType(): number {
+    return lib.symbols.wxTextAttr_GetUnderlineType(this._ptr);
+  }
+
+  HasBulletName(): boolean {
+    return (lib.symbols.wxTextAttr_HasBulletName(this._ptr) as number) !== 0;
+  }
+
+  HasBulletNumber(): boolean {
+    return (lib.symbols.wxTextAttr_HasBulletNumber(this._ptr) as number) !== 0;
+  }
+
+  HasBulletStyle(): boolean {
+    return (lib.symbols.wxTextAttr_HasBulletStyle(this._ptr) as number) !== 0;
+  }
+
+  HasBulletText(): boolean {
+    return (lib.symbols.wxTextAttr_HasBulletText(this._ptr) as number) !== 0;
+  }
+
+  HasCharacterStyleName(): boolean {
+    return (lib.symbols.wxTextAttr_HasCharacterStyleName(this._ptr) as number) !== 0;
+  }
+
+  HasFlag(flag: bigint): boolean {
+    return (lib.symbols.wxTextAttr_HasFlag(this._ptr, flag) as number) !== 0;
+  }
+
+  HasFontEncoding(): boolean {
+    return (lib.symbols.wxTextAttr_HasFontEncoding(this._ptr) as number) !== 0;
+  }
+
+  HasFontFaceName(): boolean {
+    return (lib.symbols.wxTextAttr_HasFontFaceName(this._ptr) as number) !== 0;
+  }
+
+  HasFontFamily(): boolean {
+    return (lib.symbols.wxTextAttr_HasFontFamily(this._ptr) as number) !== 0;
+  }
+
+  HasFontItalic(): boolean {
+    return (lib.symbols.wxTextAttr_HasFontItalic(this._ptr) as number) !== 0;
+  }
+
+  HasFontPointSize(): boolean {
+    return (lib.symbols.wxTextAttr_HasFontPointSize(this._ptr) as number) !== 0;
+  }
+
+  HasFontSize(): boolean {
+    return (lib.symbols.wxTextAttr_HasFontSize(this._ptr) as number) !== 0;
+  }
+
+  HasFontStrikethrough(): boolean {
+    return (lib.symbols.wxTextAttr_HasFontStrikethrough(this._ptr) as number) !== 0;
+  }
+
+  HasFontUnderlined(): boolean {
+    return (lib.symbols.wxTextAttr_HasFontUnderlined(this._ptr) as number) !== 0;
+  }
+
+  HasFontWeight(): boolean {
+    return (lib.symbols.wxTextAttr_HasFontWeight(this._ptr) as number) !== 0;
+  }
+
+  HasLineSpacing(): boolean {
+    return (lib.symbols.wxTextAttr_HasLineSpacing(this._ptr) as number) !== 0;
+  }
+
+  HasListStyleName(): boolean {
+    return (lib.symbols.wxTextAttr_HasListStyleName(this._ptr) as number) !== 0;
+  }
+
+  HasOutlineLevel(): boolean {
+    return (lib.symbols.wxTextAttr_HasOutlineLevel(this._ptr) as number) !== 0;
+  }
+
+  HasPageBreak(): boolean {
+    return (lib.symbols.wxTextAttr_HasPageBreak(this._ptr) as number) !== 0;
+  }
+
+  HasParagraphSpacingAfter(): boolean {
+    return (lib.symbols.wxTextAttr_HasParagraphSpacingAfter(this._ptr) as number) !== 0;
+  }
+
+  HasParagraphSpacingBefore(): boolean {
+    return (lib.symbols.wxTextAttr_HasParagraphSpacingBefore(this._ptr) as number) !== 0;
+  }
+
+  HasParagraphStyleName(): boolean {
+    return (lib.symbols.wxTextAttr_HasParagraphStyleName(this._ptr) as number) !== 0;
+  }
+
+  HasRightIndent(): boolean {
+    return (lib.symbols.wxTextAttr_HasRightIndent(this._ptr) as number) !== 0;
+  }
+
+  HasTabs(): boolean {
+    return (lib.symbols.wxTextAttr_HasTabs(this._ptr) as number) !== 0;
+  }
+
+  HasTextEffect(effect: number): boolean {
+    return (lib.symbols.wxTextAttr_HasTextEffect(this._ptr, effect) as number) !== 0;
+  }
+
+  HasTextEffects(): boolean {
+    return (lib.symbols.wxTextAttr_HasTextEffects(this._ptr) as number) !== 0;
+  }
+
+  HasURL(): boolean {
+    return (lib.symbols.wxTextAttr_HasURL(this._ptr) as number) !== 0;
+  }
+
+  Init(): void {
+    lib.symbols.wxTextAttr_Init(this._ptr);
+  }
+
+  IsCharacterStyle(): boolean {
+    return (lib.symbols.wxTextAttr_IsCharacterStyle(this._ptr) as number) !== 0;
+  }
+
+  IsParagraphStyle(): boolean {
+    return (lib.symbols.wxTextAttr_IsParagraphStyle(this._ptr) as number) !== 0;
+  }
+
+  RemoveFlag(flag: bigint): void {
+    lib.symbols.wxTextAttr_RemoveFlag(this._ptr, flag);
+  }
+
+  SetBulletFont(bulletFont: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof bulletFont === "string") __s0 = createWxString(bulletFont);
+      lib.symbols.wxTextAttr_SetBulletFont(this._ptr, __s0 ? __s0.ptr : (bulletFont as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  SetBulletName(name: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof name === "string") __s0 = createWxString(name);
+      lib.symbols.wxTextAttr_SetBulletName(this._ptr, __s0 ? __s0.ptr : (name as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  SetBulletNumber(number: number): void {
+    lib.symbols.wxTextAttr_SetBulletNumber(this._ptr, number);
+  }
+
+  SetBulletStyle(style: number): void {
+    lib.symbols.wxTextAttr_SetBulletStyle(this._ptr, style);
+  }
+
+  SetBulletText(text: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof text === "string") __s0 = createWxString(text);
+      lib.symbols.wxTextAttr_SetBulletText(this._ptr, __s0 ? __s0.ptr : (text as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  SetCharacterStyleName(name: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof name === "string") __s0 = createWxString(name);
+      lib.symbols.wxTextAttr_SetCharacterStyleName(this._ptr, __s0 ? __s0.ptr : (name as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  SetFontPixelSize(pixelSize: number): void {
+    lib.symbols.wxTextAttr_SetFontPixelSize(this._ptr, pixelSize);
+  }
+
+  SetFontPointSize(pointSize: number): void {
+    lib.symbols.wxTextAttr_SetFontPointSize(this._ptr, pointSize);
+  }
+
+  SetFontStrikethrough(strikethrough: boolean): void {
+    lib.symbols.wxTextAttr_SetFontStrikethrough(this._ptr, strikethrough ? 1 : 0);
+  }
+
+  SetListStyleName(name: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof name === "string") __s0 = createWxString(name);
+      lib.symbols.wxTextAttr_SetListStyleName(this._ptr, __s0 ? __s0.ptr : (name as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  SetOutlineLevel(level: number): void {
+    lib.symbols.wxTextAttr_SetOutlineLevel(this._ptr, level);
+  }
+
+  SetPageBreak(pageBreak: boolean): void {
+    lib.symbols.wxTextAttr_SetPageBreak(this._ptr, pageBreak ? 1 : 0);
+  }
+
+  SetParagraphSpacingBefore(spacing: number): void {
+    lib.symbols.wxTextAttr_SetParagraphSpacingBefore(this._ptr, spacing);
+  }
+
+  SetParagraphStyleName(name: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof name === "string") __s0 = createWxString(name);
+      lib.symbols.wxTextAttr_SetParagraphStyleName(this._ptr, __s0 ? __s0.ptr : (name as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  SetTextEffectFlags(effects: number): void {
+    lib.symbols.wxTextAttr_SetTextEffectFlags(this._ptr, effects);
+  }
+
+  SetTextEffects(effects: number): void {
+    lib.symbols.wxTextAttr_SetTextEffects(this._ptr, effects);
+  }
+
+  SetURL(url: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof url === "string") __s0 = createWxString(url);
+      lib.symbols.wxTextAttr_SetURL(this._ptr, __s0 ? __s0.ptr : (url as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
 }

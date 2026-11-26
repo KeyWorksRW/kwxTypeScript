@@ -2,10 +2,12 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxRibbonControl } from "./wxRibbonControl_gen.ts";
 import { wxObject } from "./wxObject_gen.ts";
 import { wxRibbonArtProvider } from "./wxRibbonArtProvider_gen.ts";
+import { wxRibbonToolBarToolBase } from "./wxRibbonToolBarToolBase_gen.ts";
 import { wxString } from "./wxString_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 import type { wxRibbonBar } from "./wxRibbonBar_gen.ts";
@@ -16,52 +18,164 @@ export class wxRibbonToolBar extends wxRibbonControl {
     return this._ptr;
   }
 
-  SetDropdownKeyTip(tool_id: number, keytip: Pointer): void {
-    lib.symbols.wxRibbonToolBar_SetDropdownKeyTip(this._ptr, tool_id, keytip);
+  ToggleTool(tool_id: number, checked: boolean): void {
+    lib.symbols.wxRibbonToolBar_ToggleTool(this._ptr, tool_id, checked ? 1 : 0);
   }
 
-  SetKeyTip(tool_id: number, keytip: Pointer): void {
-    lib.symbols.wxRibbonToolBar_SetKeyTip(this._ptr, tool_id, keytip);
+  GetToolDropdownRect(tool_id: number, x: Pointer, y: Pointer, width: Pointer, height: Pointer): void {
+    lib.symbols.wxRibbonToolBar_GetToolDropdownRect(this._ptr, tool_id, x, y, width, height);
   }
 
-  AddTool(tool_id: number, bitmap: Pointer, help_string: Pointer, kind: number, bitmap_disabled: Pointer, client_data: Pointer): Pointer {
-    return lib.symbols.wxRibbonToolBar_AddTool(this._ptr, tool_id, bitmap, help_string, kind, bitmap_disabled, client_data);
+  HasFocusableItems(): boolean {
+    return (lib.symbols.wxRibbonToolBar_HasFocusableItems(this._ptr) as number) !== 0;
   }
 
-  AddDropdownTool(tool_id: number, bitmap: Pointer, help_string: Pointer): Pointer {
-    return lib.symbols.wxRibbonToolBar_AddDropdownTool(this._ptr, tool_id, bitmap, help_string);
+  FocusFirstItem(): boolean {
+    return (lib.symbols.wxRibbonToolBar_FocusFirstItem(this._ptr) as number) !== 0;
   }
 
-  AddHybridTool(tool_id: number, bitmap: Pointer, help_string: Pointer): Pointer {
-    return lib.symbols.wxRibbonToolBar_AddHybridTool(this._ptr, tool_id, bitmap, help_string);
+  FocusLastItem(): boolean {
+    return (lib.symbols.wxRibbonToolBar_FocusLastItem(this._ptr) as number) !== 0;
   }
 
-  AddToggleTool(tool_id: number, bitmap: Pointer, help_string: Pointer): Pointer {
-    return lib.symbols.wxRibbonToolBar_AddToggleTool(this._ptr, tool_id, bitmap, help_string);
+  FocusNextItem(forward: boolean): boolean {
+    return (lib.symbols.wxRibbonToolBar_FocusNextItem(this._ptr, forward ? 1 : 0) as number) !== 0;
   }
 
-  AddSeparator(): Pointer {
-    return lib.symbols.wxRibbonToolBar_AddSeparator(this._ptr);
+  ClearFocusedItem(): void {
+    lib.symbols.wxRibbonToolBar_ClearFocusedItem(this._ptr);
   }
 
-  InsertTool(pos: bigint, tool_id: number, bitmap: Pointer, help_string: Pointer, kind: number, bitmap_disabled: Pointer, client_data: Pointer): Pointer {
-    return lib.symbols.wxRibbonToolBar_InsertTool(this._ptr, pos, tool_id, bitmap, help_string, kind, bitmap_disabled, client_data);
+  ActivateFocusedItem(dropdown: boolean): void {
+    lib.symbols.wxRibbonToolBar_ActivateFocusedItem(this._ptr, dropdown ? 1 : 0);
   }
 
-  InsertDropdownTool(pos: bigint, tool_id: number, bitmap: Pointer, help_string: Pointer): Pointer {
-    return lib.symbols.wxRibbonToolBar_InsertDropdownTool(this._ptr, pos, tool_id, bitmap, help_string);
+  SetDropdownKeyTip(tool_id: number, keytip: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof keytip === "string") __s0 = createWxString(keytip);
+      lib.symbols.wxRibbonToolBar_SetDropdownKeyTip(this._ptr, tool_id, __s0 ? __s0.ptr : (keytip as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
-  InsertHybridTool(pos: bigint, tool_id: number, bitmap: Pointer, help_string: Pointer): Pointer {
-    return lib.symbols.wxRibbonToolBar_InsertHybridTool(this._ptr, pos, tool_id, bitmap, help_string);
+  SetKeyTip(tool_id: number, keytip: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof keytip === "string") __s0 = createWxString(keytip);
+      lib.symbols.wxRibbonToolBar_SetKeyTip(this._ptr, tool_id, __s0 ? __s0.ptr : (keytip as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
-  InsertToggleTool(pos: bigint, tool_id: number, bitmap: Pointer, help_string: Pointer): Pointer {
-    return lib.symbols.wxRibbonToolBar_InsertToggleTool(this._ptr, pos, tool_id, bitmap, help_string);
+  AddTool(tool_id: number, bitmap: Pointer, help_string: string | Pointer, kind: number, bitmap_disabled: Pointer, client_data: Pointer): wxRibbonToolBarToolBase | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof help_string === "string") __s0 = createWxString(help_string);
+      const rawPtr = lib.symbols.wxRibbonToolBar_AddTool(this._ptr, tool_id, bitmap, __s0 ? __s0.ptr : (help_string as Pointer), kind, bitmap_disabled, client_data);
+      if (rawPtr === null) return null;
+      return new wxRibbonToolBarToolBase(rawPtr, true);
+    } finally {
+      __s0?.Delete();
+    }
   }
 
-  InsertSeparator(pos: bigint): Pointer {
-    return lib.symbols.wxRibbonToolBar_InsertSeparator(this._ptr, pos);
+  AddDropdownTool(tool_id: number, bitmap: Pointer, help_string: string | Pointer): wxRibbonToolBarToolBase | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof help_string === "string") __s0 = createWxString(help_string);
+      const rawPtr = lib.symbols.wxRibbonToolBar_AddDropdownTool(this._ptr, tool_id, bitmap, __s0 ? __s0.ptr : (help_string as Pointer));
+      if (rawPtr === null) return null;
+      return new wxRibbonToolBarToolBase(rawPtr, true);
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  AddHybridTool(tool_id: number, bitmap: Pointer, help_string: string | Pointer): wxRibbonToolBarToolBase | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof help_string === "string") __s0 = createWxString(help_string);
+      const rawPtr = lib.symbols.wxRibbonToolBar_AddHybridTool(this._ptr, tool_id, bitmap, __s0 ? __s0.ptr : (help_string as Pointer));
+      if (rawPtr === null) return null;
+      return new wxRibbonToolBarToolBase(rawPtr, true);
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  AddToggleTool(tool_id: number, bitmap: Pointer, help_string: string | Pointer): wxRibbonToolBarToolBase | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof help_string === "string") __s0 = createWxString(help_string);
+      const rawPtr = lib.symbols.wxRibbonToolBar_AddToggleTool(this._ptr, tool_id, bitmap, __s0 ? __s0.ptr : (help_string as Pointer));
+      if (rawPtr === null) return null;
+      return new wxRibbonToolBarToolBase(rawPtr, true);
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  AddSeparator(): wxRibbonToolBarToolBase | null {
+    const rawPtr = lib.symbols.wxRibbonToolBar_AddSeparator(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxRibbonToolBarToolBase(rawPtr, true);
+  }
+
+  InsertTool(pos: bigint, tool_id: number, bitmap: Pointer, help_string: string | Pointer, kind: number, bitmap_disabled: Pointer, client_data: Pointer): wxRibbonToolBarToolBase | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof help_string === "string") __s0 = createWxString(help_string);
+      const rawPtr = lib.symbols.wxRibbonToolBar_InsertTool(this._ptr, pos, tool_id, bitmap, __s0 ? __s0.ptr : (help_string as Pointer), kind, bitmap_disabled, client_data);
+      if (rawPtr === null) return null;
+      return new wxRibbonToolBarToolBase(rawPtr, true);
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  InsertDropdownTool(pos: bigint, tool_id: number, bitmap: Pointer, help_string: string | Pointer): wxRibbonToolBarToolBase | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof help_string === "string") __s0 = createWxString(help_string);
+      const rawPtr = lib.symbols.wxRibbonToolBar_InsertDropdownTool(this._ptr, pos, tool_id, bitmap, __s0 ? __s0.ptr : (help_string as Pointer));
+      if (rawPtr === null) return null;
+      return new wxRibbonToolBarToolBase(rawPtr, true);
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  InsertHybridTool(pos: bigint, tool_id: number, bitmap: Pointer, help_string: string | Pointer): wxRibbonToolBarToolBase | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof help_string === "string") __s0 = createWxString(help_string);
+      const rawPtr = lib.symbols.wxRibbonToolBar_InsertHybridTool(this._ptr, pos, tool_id, bitmap, __s0 ? __s0.ptr : (help_string as Pointer));
+      if (rawPtr === null) return null;
+      return new wxRibbonToolBarToolBase(rawPtr, true);
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  InsertToggleTool(pos: bigint, tool_id: number, bitmap: Pointer, help_string: string | Pointer): wxRibbonToolBarToolBase | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof help_string === "string") __s0 = createWxString(help_string);
+      const rawPtr = lib.symbols.wxRibbonToolBar_InsertToggleTool(this._ptr, pos, tool_id, bitmap, __s0 ? __s0.ptr : (help_string as Pointer));
+      if (rawPtr === null) return null;
+      return new wxRibbonToolBarToolBase(rawPtr, true);
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  InsertSeparator(pos: bigint): wxRibbonToolBarToolBase | null {
+    const rawPtr = lib.symbols.wxRibbonToolBar_InsertSeparator(this._ptr, pos);
+    if (rawPtr === null) return null;
+    return new wxRibbonToolBarToolBase(rawPtr, true);
   }
 
   ClearTools(): void {
@@ -76,16 +190,22 @@ export class wxRibbonToolBar extends wxRibbonControl {
     return (lib.symbols.wxRibbonToolBar_DeleteToolByPos(this._ptr, pos) as number) !== 0;
   }
 
-  FindById(tool_id: number): Pointer {
-    return lib.symbols.wxRibbonToolBar_FindById(this._ptr, tool_id);
+  FindById(tool_id: number): wxRibbonToolBarToolBase | null {
+    const rawPtr = lib.symbols.wxRibbonToolBar_FindById(this._ptr, tool_id);
+    if (rawPtr === null) return null;
+    return new wxRibbonToolBarToolBase(rawPtr, true);
   }
 
-  GetToolByPos(pos: bigint): Pointer {
-    return lib.symbols.wxRibbonToolBar_GetToolByPos(this._ptr, pos);
+  GetToolByPos(pos: bigint): wxRibbonToolBarToolBase | null {
+    const rawPtr = lib.symbols.wxRibbonToolBar_GetToolByPos(this._ptr, pos);
+    if (rawPtr === null) return null;
+    return new wxRibbonToolBarToolBase(rawPtr, true);
   }
 
-  GetToolByPos_Coords(x: number, y: number): Pointer {
-    return lib.symbols.wxRibbonToolBar_GetToolByPos_Coords(this._ptr, x, y);
+  GetToolByPos_Coords(x: number, y: number): wxRibbonToolBarToolBase | null {
+    const rawPtr = lib.symbols.wxRibbonToolBar_GetToolByPos_Coords(this._ptr, x, y);
+    if (rawPtr === null) return null;
+    return new wxRibbonToolBarToolBase(rawPtr, true);
   }
 
   GetToolCount(): bigint {
@@ -96,8 +216,10 @@ export class wxRibbonToolBar extends wxRibbonControl {
     return lib.symbols.wxRibbonToolBar_GetToolId(this._ptr, tool);
   }
 
-  GetActiveTool(): Pointer {
-    return lib.symbols.wxRibbonToolBar_GetActiveTool(this._ptr);
+  GetActiveTool(): wxRibbonToolBarToolBase | null {
+    const rawPtr = lib.symbols.wxRibbonToolBar_GetActiveTool(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxRibbonToolBarToolBase(rawPtr, true);
   }
 
   GetToolPos(tool_id: number): number {
@@ -119,11 +241,17 @@ export class wxRibbonToolBar extends wxRibbonControl {
   GetToolHelpString(tool_id: number): wxString | null {
     const rawPtr = lib.symbols.wxRibbonToolBar_GetToolHelpString(this._ptr, tool_id);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
-  SetToolHelpString(tool_id: number, help_string: Pointer): void {
-    lib.symbols.wxRibbonToolBar_SetToolHelpString(this._ptr, tool_id, help_string);
+  SetToolHelpString(tool_id: number, help_string: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof help_string === "string") __s0 = createWxString(help_string);
+      lib.symbols.wxRibbonToolBar_SetToolHelpString(this._ptr, tool_id, __s0 ? __s0.ptr : (help_string as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   GetToolKind(tool_id: number): number {

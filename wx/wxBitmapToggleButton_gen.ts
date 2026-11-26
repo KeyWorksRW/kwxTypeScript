@@ -24,7 +24,7 @@ export class wxBitmapToggleButton extends wxToggleButton {
     lib.symbols.wxBitmapToggleButton_SetValue(this._ptr, state ? 1 : 0);
   }
 
-  SetBitmapLabel(bitmap: Pointer): void {
+  override SetBitmapLabel(bitmap: Pointer): void {
     lib.symbols.wxBitmapToggleButton_SetBitmapLabel(this._ptr, bitmap);
   }
 

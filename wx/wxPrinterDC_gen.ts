@@ -6,6 +6,7 @@ import { Pointer } from "kwx/platform";
 import { wxDC } from "./wxDC_gen.ts";
 import { wxRect } from "./wxRect_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
+import type { wxWindow } from "./wxWindow_gen.ts";
 
 export class wxPrinterDC extends wxDC {
   /** Returns the underlying native pointer. */
@@ -26,7 +27,7 @@ export class wxPrinterDC extends wxDC {
   GetPaperRect(): wxRect | null {
     const rawPtr = lib.symbols.wxPrinterDC_GetPaperRect(this._ptr);
     if (rawPtr === null) return null;
-    return new wxRect(rawPtr, true);
+    return new wxRect(rawPtr);
   }
 
 }

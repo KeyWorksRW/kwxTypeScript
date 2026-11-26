@@ -5,6 +5,7 @@ import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxCommandEvent } from "./wxCommandEvent_gen.ts";
 import { wxRibbonButtonBar } from "./wxRibbonButtonBar_gen.ts";
+import { wxRibbonButtonBarButtonBase } from "./wxRibbonButtonBarButtonBase_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
 export class wxRibbonButtonBarEvent extends wxCommandEvent {
@@ -19,8 +20,10 @@ export class wxRibbonButtonBarEvent extends wxCommandEvent {
     return new wxRibbonButtonBar(rawPtr, true);
   }
 
-  GetButton(): Pointer {
-    return lib.symbols.wxRibbonButtonBarEvent_GetButton(this._ptr);
+  GetButton(): wxRibbonButtonBarButtonBase | null {
+    const rawPtr = lib.symbols.wxRibbonButtonBarEvent_GetButton(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxRibbonButtonBarButtonBase(rawPtr, true);
   }
 
   PopupMenu(menu: Pointer): boolean {

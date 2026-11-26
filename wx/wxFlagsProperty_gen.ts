@@ -2,10 +2,13 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxPGProperty } from "./wxPGProperty_gen.ts";
+import { wxString } from "./wxString_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 import type { wxPropertyGrid } from "./wxPropertyGrid_gen.ts";
+import type { wxPropertyGridPageState } from "./wxPropertyGridPageState_gen.ts";
 
 export class wxFlagsProperty extends wxPGProperty {
   /** Returns the underlying native pointer. */
@@ -23,18 +26,53 @@ export class wxFlagsProperty extends wxPGProperty {
     this.Delete();
   }
 
+  GetItemCount(): bigint {
+    return lib.symbols.wxFlagsProperty_GetItemCount(this._ptr) as bigint;
+  }
+
+  override GetLabel(index: bigint): wxString | null;
+  override GetLabel(): wxString | null;
+  override GetLabel(index?: bigint): wxString | null {
+    if (arguments.length === 1) {
+      const rawPtr = lib.symbols.wxFlagsProperty_GetLabel(this._ptr, index as bigint);
+      if (rawPtr === null) return null;
+      return new wxString(rawPtr);
+    }
+    else {
+      return super.GetLabel();
+    }
+  }
+
 }
 
-export function createWxFlagsProperty(label: Pointer, name: Pointer, label_count: number, labels: Pointer, value_count: number, values: Pointer, value: number): wxFlagsProperty | null {
-    const rawPtr = lib.symbols.wxFlagsProperty_Create(label, name, label_count, labels, value_count, values, value);
-    if (rawPtr === null) return null;
-    return new wxFlagsProperty(rawPtr);
+export function createWxFlagsProperty(label: string | Pointer, name: string | Pointer, label_count: number, labels: Pointer, value_count: number, values: Pointer, value: number): wxFlagsProperty | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof label === "string") __s0 = createWxString(label);
+      if (typeof name === "string") __s1 = createWxString(name);
+      const rawPtr = lib.symbols.wxFlagsProperty_Create(__s0 ? __s0.ptr : (label as Pointer), __s1 ? __s1.ptr : (name as Pointer), label_count, labels, value_count, values, value);
+      if (rawPtr === null) return null;
+      return new wxFlagsProperty(rawPtr);
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
 }
 
-export function createWxFlagsPropertyWithChoices(label: Pointer, name: Pointer, choices: Pointer, value: bigint): wxFlagsProperty | null {
-    const rawPtr = lib.symbols.wxFlagsProperty_CreateWithChoices(label, name, choices, value);
-    if (rawPtr === null) return null;
-    return new wxFlagsProperty(rawPtr);
+export function createWxFlagsPropertyWithChoices(label: string | Pointer, name: string | Pointer, choices: Pointer, value: bigint): wxFlagsProperty | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof label === "string") __s0 = createWxString(label);
+      if (typeof name === "string") __s1 = createWxString(name);
+      const rawPtr = lib.symbols.wxFlagsProperty_CreateWithChoices(__s0 ? __s0.ptr : (label as Pointer), __s1 ? __s1.ptr : (name as Pointer), choices, value);
+      if (rawPtr === null) return null;
+      return new wxFlagsProperty(rawPtr);
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

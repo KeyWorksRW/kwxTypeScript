@@ -40,6 +40,10 @@ export class wxHeaderCtrlSimple extends wxHeaderCtrl {
     lib.symbols.wxHeaderCtrlSimple_ShowSortIndicator(this._ptr, idx, ascending ? 1 : 0);
   }
 
+  DeleteAllColumns(): void {
+    lib.symbols.wxHeaderCtrlSimple_DeleteAllColumns(this._ptr);
+  }
+
 }
 
 export function createWxHeaderCtrlSimple(parent: Pointer, id: number, x: number, y: number, width: number, height: number, style: bigint): Pointer {

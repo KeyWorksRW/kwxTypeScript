@@ -12,6 +12,16 @@ export class wxIdleEvent extends wxEvent {
     return this._ptr;
   }
 
+  override Delete(): void {
+    if (this._disposed || this._borrowed) return;
+    this._disposed = true;
+    lib.symbols.wxIdleEvent_Delete(this._ptr);
+  }
+
+  override [Symbol.dispose](): void {
+    this.Delete();
+  }
+
   MoreRequested(): boolean {
     return (lib.symbols.wxIdleEvent_MoreRequested(this._ptr) as number) !== 0;
   }
@@ -20,6 +30,12 @@ export class wxIdleEvent extends wxEvent {
     lib.symbols.wxIdleEvent_RequestMore(this._ptr, needMore ? 1 : 0);
   }
 
+}
+
+export function createWxIdleEvent(): wxIdleEvent | null {
+    const rawPtr = lib.symbols.wxIdleEvent_Create();
+    if (rawPtr === null) return null;
+    return new wxIdleEvent(rawPtr);
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

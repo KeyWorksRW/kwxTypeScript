@@ -2,10 +2,13 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxPGProperty } from "./wxPGProperty_gen.ts";
+import { wxVariant } from "./wxVariant_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 import type { wxPropertyGrid } from "./wxPropertyGrid_gen.ts";
+import type { wxPropertyGridPageState } from "./wxPropertyGridPageState_gen.ts";
 
 export class wxFloatProperty extends wxPGProperty {
   /** Returns the underlying native pointer. */
@@ -23,12 +26,31 @@ export class wxFloatProperty extends wxPGProperty {
     this.Delete();
   }
 
+  AddSpinStepValue(step_scale: bigint): wxVariant | null {
+    const rawPtr = lib.symbols.wxFloatProperty_AddSpinStepValue(this._ptr, step_scale);
+    if (rawPtr === null) return null;
+    return new wxVariant(rawPtr);
+  }
+
+  UseSpinMotion(): boolean {
+    return (lib.symbols.wxFloatProperty_UseSpinMotion(this._ptr) as number) !== 0;
+  }
+
 }
 
-export function createWxFloatProperty(label: Pointer, name: Pointer, value: number): wxFloatProperty | null {
-    const rawPtr = lib.symbols.wxFloatProperty_Create(label, name, value);
-    if (rawPtr === null) return null;
-    return new wxFloatProperty(rawPtr);
+export function createWxFloatProperty(label: string | Pointer, name: string | Pointer, value: number): wxFloatProperty | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof label === "string") __s0 = createWxString(label);
+      if (typeof name === "string") __s1 = createWxString(name);
+      const rawPtr = lib.symbols.wxFloatProperty_Create(__s0 ? __s0.ptr : (label as Pointer), __s1 ? __s1.ptr : (name as Pointer), value);
+      if (rawPtr === null) return null;
+      return new wxFloatProperty(rawPtr);
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

@@ -2,7 +2,9 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
+import { wxInputStream } from "./wxInputStream_gen.ts";
 import { wxString } from "./wxString_gen.ts";
 
 export class wxTextInputStream {
@@ -33,15 +35,81 @@ export class wxTextInputStream {
   ReadLine(): wxString | null {
     const rawPtr = lib.symbols.wxTextInputStream_ReadLine(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
+  }
+
+  GetInputStream(): wxInputStream | null {
+    const rawPtr = lib.symbols.wxTextInputStream_GetInputStream(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxInputStream(rawPtr, true);
+  }
+
+  GetStringSeparators(): Pointer {
+    return lib.symbols.wxTextInputStream_GetStringSeparators(this._ptr);
+  }
+
+  SetStringSeparators(separators: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof separators === "string") __s0 = createWxString(separators);
+      lib.symbols.wxTextInputStream_SetStringSeparators(this._ptr, __s0 ? __s0.ptr : (separators as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  Read16(base: number): number {
+    return lib.symbols.wxTextInputStream_Read16(this._ptr, base);
+  }
+
+  Read16S(base: number): number {
+    return lib.symbols.wxTextInputStream_Read16S(this._ptr, base);
+  }
+
+  Read32(base: number): number {
+    return lib.symbols.wxTextInputStream_Read32(this._ptr, base);
+  }
+
+  Read32S(base: number): number {
+    return lib.symbols.wxTextInputStream_Read32S(this._ptr, base);
+  }
+
+  Read64(base: number): bigint {
+    return lib.symbols.wxTextInputStream_Read64(this._ptr, base) as bigint;
+  }
+
+  Read64S(base: number): bigint {
+    return lib.symbols.wxTextInputStream_Read64S(this._ptr, base) as bigint;
+  }
+
+  Read8(base: number): number {
+    return lib.symbols.wxTextInputStream_Read8(this._ptr, base);
+  }
+
+  Read8S(base: number): number {
+    return lib.symbols.wxTextInputStream_Read8S(this._ptr, base);
+  }
+
+  ReadDouble(): number {
+    return lib.symbols.wxTextInputStream_ReadDouble(this._ptr);
+  }
+
+  ReadWord(): Pointer {
+    return lib.symbols.wxTextInputStream_ReadWord(this._ptr);
   }
 
 }
 
-export function createWxTextInputStream(inputStream: Pointer, sep: Pointer): wxTextInputStream | null {
-    const rawPtr = lib.symbols.wxTextInputStream_Create(inputStream, sep);
-    if (rawPtr === null) return null;
-    return new wxTextInputStream(rawPtr);
+export function createWxTextInputStream(inputStream: Pointer, sep: string | Pointer): wxTextInputStream | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof sep === "string") __s0 = createWxString(sep);
+      const rawPtr = lib.symbols.wxTextInputStream_Create(inputStream, __s0 ? __s0.ptr : (sep as Pointer));
+      if (rawPtr === null) return null;
+      return new wxTextInputStream(rawPtr);
+    } finally {
+      __s0?.Delete();
+    }
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

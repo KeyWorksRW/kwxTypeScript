@@ -219,6 +219,28 @@ export class wxSocketBase extends wxObject {
     return new wxEvtHandler(rawPtr, true);
   }
 
+  GetType(): number {
+    return lib.symbols.wxSocketBase_GetType(this._ptr);
+  }
+
+  Init(): void {
+    lib.symbols.wxSocketBase_Init(this._ptr);
+  }
+
+  IsNoWait(): boolean {
+    return (lib.symbols.wxSocketBase_IsNoWait(this._ptr) as number) !== 0;
+  }
+
+  Ok(): boolean {
+    return (lib.symbols.wxSocketBase_Ok(this._ptr) as number) !== 0;
+  }
+
+}
+
+export function createWxSocketBaseDefault(): wxSocketBase | null {
+    const rawPtr = lib.symbols.wxSocketBase_CreateDefault();
+    if (rawPtr === null) return null;
+    return new wxSocketBase(rawPtr);
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

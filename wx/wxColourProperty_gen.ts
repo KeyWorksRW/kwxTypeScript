@@ -2,12 +2,15 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
-import { wxPGProperty } from "./wxPGProperty_gen.ts";
+import { wxSystemColourProperty } from "./wxSystemColourProperty_gen.ts";
+import { wxColour } from "./wxColour_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 import type { wxPropertyGrid } from "./wxPropertyGrid_gen.ts";
+import type { wxPropertyGridPageState } from "./wxPropertyGridPageState_gen.ts";
 
-export class wxColourProperty extends wxPGProperty {
+export class wxColourProperty extends wxSystemColourProperty {
   /** Returns the underlying native pointer. */
   override get ptr(): Pointer {
     return this._ptr;
@@ -23,12 +26,39 @@ export class wxColourProperty extends wxPGProperty {
     this.Delete();
   }
 
+  override GetColour(index: number): wxColour | null {
+    const rawPtr = lib.symbols.wxColourProperty_GetColour(this._ptr, index);
+    if (rawPtr === null) return null;
+    return new wxColour(rawPtr);
+  }
+
+  override GetCustomColourIndex(): number {
+    return lib.symbols.wxColourProperty_GetCustomColourIndex(this._ptr);
+  }
+
+  override GetIndexForValue(value: number): number {
+    return lib.symbols.wxColourProperty_GetIndexForValue(this._ptr, value);
+  }
+
+  override GetItemCount(): bigint {
+    return lib.symbols.wxColourProperty_GetItemCount(this._ptr) as bigint;
+  }
+
 }
 
-export function createWxColourProperty(label: Pointer, name: Pointer, value: Pointer): wxColourProperty | null {
-    const rawPtr = lib.symbols.wxColourProperty_Create(label, name, value);
-    if (rawPtr === null) return null;
-    return new wxColourProperty(rawPtr);
+export function createWxColourProperty(label: string | Pointer, name: string | Pointer, value: Pointer): wxColourProperty | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof label === "string") __s0 = createWxString(label);
+      if (typeof name === "string") __s1 = createWxString(name);
+      const rawPtr = lib.symbols.wxColourProperty_Create(__s0 ? __s0.ptr : (label as Pointer), __s1 ? __s1.ptr : (name as Pointer), value);
+      if (rawPtr === null) return null;
+      return new wxColourProperty(rawPtr);
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

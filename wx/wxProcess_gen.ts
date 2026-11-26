@@ -52,6 +52,10 @@ export class wxProcess extends wxEvtHandler {
     return (lib.symbols.wxProcess_IsInputOpened(this._ptr) as number) !== 0;
   }
 
+  SetPid(pid: bigint): void {
+    lib.symbols.wxProcess_SetPid(this._ptr, pid);
+  }
+
   CloseOutput(): void {
     lib.symbols.wxProcess_CloseOutput(this._ptr);
   }

@@ -77,10 +77,32 @@ export class wxAffineMatrix2D {
     lib.symbols.wxAffineMatrix2D_TransformDistance(this._ptr, x, y);
   }
 
+  GetMatrix(matrix: Pointer, translation: Pointer): void {
+    lib.symbols.wxAffineMatrix2D_GetMatrix(this._ptr, matrix, translation);
+  }
+
+  SetMatrix(matrix: Pointer, translation: Pointer): void {
+    lib.symbols.wxAffineMatrix2D_SetMatrix(this._ptr, matrix, translation);
+  }
+
+  TransformPointTo(src: Pointer, dst: Pointer): void {
+    lib.symbols.wxAffineMatrix2D_TransformPointTo(this._ptr, src, dst);
+  }
+
+  TransformDistanceTo(src: Pointer, dst: Pointer): void {
+    lib.symbols.wxAffineMatrix2D_TransformDistanceTo(this._ptr, src, dst);
+  }
+
 }
 
 export function createWxAffineMatrix2D(): wxAffineMatrix2D | null {
     const rawPtr = lib.symbols.wxAffineMatrix2D_Create();
+    if (rawPtr === null) return null;
+    return new wxAffineMatrix2D(rawPtr);
+}
+
+export function createWxAffineMatrix2DCopy(other: Pointer): wxAffineMatrix2D | null {
+    const rawPtr = lib.symbols.wxAffineMatrix2D_CreateCopy(other);
     if (rawPtr === null) return null;
     return new wxAffineMatrix2D(rawPtr);
 }

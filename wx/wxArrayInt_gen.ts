@@ -49,6 +49,52 @@ export class wxArrayInt {
     return (lib.symbols.wxArrayInt_IsEmpty(this._ptr) as number) !== 0;
   }
 
+  Alloc(count: number): void {
+    lib.symbols.wxArrayInt_Alloc(this._ptr, count);
+  }
+
+  Count(): number {
+    return lib.symbols.wxArrayInt_Count(this._ptr);
+  }
+
+  Empty(): void {
+    lib.symbols.wxArrayInt_Empty(this._ptr);
+  }
+
+  Shrink(): void {
+    lib.symbols.wxArrayInt_Shrink(this._ptr);
+  }
+
+  Insert(item: number, index: number): void {
+    lib.symbols.wxArrayInt_Insert(this._ptr, item, index);
+  }
+
+  RemoveAt(index: number, count: number): void {
+    lib.symbols.wxArrayInt_RemoveAt(this._ptr, index, count);
+  }
+
+  Remove(item: number): void {
+    lib.symbols.wxArrayInt_Remove(this._ptr, item);
+  }
+
+  SetCount(count: number, value: number): void {
+    lib.symbols.wxArrayInt_SetCount(this._ptr, count, value);
+  }
+
+  Last(): number {
+    return lib.symbols.wxArrayInt_Last(this._ptr);
+  }
+
+  Index(item: number): number {
+    return lib.symbols.wxArrayInt_Index(this._ptr, item);
+  }
+
+}
+
+export function createWxArrayIntCount(count: number): wxArrayInt | null {
+    const rawPtr = lib.symbols.wxArrayInt_CreateCount(count);
+    if (rawPtr === null) return null;
+    return new wxArrayInt(rawPtr);
 }
 
 export function createWxArrayInt(): wxArrayInt | null {

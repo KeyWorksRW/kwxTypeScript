@@ -6,6 +6,7 @@ import { Pointer } from "kwx/platform";
 import { wxDC } from "./wxDC_gen.ts";
 import { wxGraphicsContext } from "./wxGraphicsContext_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
+import type { wxWindow } from "./wxWindow_gen.ts";
 
 export class wxGCDC extends wxDC {
   /** Returns the underlying native pointer. */
@@ -49,6 +50,12 @@ export function createWxGCDCFromMemory(dc: Pointer): wxGCDC | null {
 
 export function createWxGCDCFromPrinter(dc: Pointer): wxGCDC | null {
     const rawPtr = lib.symbols.wxGCDC_CreateFromPrinter(dc);
+    if (rawPtr === null) return null;
+    return new wxGCDC(rawPtr);
+}
+
+export function createWxGCDCDefault(): wxGCDC | null {
+    const rawPtr = lib.symbols.wxGCDC_CreateDefault();
     if (rawPtr === null) return null;
     return new wxGCDC(rawPtr);
 }

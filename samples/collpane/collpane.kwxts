@@ -1,25 +1,21 @@
 // collpane.kwxts — kwxTypeScript port of wxSamples/src/collpane/collpane.cpp
 //
-// The wxCollapsiblePane sample: a frame with a collapsible pane holding a
-// couple of static texts, a text control, a button and a nested (empty)
-// collapsible pane, a wxCollapsibleHeaderCtrl below it that relabels itself
-// when clicked, plus a modal dialog that demonstrates the same control with a
-// "Change status" button and a pane-changed log message.
+// The wxCollapsiblePane sample: a frame with a collapsible pane holding two
+// static texts, a text control, a button and a nested (empty) collapsible pane,
+// plus a wxCollapsibleHeaderCtrl underneath that relabels itself when clicked.
+// A modal dialog demonstrates the same control with a "Change status" button,
+// a pane-changed log message and a button that right-aligns a pane control.
 //
 // Run from the repository root:
 //   bin\Release\kwxts.exe samples\collpane\collpane.kwxts
-//
-// Porting note (details in the report):
-//   * SetIcon(wxICON(sample)) uses the same sample.xpm artwork, loaded at run
-//     time because a kwxTypeScript program has no Win32 resources.
 
 declare const __dirname: string;
 
 import {
-    ALL,
     ALIGN_RIGHT,
-    BITMAP_TYPE_XPM,
+    ALL,
     BORDER_NONE,
+    CP_DEFAULT_STYLE,
     DEFAULT_DIALOG_STYLE,
     DEFAULT_FRAME_STYLE,
     EVT_BUTTON,
@@ -28,7 +24,6 @@ import {
     EVT_COLLAPSIBLEPANE_CHANGED,
     EVT_MENU,
     EVT_UPDATE_UI,
-    EXPAND,
     HORIZONTAL,
     ID_ABOUT,
     ID_ANY,
@@ -48,7 +43,7 @@ import {
     createWxDialog,
     createWxFrame,
     createWxGridSizer,
-    createWxIconLoad,
+    createWxIconDefault,
     createWxMenu,
     createWxMenuBar,
     createWxSizerFlags,
@@ -56,7 +51,6 @@ import {
     createWxString,
     createWxTextCtrl,
     exitMainLoop,
-    expCP_DEFAULT_STYLE,
     initialize,
     readAndDeleteWxString,
     run,
@@ -65,13 +59,15 @@ import {
     shutdown,
     wxAboutBox,
     wxAboutDialogInfo,
+    wxBitmapBundle_FromSVGFile,
     wxBoxSizer,
     wxButton,
     wxClosure,
     wxCollapsibleHeaderCtrl,
     wxCollapsiblePane,
+    wxDialog,
     wxFrame,
-    wxGetTextFromUser,
+    wxGetTextFromUserEx,
     wxGridSizer,
     wxMenu,
     wxMenuBar,
@@ -79,17 +75,19 @@ import {
     wxSizerFlags,
     wxStaticText,
     wxTextCtrl,
+    wxWindow,
     wxWindow_FindWindowById,
     wrapWxCollapsiblePaneEvent,
     wrapWxUpdateUIEvent,
 } from "kwx";
-import { Callback, exit, Pointer, pointerOf, readCString } from "kwx/platform";
+import { Callback, exit, Pointer, pointerOf } from "kwx/platform";
 
 // ---------------------------------------------------------------------------
 // collpane.cpp: enum { PANE_COLLAPSE = 100, ... }
 //
-// The enum continues after PANE_QUIT = wxID_EXIT, so the two control ids are
-// one and two past the stock exit id.
+// The enum has no explicit value for the two control ids, so they continue
+// the sequence one and two past PANE_QUIT (= wxID_EXIT): 5007 and 5008, the
+// values PAne_DLG_PANEDLG_TOGGLESTATUS_BTN relies on being distinct from.
 // ---------------------------------------------------------------------------
 const PANE_COLLAPSE = 100;
 const PANE_EXPAND = 101;
@@ -98,14 +96,17 @@ const PANE_SHOWDLG = 103;
 const PANE_ABOUT = ID_ABOUT;
 const PANE_QUIT = ID_EXIT;
 
-const PANE_BUTTON = PANE_QUIT + 1;
-const PANE_TEXTCTRL = PANE_QUIT + 2;
+const PANE_BUTTON = PANE_QUIT + 1;      // 5007
+const PANE_TEXTCTRL = PANE_QUIT + 2;    // 5008
 
 // enum { PANEDLG_TOGGLESTATUS_BTN = wxID_HIGHEST }
 const PANEDLG_TOGGLESTATUS_BTN = ID_HIGHEST;
 
-/** wxGetTextFromUserPromptStr from wx/textdlg.h. */
-const GET_TEXT_PROMPT = "Input text";
+/** wxGetTextFromUserPromptStr (src/generic/textdlgg.cpp). */
+const GET_TEXT_PROMPT = "Input Text";
+
+/** The 32x32 artwork of the source sample.xpm, converted to SVG. */
+const ICON_SIZE = 32;
 
 // ---------------------------------------------------------------------------
 // Small helpers
@@ -117,7 +118,37 @@ interface EventBinding
     closure: wxClosure;
 }
 
-/** Creates a wxString for the duration of `fn` and releases it afterwards. */
+/**
+ * Installs one C++ event-table entry as a wxEvtHandler::Bind() call on the
+ * object that owns the handler.
+ */
+function bindEvent(
+    owner: { Bind(first: number, last: number, type_: number, closure: Pointer): number },
+    store: EventBinding[],
+    first: number,
+    last: number,
+    eventType: number,
+    handler: (eventPtr: Pointer) => void,
+): void
+{
+    const callback = new Callback(
+        { parameters: ["pointer", "pointer", "pointer"], result: "void" },
+        (_closureFun, _data, eventPtr) =>
+        {
+            // wxClosure invokes every handler with a null event at teardown.
+            if (!eventPtr)
+            {
+                return;
+            }
+            handler(eventPtr);
+        },
+    );
+    const closure = createWxClosure(callback.pointer, null)!;
+    owner.Bind(first, last, eventType, closure.ptr);
+    store.push({ callback, closure });
+}
+
+/** Runs `fn` with a temporary wxString and releases it afterwards. */
 function withString<T>(text: string, fn: (ptr: Pointer) => T): T
 {
     const value = createWxString(text);
@@ -129,6 +160,13 @@ function withString<T>(text: string, fn: (ptr: Pointer) => T): T
     {
         value.Delete();
     }
+}
+
+/** Runs `fn` with a temporary UTF-8 C string (wxGetTextFromUserEx takes char*). */
+function withCString<T>(text: string, fn: (ptr: Pointer) => T): T
+{
+    const buffer = new TextEncoder().encode(`${text}\0`);
+    return fn(pointerOf(buffer));
 }
 
 /** Absolute path of an asset shipped next to this module. */
@@ -156,13 +194,7 @@ function addWindowWithFlags(
     flags.Delete();
 }
 
-/** wxLogMessage(message) — the whole message is the format string. */
-function logMessage(text: string): void
-{
-    withString(text.replace(/%/g, "%%"), (ptr) => LogMessage(ptr));
-}
-
-/** wxStaticText(parent, wxID_ANY, text) with default position/size/style. */
+/** wxStaticText(parent, id, text) with default position/size/style. */
 function createLabel(parent: Pointer, text: string): wxStaticText | null
 {
     return withString(text, (ptr) =>
@@ -170,11 +202,7 @@ function createLabel(parent: Pointer, text: string): wxStaticText | null
 }
 
 /** wxButton(parent, id, text) with default position/size/style. */
-function createButton(
-    parent: Pointer,
-    id: number,
-    text: string,
-): wxButton | null
+function createButton(parent: Pointer, id: number, text: string): wxButton | null
 {
     return withString(text, (ptr) =>
         createWxButton(parent, id, ptr, -1, -1, -1, -1, 0));
@@ -190,9 +218,8 @@ function createText(parent: Pointer, id: number, text: string): wxTextCtrl | nul
 /** wxCollapsiblePane(parent, id, label) with wxCP_DEFAULT_STYLE. */
 function createPane(parent: Pointer, label: string): wxCollapsiblePane | null
 {
-    const style = expCP_DEFAULT_STYLE();
     return withString(label, (ptr) =>
-        createWxCollapsiblePane(parent, ID_ANY, ptr, -1, -1, -1, -1, style));
+        createWxCollapsiblePane(parent, ID_ANY, ptr, -1, -1, -1, -1, CP_DEFAULT_STYLE));
 }
 
 /** wxMenu(style = 0) with an empty title. */
@@ -201,10 +228,38 @@ function createPlainMenu(): wxMenu | null
     return withString("", (ptr) => createWxMenu(ptr, 0n));
 }
 
+/** SetIcon(wxICON(sample)) from the converted 32x32 sample.svg artwork. */
+function setFrameIcon(frame: wxFrame): void
+{
+    const bundle = wxBitmapBundle_FromSVGFile(samplePath("sample.svg"), ICON_SIZE, ICON_SIZE);
+    if (!bundle)
+    {
+        return;
+    }
+
+    const bitmap = bundle.GetBitmap(ICON_SIZE, ICON_SIZE);
+    if (bitmap)
+    {
+        const icon = createWxIconDefault();
+        if (icon)
+        {
+            // wxTopLevelWindow::SetIcon copies the icon.
+            icon.CopyFromBitmap(bitmap.ptr);
+            if (icon.IsOk())
+            {
+                frame.SetIcon(icon.ptr);
+            }
+            icon.Delete();
+        }
+        bitmap.Delete();
+    }
+
+    bundle.Delete();
+}
+
 /**
- * wxString overload of wxGetTextFromUser(...) returning "" on cancel.
- * The first call (null buffer) shows the dialog and caches the UTF-8 result;
- * the second one copies it into the caller's buffer.
+ * wxGetTextFromUser(message, caption, defaultText, parent) returning the
+ * entered text, or "" when the dialog is cancelled.
  */
 function getTextFromUser(
     message: string,
@@ -213,38 +268,23 @@ function getTextFromUser(
     parent: Pointer,
 ): string
 {
-    const messageBuffer = new TextEncoder().encode(message + "\0");
-    const captionBuffer = new TextEncoder().encode(caption + "\0");
-    const defaultBuffer = new TextEncoder().encode(defaultValue + "\0");
+    const result = withCString(message, (msg) =>
+        withCString(caption, (cap) =>
+            withCString(defaultValue, (def) =>
+                wxGetTextFromUserEx(msg, cap, def, parent, -1, -1, 1))));
 
-    const length = wxGetTextFromUser(
-        pointerOf(messageBuffer),
-        pointerOf(captionBuffer),
-        pointerOf(defaultBuffer),
-        parent,
-        -1,
-        -1,
-        1,
-        null,
-    );
-    if (length <= 0)
+    if (!result)
     {
         return "";
     }
 
-    const output = new Uint8Array(length + 1);
-    wxGetTextFromUser(
-        pointerOf(messageBuffer),
-        pointerOf(captionBuffer),
-        pointerOf(defaultBuffer),
-        parent,
-        -1,
-        -1,
-        1,
-        pointerOf(output),
-    );
+    return readAndDeleteWxString(result);
+}
 
-    return readCString(pointerOf(output));
+/** wxLogMessage("%s ...") — the binding escapes the text itself. */
+function logMessage(text: string): void
+{
+    LogMessage(text);
 }
 
 // ---------------------------------------------------------------------------
@@ -271,18 +311,7 @@ function createMainFrame(): CollPaneFrameState | null
         return null;
     }
 
-    // SetIcon(wxICON(sample)) — load the same XPM artwork at run time.
-    const iconPath = createWxString(samplePath("sample.xpm"));
-    const icon = createWxIconLoad(iconPath.ptr, BigInt(BITMAP_TYPE_XPM), -1, -1);
-    iconPath.Delete();
-    if (icon)
-    {
-        if (icon.IsOk())
-        {
-            frame.SetIcon(icon.ptr);
-        }
-        icon.Delete();
-    }
+    setFrameIcon(frame);
 
     // CreateStatusBar(2);
     frame.CreateStatusBar(2, STB_DEFAULT_STYLE, ID_ANY);
@@ -296,22 +325,24 @@ function createMainFrame(): CollPaneFrameState | null
         return null;
     }
 
-    const append = (menu: wxMenu, id: number, text: string): void =>
+    const appendItem = (menu: wxMenu, id: number, text: string): void =>
     {
         withString(text, (textPtr) =>
             withString("", (helpPtr) => { menu.Append(id, textPtr, helpPtr, false); }));
     };
 
-    append(paneMenu, PANE_COLLAPSE, "Collapse\tCtrl-C");
-    append(paneMenu, PANE_EXPAND, "Expand\tCtrl-E");
+    appendItem(paneMenu, PANE_COLLAPSE, "Collapse\tCtrl-C");
+    appendItem(paneMenu, PANE_EXPAND, "Expand\tCtrl-E");
     paneMenu.AppendSeparator();
-    append(paneMenu, PANE_SETLABEL, "Set label...\tCtrl-L");
+    appendItem(paneMenu, PANE_SETLABEL, "Set label...\tCtrl-L");
     paneMenu.AppendSeparator();
-    append(paneMenu, PANE_SHOWDLG, "Show dialog...\tCtrl-S");
+    appendItem(paneMenu, PANE_SHOWDLG, "Show dialog...\tCtrl-S");
     paneMenu.AppendSeparator();
-    append(paneMenu, PANE_QUIT, "");
+    // paneMenu->Append(PANE_QUIT) — the stock "E&xit" label comes from wx.
+    paneMenu.AppendById(PANE_QUIT);
 
-    append(helpMenu, PANE_ABOUT, "");
+    // helpMenu->Append(PANE_ABOUT) — stock "&About" label.
+    helpMenu.AppendById(PANE_ABOUT);
 
     const menuBar = createWxMenuBar(0);
     if (!menuBar)
@@ -323,7 +354,7 @@ function createMainFrame(): CollPaneFrameState | null
     withString("&Help", (ptr) => { menuBar.Append(helpMenu.ptr, ptr); });
     frame.SetMenuBar(menuBar.ptr);
 
-    // m_collPane = new wxCollapsiblePane(this, -1, "...")
+    // m_collPane = new wxCollapsiblePane(this, -1, "This is a wxCollapsiblePane");
     const collPane = createPane(frame.ptr, "This is a wxCollapsiblePane");
     if (!collPane)
     {
@@ -449,7 +480,7 @@ function onShowDialog(state: CollPaneFrameState): void
     showTestDialog(state.frame);
 }
 
-/** Connects the MyFrame event table entries. */
+/** Installs the MyFrame event table. */
 function connectFrameEvents(state: CollPaneFrameState): void
 {
     const bind = (
@@ -457,24 +488,7 @@ function connectFrameEvents(state: CollPaneFrameState): void
         last: number,
         eventType: number,
         handler: (eventPtr: Pointer) => void,
-    ): void =>
-    {
-        const callback = new Callback(
-            { parameters: ["pointer", "pointer", "pointer"], result: "void" },
-            (_closureFun, _data, eventPtr) =>
-            {
-                // wxClosure invokes every handler with a null event at teardown.
-                if (!eventPtr)
-                {
-                    return;
-                }
-                handler(eventPtr);
-            },
-        );
-        const closure = createWxClosure(callback.pointer, null)!;
-        state.frame.Connect(first, last, eventType, closure.ptr);
-        state.bindings.push({ callback, closure });
-    };
+    ): void => { bindEvent(state.frame, state.bindings, first, last, eventType, handler); };
 
     // EVT_MENU(PANE_COLLAPSE, MyFrame::OnCollapse)
     bind(PANE_COLLAPSE, PANE_COLLAPSE, EVT_MENU, () => { state.collPane.Collapse(true); });
@@ -533,23 +547,7 @@ function showTestDialog(parent: wxFrame): void
         last: number,
         eventType: number,
         handler: (eventPtr: Pointer) => void,
-    ): void =>
-    {
-        const callback = new Callback(
-            { parameters: ["pointer", "pointer", "pointer"], result: "void" },
-            (_closureFun, _data, eventPtr) =>
-            {
-                if (!eventPtr)
-                {
-                    return;
-                }
-                handler(eventPtr);
-            },
-        );
-        const closure = createWxClosure(callback.pointer, null)!;
-        dialog.Connect(first, last, eventType, closure.ptr);
-        bindings.push({ callback, closure });
-    };
+    ): void => { bindEvent(dialog, bindings, first, last, eventType, handler); };
 
     const sz = createWxBoxSizer(VERTICAL);
     if (!sz)
@@ -586,6 +584,7 @@ function showTestDialog(parent: wxFrame): void
 
     sz.AddSpacer(10);
 
+    // new wxButton(this, wxID_OK) — the stock "OK" label comes from wx.
     const okButton = createButton(dialog.ptr, ID_OK, "");
     if (okButton)
     {
@@ -594,7 +593,7 @@ function showTestDialog(parent: wxFrame): void
 
     // Test controls inside the collapsible pane: wxGridSizer(4, 1, 5, 5).
     let paneSizer: wxGridSizer | null = null;
-    const win = collPane ? collPane.GetPane() : null;
+    const win: wxWindow | null = collPane ? collPane.GetPane() : null;
     if (win)
     {
         paneSizer = createWxGridSizer(4, 1, 5, 5);
@@ -653,6 +652,9 @@ function showTestDialog(parent: wxFrame): void
         const grid = paneSizer;
         bind(PANE_BUTTON, PANE_BUTTON, EVT_BUTTON, () =>
         {
+            // FindWindow(PANE_TEXTCTRL) on the dialog: it searches the whole
+            // child tree (skipping top-level children), so the control inside
+            // the collapsible pane is found.
             const textWindow = wxWindow_FindWindowById(BigInt(PANE_TEXTCTRL), dialog.ptr);
             if (!textWindow)
             {

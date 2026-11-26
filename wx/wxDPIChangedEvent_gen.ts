@@ -16,13 +16,21 @@ export class wxDPIChangedEvent extends wxEvent {
   GetOldDPI(): wxSize | null {
     const rawPtr = lib.symbols.wxDPIChangedEvent_GetOldDPI(this._ptr);
     if (rawPtr === null) return null;
-    return new wxSize(rawPtr, true);
+    return new wxSize(rawPtr);
   }
 
   GetNewDPI(): wxSize | null {
     const rawPtr = lib.symbols.wxDPIChangedEvent_GetNewDPI(this._ptr);
     if (rawPtr === null) return null;
-    return new wxSize(rawPtr, true);
+    return new wxSize(rawPtr);
+  }
+
+  ScaleX(x: number): number {
+    return lib.symbols.wxDPIChangedEvent_ScaleX(this._ptr, x);
+  }
+
+  ScaleY(y: number): number {
+    return lib.symbols.wxDPIChangedEvent_ScaleY(this._ptr, y);
   }
 
 }

@@ -23,6 +23,66 @@ export class wxVarHScrollHelper {
     lib.symbols.wxVarHScrollHelper_SetOnOnGetColumnWidth(this._ptr, pFunction);
   }
 
+  SetOnOnGetColumnWidthWithData(pFunction: Pointer, data: Pointer): void {
+    lib.symbols.wxVarHScrollHelper_SetOnOnGetColumnWidthWithData(this._ptr, pFunction, data);
+  }
+
+  SetOnGetColumnWidthResult(result: number): void {
+    lib.symbols.wxVarHScrollHelper_SetOnGetColumnWidthResult(this._ptr, result);
+  }
+
+  GetPendingColumn(): number {
+    return lib.symbols.wxVarHScrollHelper_GetPendingColumn(this._ptr);
+  }
+
+  SetColumnCount(columnCount: bigint): void {
+    lib.symbols.wxVarHScrollHelper_SetColumnCount(this._ptr, columnCount);
+  }
+
+  GetColumnCount(): bigint {
+    return lib.symbols.wxVarHScrollHelper_GetColumnCount(this._ptr) as bigint;
+  }
+
+  GetVisibleBegin(): bigint {
+    return lib.symbols.wxVarHScrollHelper_GetVisibleBegin(this._ptr) as bigint;
+  }
+
+  GetVisibleEnd(): bigint {
+    return lib.symbols.wxVarHScrollHelper_GetVisibleEnd(this._ptr) as bigint;
+  }
+
+  IsColumnVisible(column: bigint): boolean {
+    return (lib.symbols.wxVarHScrollHelper_IsColumnVisible(this._ptr, column) as number) !== 0;
+  }
+
+  RefreshColumn(column: bigint): void {
+    lib.symbols.wxVarHScrollHelper_RefreshColumn(this._ptr, column);
+  }
+
+  RefreshColumns(from_: bigint, to: bigint): void {
+    lib.symbols.wxVarHScrollHelper_RefreshColumns(this._ptr, from_, to);
+  }
+
+  ScrollColumns(columns: number): boolean {
+    return (lib.symbols.wxVarHScrollHelper_ScrollColumns(this._ptr, columns) as number) !== 0;
+  }
+
+  ScrollColumnPages(pages: number): boolean {
+    return (lib.symbols.wxVarHScrollHelper_ScrollColumnPages(this._ptr, pages) as number) !== 0;
+  }
+
+  ScrollToColumn(column: bigint): boolean {
+    return (lib.symbols.wxVarHScrollHelper_ScrollToColumn(this._ptr, column) as number) !== 0;
+  }
+
+  RefreshAll(): void {
+    lib.symbols.wxVarHScrollHelper_RefreshAll(this._ptr);
+  }
+
+  EnablePhysicalScrolling(scrolling: boolean): void {
+    lib.symbols.wxVarHScrollHelper_EnablePhysicalScrolling(this._ptr, scrolling ? 1 : 0);
+  }
+
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

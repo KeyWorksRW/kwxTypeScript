@@ -3,10 +3,10 @@
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
-import { wxObject } from "./wxObject_gen.ts";
+import { wxGDIObject } from "./wxGDIObject_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
-export class wxPen extends wxObject {
+export class wxPen extends wxGDIObject {
   /** Returns the underlying native pointer. */
   override get ptr(): Pointer {
     return this._ptr;
@@ -58,7 +58,7 @@ export class wxPen extends wxObject {
     return (lib.symbols.wxPen_IsEqual(this._ptr, pen) as number) !== 0;
   }
 
-  IsOk(): boolean {
+  override IsOk(): boolean {
     return (lib.symbols.wxPen_IsOk(this._ptr) as number) !== 0;
   }
 
@@ -92,6 +92,22 @@ export class wxPen extends wxObject {
 
   SetWidth(width: number): void {
     lib.symbols.wxPen_SetWidth(this._ptr, width);
+  }
+
+  GetQuality(): number {
+    return lib.symbols.wxPen_GetQuality(this._ptr);
+  }
+
+  GetDashCount(): number {
+    return lib.symbols.wxPen_GetDashCount(this._ptr);
+  }
+
+  IsTransparent(): boolean {
+    return (lib.symbols.wxPen_IsTransparent(this._ptr) as number) !== 0;
+  }
+
+  IsNonTransparent(): boolean {
+    return (lib.symbols.wxPen_IsNonTransparent(this._ptr) as number) !== 0;
   }
 
 }

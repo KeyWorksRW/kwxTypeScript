@@ -2,8 +2,10 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxPanel } from "./wxPanel_gen.ts";
+import { wxWindow } from "./wxWindow_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
 export class wxVScrolledWindow extends wxPanel {
@@ -12,8 +14,14 @@ export class wxVScrolledWindow extends wxPanel {
     return this._ptr;
   }
 
-  Create(parent: Pointer, id: number, x: number, y: number, width: number, height: number, style: bigint, name: Pointer): boolean {
-    return (lib.symbols.wxVScrolledWindow_Create(this._ptr, parent, id, x, y, width, height, style, name) as number) !== 0;
+  Create(parent: Pointer, id: number, x: number, y: number, width: number, height: number, style: bigint, name: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof name === "string") __s0 = createWxString(name);
+      return (lib.symbols.wxVScrolledWindow_Create(this._ptr, parent, id, x, y, width, height, style, __s0 ? __s0.ptr : (name as Pointer)) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   GetRowCount(): bigint {
@@ -56,6 +64,86 @@ export class wxVScrolledWindow extends wxPanel {
     lib.symbols.wxVScrolledWindow_SetRowCount(this._ptr, rowCount);
   }
 
+  SetOnOnGetRowHeight(pFunction: Pointer): void {
+    lib.symbols.wxVScrolledWindow_SetOnOnGetRowHeight(this._ptr, pFunction);
+  }
+
+  SetOnOnGetRowHeightWithData(pFunction: Pointer, data: Pointer): void {
+    lib.symbols.wxVScrolledWindow_SetOnOnGetRowHeightWithData(this._ptr, pFunction, data);
+  }
+
+  SetOnGetRowHeightResult(result: number): void {
+    lib.symbols.wxVScrolledWindow_SetOnGetRowHeightResult(this._ptr, result);
+  }
+
+  GetPendingRow(): number {
+    return lib.symbols.wxVScrolledWindow_GetPendingRow(this._ptr);
+  }
+
+  GetVisibleBegin(): bigint {
+    return lib.symbols.wxVScrolledWindow_GetVisibleBegin(this._ptr) as bigint;
+  }
+
+  GetVisibleEnd(): bigint {
+    return lib.symbols.wxVScrolledWindow_GetVisibleEnd(this._ptr) as bigint;
+  }
+
+  CalcScrolledPosition(coord: number): number {
+    return lib.symbols.wxVScrolledWindow_CalcScrolledPosition(this._ptr, coord);
+  }
+
+  CalcUnscrolledPosition(coord: number): number {
+    return lib.symbols.wxVScrolledWindow_CalcUnscrolledPosition(this._ptr, coord);
+  }
+
+  DisableKeyboardScrolling(): void {
+    lib.symbols.wxVScrolledWindow_DisableKeyboardScrolling(this._ptr);
+  }
+
+  EnablePhysicalScrolling(scrolling: boolean): void {
+    lib.symbols.wxVScrolledWindow_EnablePhysicalScrolling(this._ptr, scrolling ? 1 : 0);
+  }
+
+  GetTargetWindow(): wxWindow | null {
+    const rawPtr = lib.symbols.wxVScrolledWindow_GetTargetWindow(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxWindow(rawPtr, true);
+  }
+
+  IsVisible(unit: bigint): boolean {
+    return (lib.symbols.wxVScrolledWindow_IsVisible(this._ptr, unit) as number) !== 0;
+  }
+
+  RemoveScrollbar(): void {
+    lib.symbols.wxVScrolledWindow_RemoveScrollbar(this._ptr);
+  }
+
+  GetOrientationTargetSize(): number {
+    return lib.symbols.wxVScrolledWindow_GetOrientationTargetSize(this._ptr);
+  }
+
+  GetNonOrientationTargetSize(): number {
+    return lib.symbols.wxVScrolledWindow_GetNonOrientationTargetSize(this._ptr);
+  }
+
+  GetOrientation(): number {
+    return lib.symbols.wxVScrolledWindow_GetOrientation(this._ptr);
+  }
+
+  RefreshAll(): void {
+    lib.symbols.wxVScrolledWindow_RefreshAll(this._ptr);
+  }
+
+  UpdateScrollbar(): void {
+    lib.symbols.wxVScrolledWindow_UpdateScrollbar(this._ptr);
+  }
+
+}
+
+export function createWxVScrolledWindowWithHooks(pObject: Pointer, parent: Pointer, id: number, x: number, y: number, width: number, height: number, style: bigint): wxVScrolledWindow | null {
+    const rawPtr = lib.symbols.wxVScrolledWindow_CreateWithHooks(pObject, parent, id, x, y, width, height, style);
+    if (rawPtr === null) return null;
+    return new wxVScrolledWindow(rawPtr);
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

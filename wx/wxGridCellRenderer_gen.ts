@@ -3,21 +3,19 @@
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
+import { wxGridCellWorker } from "./wxGridCellWorker_gen.ts";
 import { wxSize } from "./wxSize_gen.ts";
 
-export class wxGridCellRenderer {
-  protected readonly _ptr: Pointer;
-  protected _borrowed: boolean = false;
-  protected _disposed: boolean = false;
-
-  constructor(ptr: Pointer, borrowed: boolean = false) {
-    this._ptr = ptr;
-    this._borrowed = borrowed;
+export class wxGridCellRenderer extends wxGridCellWorker {
+  /** Returns the underlying native pointer. */
+  override get ptr(): Pointer {
+    return this._ptr;
   }
 
-  /** Returns the underlying native pointer. */
-  get ptr(): Pointer {
-    return this._ptr;
+  Clone(): wxGridCellRenderer | null {
+    const rawPtr = lib.symbols.wxGridCellRenderer_Clone(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxGridCellRenderer(rawPtr, true);
   }
 
   Draw(grid: Pointer, attr: Pointer, dc: Pointer, x: number, y: number, width: number, height: number, row: number, col: number, is_selected: boolean): void {
@@ -27,7 +25,7 @@ export class wxGridCellRenderer {
   GetPreferredSize(grid: Pointer, attr: Pointer, dc: Pointer, row: number, col: number): wxSize | null {
     const rawPtr = lib.symbols.wxGridCellRenderer_GetPreferredSize(this._ptr, grid, attr, dc, row, col);
     if (rawPtr === null) return null;
-    return new wxSize(rawPtr, true);
+    return new wxSize(rawPtr);
   }
 
   GetPreferredHeight(grid: Pointer, attr: Pointer, dc: Pointer, row: number, col: number, width: number): number {

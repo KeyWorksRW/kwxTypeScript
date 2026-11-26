@@ -12,6 +12,14 @@ export class wxSlider extends wxControl {
     return this._ptr;
   }
 
+  SetMin(minValue: number): void {
+    lib.symbols.wxSlider_SetMin(this._ptr, minValue);
+  }
+
+  SetMax(maxValue: number): void {
+    lib.symbols.wxSlider_SetMax(this._ptr, maxValue);
+  }
+
   ClearSel(): void {
     lib.symbols.wxSlider_ClearSel(this._ptr);
   }

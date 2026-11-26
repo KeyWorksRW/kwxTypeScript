@@ -5,6 +5,7 @@ import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxEvent } from "./wxEvent_gen.ts";
 import { wxPoint } from "./wxPoint_gen.ts";
+import { wxRect } from "./wxRect_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
 export class wxMoveEvent extends wxEvent {
@@ -16,9 +17,21 @@ export class wxMoveEvent extends wxEvent {
   GetPosition(): wxPoint | null {
     const rawPtr = lib.symbols.wxMoveEvent_GetPosition(this._ptr);
     if (rawPtr === null) return null;
-    return new wxPoint(rawPtr, true);
+    return new wxPoint(rawPtr);
   }
 
+  GetRect(): wxRect | null {
+    const rawPtr = lib.symbols.wxMoveEvent_GetRect(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxRect(rawPtr);
+  }
+
+}
+
+export function createWxMoveEventDefault(): wxMoveEvent | null {
+    const rawPtr = lib.symbols.wxMoveEvent_CreateDefault();
+    if (rawPtr === null) return null;
+    return new wxMoveEvent(rawPtr);
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

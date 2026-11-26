@@ -2,8 +2,10 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxRibbonControl } from "./wxRibbonControl_gen.ts";
+import { wxColour } from "./wxColour_gen.ts";
 import { wxRibbonArtProvider } from "./wxRibbonArtProvider_gen.ts";
 import { wxRibbonPage } from "./wxRibbonPage_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
@@ -12,6 +14,126 @@ export class wxRibbonBar extends wxRibbonControl {
   /** Returns the underlying native pointer. */
   override get ptr(): Pointer {
     return this._ptr;
+  }
+
+  AreKeyTipsShown(): boolean {
+    return (lib.symbols.wxRibbonBar_AreKeyTipsShown(this._ptr) as number) !== 0;
+  }
+
+  ShowKeyTips(): boolean {
+    return (lib.symbols.wxRibbonBar_ShowKeyTips(this._ptr) as number) !== 0;
+  }
+
+  HideKeyTips(): void {
+    lib.symbols.wxRibbonBar_HideKeyTips(this._ptr);
+  }
+
+  SetKeyTipsTriggerKey(key_code: number, modifiers: number): void {
+    lib.symbols.wxRibbonBar_SetKeyTipsTriggerKey(this._ptr, key_code, modifiers);
+  }
+
+  AddKeyTipsTriggerKey(key_code: number, modifiers: number): void {
+    lib.symbols.wxRibbonBar_AddKeyTipsTriggerKey(this._ptr, key_code, modifiers);
+  }
+
+  ClearKeyTipsTriggerKeys(): void {
+    lib.symbols.wxRibbonBar_ClearKeyTipsTriggerKeys(this._ptr);
+  }
+
+  GetDisplayMode(): number {
+    return lib.symbols.wxRibbonBar_GetDisplayMode(this._ptr);
+  }
+
+  HidePanels(): void {
+    lib.symbols.wxRibbonBar_HidePanels(this._ptr);
+  }
+
+  IsPageShown(page: bigint): boolean {
+    return (lib.symbols.wxRibbonBar_IsPageShown(this._ptr, page) as number) !== 0;
+  }
+
+  IsPageHighlighted(page: bigint): boolean {
+    return (lib.symbols.wxRibbonBar_IsPageHighlighted(this._ptr, page) as number) !== 0;
+  }
+
+  RemovePageHighlight(page: bigint): void {
+    lib.symbols.wxRibbonBar_RemovePageHighlight(this._ptr, page);
+  }
+
+  SetActivePageIndex(page: bigint): boolean {
+    return (lib.symbols.wxRibbonBar_SetActivePageIndex(this._ptr, page) as number) !== 0;
+  }
+
+  ShowBackstage(show: boolean): void {
+    lib.symbols.wxRibbonBar_ShowBackstage(this._ptr, show ? 1 : 0);
+  }
+
+  IsBackstageShown(): boolean {
+    return (lib.symbols.wxRibbonBar_IsBackstageShown(this._ptr) as number) !== 0;
+  }
+
+  StyleBackstageTab(style: boolean): void {
+    lib.symbols.wxRibbonBar_StyleBackstageTab(this._ptr, style ? 1 : 0);
+  }
+
+  IsBackstageTabStyled(): boolean {
+    return (lib.symbols.wxRibbonBar_IsBackstageTabStyled(this._ptr) as number) !== 0;
+  }
+
+  GetBackstageTabColour(): wxColour | null {
+    const rawPtr = lib.symbols.wxRibbonBar_GetBackstageTabColour(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxColour(rawPtr);
+  }
+
+  UpdateBackstageColours(): void {
+    lib.symbols.wxRibbonBar_UpdateBackstageColours(this._ptr);
+  }
+
+  GetBackstagePage(): wxRibbonPage | null {
+    const rawPtr = lib.symbols.wxRibbonBar_GetBackstagePage(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxRibbonPage(rawPtr, true);
+  }
+
+  SetBackstagePage(page: Pointer): void {
+    lib.symbols.wxRibbonBar_SetBackstagePage(this._ptr, page);
+  }
+
+  SetBackstage(backstage: Pointer, content: Pointer): void {
+    lib.symbols.wxRibbonBar_SetBackstage(this._ptr, backstage, content);
+  }
+
+  IsToggleButtonHovered(): boolean {
+    return (lib.symbols.wxRibbonBar_IsToggleButtonHovered(this._ptr) as number) !== 0;
+  }
+
+  IsHelpButtonHovered(): boolean {
+    return (lib.symbols.wxRibbonBar_IsHelpButtonHovered(this._ptr) as number) !== 0;
+  }
+
+  IsTabRowFocused(): boolean {
+    return (lib.symbols.wxRibbonBar_IsTabRowFocused(this._ptr) as number) !== 0;
+  }
+
+  HideIfExpanded(): void {
+    lib.symbols.wxRibbonBar_HideIfExpanded(this._ptr);
+  }
+
+  HasFocusableItems(): boolean {
+    return (lib.symbols.wxRibbonBar_HasFocusableItems(this._ptr) as number) !== 0;
+  }
+
+  FocusFirstItem(): boolean {
+    return (lib.symbols.wxRibbonBar_FocusFirstItem(this._ptr) as number) !== 0;
+  }
+
+  FocusLastItem(): boolean {
+    return (lib.symbols.wxRibbonBar_FocusLastItem(this._ptr) as number) !== 0;
+  }
+
+  ClearFocusedItem(): void {
+    lib.symbols.wxRibbonBar_ClearFocusedItem(this._ptr);
   }
 
   AddPageHighlight(page: bigint, highlight: boolean): void {
@@ -26,20 +148,38 @@ export class wxRibbonBar extends wxRibbonControl {
     lib.symbols.wxRibbonBar_HidePage(this._ptr, page);
   }
 
-  SetHelpButtonKeyTip(keytip: Pointer): void {
-    lib.symbols.wxRibbonBar_SetHelpButtonKeyTip(this._ptr, keytip);
+  SetHelpButtonKeyTip(keytip: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof keytip === "string") __s0 = createWxString(keytip);
+      lib.symbols.wxRibbonBar_SetHelpButtonKeyTip(this._ptr, __s0 ? __s0.ptr : (keytip as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
-  SetPageKeyTip(page: bigint, keytip: Pointer): void {
-    lib.symbols.wxRibbonBar_SetPageKeyTip(this._ptr, page, keytip);
+  SetPageKeyTip(page: bigint, keytip: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof keytip === "string") __s0 = createWxString(keytip);
+      lib.symbols.wxRibbonBar_SetPageKeyTip(this._ptr, page, __s0 ? __s0.ptr : (keytip as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   SetTabCtrlMargins(left: number, right: number): void {
     lib.symbols.wxRibbonBar_SetTabCtrlMargins(this._ptr, left, right);
   }
 
-  SetToggleButtonKeyTip(keytip: Pointer): void {
-    lib.symbols.wxRibbonBar_SetToggleButtonKeyTip(this._ptr, keytip);
+  SetToggleButtonKeyTip(keytip: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof keytip === "string") __s0 = createWxString(keytip);
+      lib.symbols.wxRibbonBar_SetToggleButtonKeyTip(this._ptr, __s0 ? __s0.ptr : (keytip as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   ShowPage(page: bigint, show: boolean): void {

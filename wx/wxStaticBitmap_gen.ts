@@ -54,6 +54,12 @@ export function createWxStaticBitmap(parent: Pointer, id: number, bitmap: Pointe
     return new wxStaticBitmap(rawPtr);
 }
 
+export function createWxStaticBitmapWithBundle(parent: Pointer, id: number, bitmap: Pointer, left: number, top: number, width: number, height: number, style: number): wxStaticBitmap | null {
+    const rawPtr = lib.symbols.wxStaticBitmap_CreateWithBundle(parent, id, bitmap, left, top, width, height, style);
+    if (rawPtr === null) return null;
+    return new wxStaticBitmap(rawPtr);
+}
+
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */
 export function wrapWxStaticBitmap(ptr: Pointer): wxStaticBitmap {
     return new wxStaticBitmap(ptr, true);

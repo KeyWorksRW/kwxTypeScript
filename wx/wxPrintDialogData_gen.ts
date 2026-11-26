@@ -22,6 +22,34 @@ export class wxPrintDialogData extends wxObject {
     this.Delete();
   }
 
+  GetEnableCurrentPage(): boolean {
+    return (lib.symbols.wxPrintDialogData_GetEnableCurrentPage(this._ptr) as number) !== 0;
+  }
+
+  GetMaxPageRanges(): number {
+    return lib.symbols.wxPrintDialogData_GetMaxPageRanges(this._ptr);
+  }
+
+  GetSpecifiedPages(): boolean {
+    return (lib.symbols.wxPrintDialogData_GetSpecifiedPages(this._ptr) as number) !== 0;
+  }
+
+  IsOk(): boolean {
+    return (lib.symbols.wxPrintDialogData_IsOk(this._ptr) as number) !== 0;
+  }
+
+  Ok(): boolean {
+    return (lib.symbols.wxPrintDialogData_Ok(this._ptr) as number) !== 0;
+  }
+
+  SetCurrentPage(flag: boolean): void {
+    lib.symbols.wxPrintDialogData_SetCurrentPage(this._ptr, flag ? 1 : 0);
+  }
+
+  SetMaxPageRanges(max_page_ranges: number): void {
+    lib.symbols.wxPrintDialogData_SetMaxPageRanges(this._ptr, max_page_ranges);
+  }
+
   Assign(data: Pointer): void {
     lib.symbols.wxPrintDialogData_Assign(this._ptr, data);
   }

@@ -3,10 +3,10 @@
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
-import { wxObject } from "./wxObject_gen.ts";
+import { wxGDIObject } from "./wxGDIObject_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
-export class wxBrush extends wxObject {
+export class wxBrush extends wxGDIObject {
   /** Returns the underlying native pointer. */
   override get ptr(): Pointer {
     return this._ptr;
@@ -42,7 +42,7 @@ export class wxBrush extends wxObject {
     return (lib.symbols.wxBrush_IsEqual(this._ptr, brush) as number) !== 0;
   }
 
-  IsOk(): boolean {
+  override IsOk(): boolean {
     return (lib.symbols.wxBrush_IsOk(this._ptr) as number) !== 0;
   }
 
@@ -60,6 +60,18 @@ export class wxBrush extends wxObject {
 
   SetStyle(style: number): void {
     lib.symbols.wxBrush_SetStyle(this._ptr, style);
+  }
+
+  IsHatch(): boolean {
+    return (lib.symbols.wxBrush_IsHatch(this._ptr) as number) !== 0;
+  }
+
+  IsTransparent(): boolean {
+    return (lib.symbols.wxBrush_IsTransparent(this._ptr) as number) !== 0;
+  }
+
+  IsNonTransparent(): boolean {
+    return (lib.symbols.wxBrush_IsNonTransparent(this._ptr) as number) !== 0;
   }
 
 }

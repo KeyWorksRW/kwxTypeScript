@@ -40,7 +40,7 @@ export class wxRibbonArtProvider {
   GetColor(id: number): wxColour | null {
     const rawPtr = lib.symbols.wxRibbonArtProvider_GetColor(this._ptr, id);
     if (rawPtr === null) return null;
-    return new wxColour(rawPtr, true);
+    return new wxColour(rawPtr);
   }
 
   GetColourScheme(primary: Pointer, secondary: Pointer, tertiary: Pointer): void {
@@ -58,13 +58,13 @@ export class wxRibbonArtProvider {
   GetColour(id: number): wxColour | null {
     const rawPtr = lib.symbols.wxRibbonArtProvider_GetColour(this._ptr, id);
     if (rawPtr === null) return null;
-    return new wxColour(rawPtr, true);
+    return new wxColour(rawPtr);
   }
 
   GetFont(id: number): wxFont | null {
     const rawPtr = lib.symbols.wxRibbonArtProvider_GetFont(this._ptr, id);
     if (rawPtr === null) return null;
-    return new wxFont(rawPtr, true);
+    return new wxFont(rawPtr);
   }
 
   SetColour(id: number, colour: Pointer): void {
@@ -73,6 +73,26 @@ export class wxRibbonArtProvider {
 
   SetFont(id: number, font: Pointer): void {
     lib.symbols.wxRibbonArtProvider_SetFont(this._ptr, id, font);
+  }
+
+  GetFlags(): bigint {
+    return lib.symbols.wxRibbonArtProvider_GetFlags(this._ptr) as bigint;
+  }
+
+  GetMetric(id: number): number {
+    return lib.symbols.wxRibbonArtProvider_GetMetric(this._ptr, id);
+  }
+
+  SetFlags(flags: bigint): void {
+    lib.symbols.wxRibbonArtProvider_SetFlags(this._ptr, flags);
+  }
+
+  SetMetric(id: number, new_value: number): void {
+    lib.symbols.wxRibbonArtProvider_SetMetric(this._ptr, id, new_value);
+  }
+
+  UpdateColoursFromSystem(): void {
+    lib.symbols.wxRibbonArtProvider_UpdateColoursFromSystem(this._ptr);
   }
 
 }

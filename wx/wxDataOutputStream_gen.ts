@@ -2,6 +2,7 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 
 export class wxDataOutputStream {
@@ -27,8 +28,42 @@ export class wxDataOutputStream {
     lib.symbols.wxDataOutputStream_WriteDouble(this._ptr, d);
   }
 
-  WriteString(string: Pointer): void {
-    lib.symbols.wxDataOutputStream_WriteString(this._ptr, string);
+  WriteString(string: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof string === "string") __s0 = createWxString(string);
+      lib.symbols.wxDataOutputStream_WriteString(this._ptr, __s0 ? __s0.ptr : (string as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  BigEndianOrdered(beOrder: boolean): void {
+    lib.symbols.wxDataOutputStream_BigEndianOrdered(this._ptr, beOrder ? 1 : 0);
+  }
+
+  IsOk(): boolean {
+    return (lib.symbols.wxDataOutputStream_IsOk(this._ptr) as number) !== 0;
+  }
+
+  UseBasicPrecisions(): void {
+    lib.symbols.wxDataOutputStream_UseBasicPrecisions(this._ptr);
+  }
+
+  Write32Buffer(buffer: Pointer, size: bigint): void {
+    lib.symbols.wxDataOutputStream_Write32Buffer(this._ptr, buffer, size);
+  }
+
+  Write64Buffer(buffer: Pointer, size: bigint): void {
+    lib.symbols.wxDataOutputStream_Write64Buffer(this._ptr, buffer, size);
+  }
+
+  Write8Buffer(buffer: Pointer, size: bigint): void {
+    lib.symbols.wxDataOutputStream_Write8Buffer(this._ptr, buffer, size);
+  }
+
+  WriteDoubleBuffer(buffer: Pointer, size: bigint): void {
+    lib.symbols.wxDataOutputStream_WriteDoubleBuffer(this._ptr, buffer, size);
   }
 
 }

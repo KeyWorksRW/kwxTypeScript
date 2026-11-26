@@ -6,6 +6,8 @@ import { Pointer } from "kwx/platform";
 import { wxRichTextObject } from "./wxRichTextObject_gen.ts";
 import { wxRichTextImageBlock } from "./wxRichTextImageBlock_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
+import type { wxRichTextBuffer } from "./wxRichTextBuffer_gen.ts";
+import type { wxRichTextParagraphLayoutBox } from "./wxRichTextParagraphLayoutBox_gen.ts";
 
 export class wxRichTextImage extends wxRichTextObject {
   /** Returns the underlying native pointer. */
@@ -51,6 +53,10 @@ export class wxRichTextImage extends wxRichTextObject {
 
   SetImageState(state: number): void {
     lib.symbols.wxRichTextImage_SetImageState(this._ptr, state);
+  }
+
+  ResetImageCache(): void {
+    lib.symbols.wxRichTextImage_ResetImageCache(this._ptr);
   }
 
 }

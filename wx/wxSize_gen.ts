@@ -44,7 +44,7 @@ export class wxSize {
   Scale(xscale: number, yscale: number): wxSize | null {
     const rawPtr = lib.symbols.wxSize_Scale(this._ptr, xscale, yscale);
     if (rawPtr === null) return null;
-    return new wxSize(rawPtr, true);
+    return new wxSize(rawPtr);
   }
 
   GetHeight(): number {
@@ -63,10 +63,44 @@ export class wxSize {
     lib.symbols.wxSize_SetWidth(this._ptr, width);
   }
 
+  DecBy(delta_x: number, delta_y: number): void {
+    lib.symbols.wxSize_DecBy(this._ptr, delta_x, delta_y);
+  }
+
+  DecByAmount(amount: number): void {
+    lib.symbols.wxSize_DecByAmount(this._ptr, amount);
+  }
+
+  GetX(): number {
+    return lib.symbols.wxSize_GetX(this._ptr);
+  }
+
+  GetY(): number {
+    return lib.symbols.wxSize_GetY(this._ptr);
+  }
+
+  IncByAmount(amount: number): void {
+    lib.symbols.wxSize_IncByAmount(this._ptr, amount);
+  }
+
+  IsEmpty(): boolean {
+    return (lib.symbols.wxSize_IsEmpty(this._ptr) as number) !== 0;
+  }
+
+  Set(new_x: number, new_y: number): void {
+    lib.symbols.wxSize_Set(this._ptr, new_x, new_y);
+  }
+
 }
 
 export function createWxSize(width: number, height: number): wxSize | null {
     const rawPtr = lib.symbols.wxSize_Create(width, height);
+    if (rawPtr === null) return null;
+    return new wxSize(rawPtr);
+}
+
+export function createWxSizeDefault(): wxSize | null {
+    const rawPtr = lib.symbols.wxSize_CreateDefault();
     if (rawPtr === null) return null;
     return new wxSize(rawPtr);
 }

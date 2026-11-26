@@ -3,6 +3,8 @@
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
+import { wxInputStream } from "./wxInputStream_gen.ts";
+import { wxOutputStream } from "./wxOutputStream_gen.ts";
 import { wxStreamBase } from "./wxStreamBase_gen.ts";
 
 export class wxStreamBuffer {
@@ -130,6 +132,18 @@ export class wxStreamBuffer {
     const rawPtr = lib.symbols.wxStreamBuffer_GetStream(this._ptr);
     if (rawPtr === null) return null;
     return new wxStreamBase(rawPtr, true);
+  }
+
+  GetInputStream(): wxInputStream | null {
+    const rawPtr = lib.symbols.wxStreamBuffer_GetInputStream(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxInputStream(rawPtr, true);
+  }
+
+  GetOutputStream(): wxOutputStream | null {
+    const rawPtr = lib.symbols.wxStreamBuffer_GetOutputStream(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxOutputStream(rawPtr, true);
   }
 
   HasBuffer(): boolean {

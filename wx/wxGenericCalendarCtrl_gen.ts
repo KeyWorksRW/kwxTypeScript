@@ -4,6 +4,7 @@ import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxCalendarCtrlBase } from "./wxCalendarCtrlBase_gen.ts";
+import { wxControl } from "./wxControl_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
 export class wxGenericCalendarCtrl extends wxCalendarCtrlBase {
@@ -30,6 +31,18 @@ export class wxGenericCalendarCtrl extends wxCalendarCtrlBase {
 
   SetUpperDateLimit(date: Pointer): boolean {
     return (lib.symbols.wxGenericCalendarCtrl_SetUpperDateLimit(this._ptr, date) as number) !== 0;
+  }
+
+  GetMonthControl(): wxControl | null {
+    const rawPtr = lib.symbols.wxGenericCalendarCtrl_GetMonthControl(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxControl(rawPtr, true);
+  }
+
+  GetYearControl(): wxControl | null {
+    const rawPtr = lib.symbols.wxGenericCalendarCtrl_GetYearControl(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxControl(rawPtr, true);
   }
 
 }

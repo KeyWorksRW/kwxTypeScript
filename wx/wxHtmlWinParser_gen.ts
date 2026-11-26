@@ -5,6 +5,8 @@ import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxHtmlParser } from "./wxHtmlParser_gen.ts";
 import { wxHtmlContainerCell } from "./wxHtmlContainerCell_gen.ts";
+import { wxHtmlWindowInterface } from "./wxHtmlWindowInterface_gen.ts";
+import { wxWindow } from "./wxWindow_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
 export class wxHtmlWinParser extends wxHtmlParser {
@@ -13,14 +15,22 @@ export class wxHtmlWinParser extends wxHtmlParser {
     return this._ptr;
   }
 
+  GetHTMLWindow(): wxWindow | null {
+    const rawPtr = lib.symbols.wxHtmlWinParser_GetHTMLWindow(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxWindow(rawPtr, true);
+  }
+
   GetContainer(): wxHtmlContainerCell | null {
     const rawPtr = lib.symbols.wxHtmlWinParser_GetContainer(this._ptr);
     if (rawPtr === null) return null;
     return new wxHtmlContainerCell(rawPtr, true);
   }
 
-  GetWindowInterface(): Pointer {
-    return lib.symbols.wxHtmlWinParser_GetWindowInterface(this._ptr);
+  GetWindowInterface(): wxHtmlWindowInterface | null {
+    const rawPtr = lib.symbols.wxHtmlWinParser_GetWindowInterface(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxHtmlWindowInterface(rawPtr, true);
   }
 
 }

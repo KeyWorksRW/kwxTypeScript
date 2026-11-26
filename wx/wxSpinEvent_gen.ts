@@ -20,6 +20,14 @@ export class wxSpinEvent extends wxNotifyEvent {
     lib.symbols.wxSpinEvent_SetPosition(this._ptr, pos);
   }
 
+  GetValue(): number {
+    return lib.symbols.wxSpinEvent_GetValue(this._ptr);
+  }
+
+  SetValue(value: number): void {
+    lib.symbols.wxSpinEvent_SetValue(this._ptr, value);
+  }
+
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

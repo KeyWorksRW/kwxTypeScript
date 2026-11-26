@@ -4,6 +4,7 @@ import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxEvent } from "./wxEvent_gen.ts";
+import { wxRect } from "./wxRect_gen.ts";
 import { wxSize } from "./wxSize_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
@@ -16,9 +17,21 @@ export class wxSizeEvent extends wxEvent {
   GetSize(): wxSize | null {
     const rawPtr = lib.symbols.wxSizeEvent_GetSize(this._ptr);
     if (rawPtr === null) return null;
-    return new wxSize(rawPtr, true);
+    return new wxSize(rawPtr);
   }
 
+  GetRect(): wxRect | null {
+    const rawPtr = lib.symbols.wxSizeEvent_GetRect(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxRect(rawPtr);
+  }
+
+}
+
+export function createWxSizeEventDefault(): wxSizeEvent | null {
+    const rawPtr = lib.symbols.wxSizeEvent_CreateDefault();
+    if (rawPtr === null) return null;
+    return new wxSizeEvent(rawPtr);
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

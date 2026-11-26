@@ -14,6 +14,12 @@ export class wxDisplayChangedEvent extends wxEvent {
 
 }
 
+export function createWxDisplayChangedEventDefault(): wxDisplayChangedEvent | null {
+    const rawPtr = lib.symbols.wxDisplayChangedEvent_CreateDefault();
+    if (rawPtr === null) return null;
+    return new wxDisplayChangedEvent(rawPtr);
+}
+
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */
 export function wrapWxDisplayChangedEvent(ptr: Pointer): wxDisplayChangedEvent {
     return new wxDisplayChangedEvent(ptr, true);

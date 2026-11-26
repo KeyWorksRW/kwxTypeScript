@@ -4,6 +4,7 @@ import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxFilterClassFactoryBase } from "./wxFilterClassFactoryBase_gen.ts";
+import { wxClassInfo } from "./wxClassInfo_gen.ts";
 import { wxFilterInputStream } from "./wxFilterInputStream_gen.ts";
 import { wxFilterOutputStream } from "./wxFilterOutputStream_gen.ts";
 
@@ -29,6 +30,24 @@ export class wxFilterClassFactory extends wxFilterClassFactoryBase {
     const rawPtr = lib.symbols.wxFilterClassFactory_GetNext(this._ptr);
     if (rawPtr === null) return null;
     return new wxFilterClassFactory(rawPtr, true);
+  }
+
+  PushFront(): void {
+    lib.symbols.wxFilterClassFactory_PushFront(this._ptr);
+  }
+
+  Remove(): void {
+    lib.symbols.wxFilterClassFactory_Remove(this._ptr);
+  }
+
+  UnShare(): void {
+    lib.symbols.wxFilterClassFactory_UnShare(this._ptr);
+  }
+
+  GetClassInfo(): wxClassInfo | null {
+    const rawPtr = lib.symbols.wxFilterClassFactory_GetClassInfo(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxClassInfo(rawPtr, true);
   }
 
 }

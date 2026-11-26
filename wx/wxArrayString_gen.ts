@@ -2,21 +2,14 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
+import { wxArray } from "./wxArray_gen.ts";
 import { wxString } from "./wxString_gen.ts";
 
-export class wxArrayString {
-  protected readonly _ptr: Pointer;
-  protected _borrowed: boolean = false;
-  protected _disposed: boolean = false;
-
-  constructor(ptr: Pointer, borrowed: boolean = false) {
-    this._ptr = ptr;
-    this._borrowed = borrowed;
-  }
-
+export class wxArrayString extends wxArray {
   /** Returns the underlying native pointer. */
-  get ptr(): Pointer {
+  override get ptr(): Pointer {
     return this._ptr;
   }
 
@@ -30,8 +23,14 @@ export class wxArrayString {
     this.Delete();
   }
 
-  Add(str: Pointer): void {
-    lib.symbols.wxArrayString_Add(this._ptr, str);
+  Add(str: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof str === "string") __s0 = createWxString(str);
+      lib.symbols.wxArrayString_Add(this._ptr, __s0 ? __s0.ptr : (str as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   GetCount(): number {
@@ -42,8 +41,14 @@ export class wxArrayString {
     return lib.symbols.wxArrayString_Count(this._ptr);
   }
 
-  Insert(str: Pointer, index: number): void {
-    lib.symbols.wxArrayString_Insert(this._ptr, str, index);
+  Insert(str: string | Pointer, index: number): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof str === "string") __s0 = createWxString(str);
+      lib.symbols.wxArrayString_Insert(this._ptr, __s0 ? __s0.ptr : (str as Pointer), index);
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   RemoveAt(index: number, count: number): void {
@@ -57,7 +62,7 @@ export class wxArrayString {
   Item(index: number): wxString | null {
     const rawPtr = lib.symbols.wxArrayString_Item(this._ptr, index);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   Sort(reverse: boolean): void {
@@ -72,10 +77,62 @@ export class wxArrayString {
     lib.symbols.wxArrayString_Clear(this._ptr);
   }
 
+  Empty(): void {
+    lib.symbols.wxArrayString_Empty(this._ptr);
+  }
+
+  Shrink(): void {
+    lib.symbols.wxArrayString_Shrink(this._ptr);
+  }
+
+  Index(item: string | Pointer, case_sensitive: boolean, from_end: boolean): number {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof item === "string") __s0 = createWxString(item);
+      return lib.symbols.wxArrayString_Index(this._ptr, __s0 ? __s0.ptr : (item as Pointer), case_sensitive ? 1 : 0, from_end ? 1 : 0);
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  Last(): wxString | null {
+    const rawPtr = lib.symbols.wxArrayString_Last(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxString(rawPtr);
+  }
+
+  Remove(item: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof item === "string") __s0 = createWxString(item);
+      lib.symbols.wxArrayString_Remove(this._ptr, __s0 ? __s0.ptr : (item as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
 }
 
 export function createWxArrayString(): wxArrayString | null {
     const rawPtr = lib.symbols.wxArrayString_Create();
+    if (rawPtr === null) return null;
+    return new wxArrayString(rawPtr);
+}
+
+export function createWxArrayStringFromStrings(count: number, strings: Pointer): wxArrayString | null {
+    const rawPtr = lib.symbols.wxArrayString_CreateFromStrings(count, strings);
+    if (rawPtr === null) return null;
+    return new wxArrayString(rawPtr);
+}
+
+export function createWxArrayStringFromArray(arg_: number): wxArrayString | null {
+    const rawPtr = lib.symbols.wxArrayString_CreateFromArray(arg_);
+    if (rawPtr === null) return null;
+    return new wxArrayString(rawPtr);
+}
+
+export function createWxArrayStringCount(count: number): wxArrayString | null {
+    const rawPtr = lib.symbols.wxArrayString_CreateCount(count);
     if (rawPtr === null) return null;
     return new wxArrayString(rawPtr);
 }

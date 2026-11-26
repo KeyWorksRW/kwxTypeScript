@@ -4,6 +4,7 @@ import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxBitmap } from "./wxBitmap_gen.ts";
+import { wxBitmapBundleImpl } from "./wxBitmapBundleImpl_gen.ts";
 import { wxIcon } from "./wxIcon_gen.ts";
 import { wxSize } from "./wxSize_gen.ts";
 
@@ -54,10 +55,38 @@ export class wxBitmapBundle {
     return (lib.symbols.wxBitmapBundle_IsOk(this._ptr) as number) !== 0;
   }
 
+  Clear(): void {
+    lib.symbols.wxBitmapBundle_Clear(this._ptr);
+  }
+
+  GetImpl(): wxBitmapBundleImpl | null {
+    const rawPtr = lib.symbols.wxBitmapBundle_GetImpl(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxBitmapBundleImpl(rawPtr, true);
+  }
+
+  GetPreferredBitmapSizeAtScale(scale: number): wxSize | null {
+    const rawPtr = lib.symbols.wxBitmapBundle_GetPreferredBitmapSizeAtScale(this._ptr, scale);
+    if (rawPtr === null) return null;
+    return new wxSize(rawPtr);
+  }
+
+  MakeDisabled(): wxBitmapBundle | null {
+    const rawPtr = lib.symbols.wxBitmapBundle_MakeDisabled(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxBitmapBundle(rawPtr);
+  }
+
 }
 
 export function createWxBitmapBundleFromData(data: Pointer, size: bigint, bitmap_type: number): wxBitmapBundle | null {
     const rawPtr = lib.symbols.wxBitmapBundle_CreateFromData(data, size, bitmap_type);
+    if (rawPtr === null) return null;
+    return new wxBitmapBundle(rawPtr);
+}
+
+export function createWxBitmapBundleDefault(): wxBitmapBundle | null {
+    const rawPtr = lib.symbols.wxBitmapBundle_CreateDefault();
     if (rawPtr === null) return null;
     return new wxBitmapBundle(rawPtr);
 }

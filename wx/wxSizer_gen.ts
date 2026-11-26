@@ -4,6 +4,7 @@ import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxObject } from "./wxObject_gen.ts";
+import { wxClientData } from "./wxClientData_gen.ts";
 import { wxPoint } from "./wxPoint_gen.ts";
 import { wxSize } from "./wxSize_gen.ts";
 import { wxSizerItem } from "./wxSizerItem_gen.ts";
@@ -31,19 +32,19 @@ export class wxSizer extends wxObject {
   ComputeFittingClientSize(window: Pointer): wxSize | null {
     const rawPtr = lib.symbols.wxSizer_ComputeFittingClientSize(this._ptr, window);
     if (rawPtr === null) return null;
-    return new wxSize(rawPtr, true);
+    return new wxSize(rawPtr);
   }
 
   ComputeFittingWindowSize(window: Pointer): wxSize | null {
     const rawPtr = lib.symbols.wxSizer_ComputeFittingWindowSize(this._ptr, window);
     if (rawPtr === null) return null;
-    return new wxSize(rawPtr, true);
+    return new wxSize(rawPtr);
   }
 
   FitWithSize(window: Pointer): wxSize | null {
     const rawPtr = lib.symbols.wxSizer_FitWithSize(this._ptr, window);
     if (rawPtr === null) return null;
-    return new wxSize(rawPtr, true);
+    return new wxSize(rawPtr);
   }
 
   GetItemCount(): number {
@@ -76,6 +77,28 @@ export class wxSizer extends wxObject {
     lib.symbols.wxSizer_SetContainingWindow(this._ptr, window);
   }
 
+  DetachItem(index: bigint): wxSizerItem | null {
+    const rawPtr = lib.symbols.wxSizer_DetachItem(this._ptr, index);
+    if (rawPtr === null) return null;
+    return new wxSizerItem(rawPtr);
+  }
+
+  GetClientObject(): wxClientData | null {
+    const rawPtr = lib.symbols.wxSizer_GetClientObject(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxClientData(rawPtr, true);
+  }
+
+  GetClientData(): Pointer {
+    return lib.symbols.wxSizer_GetClientData(this._ptr);
+  }
+
+  CalcMinSizeFromKnownDirection(direction: number, size: number, availableOtherDir: number): wxSize | null {
+    const rawPtr = lib.symbols.wxSizer_CalcMinSizeFromKnownDirection(this._ptr, direction, size, availableOtherDir);
+    if (rawPtr === null) return null;
+    return new wxSize(rawPtr);
+  }
+
   Add(width: number, height: number, option: number, flag: number, border: number, userData: Pointer): void {
     lib.symbols.wxSizer_Add(this._ptr, width, height, option, flag, border, userData);
   }
@@ -91,7 +114,7 @@ export class wxSizer extends wxObject {
   CalcMin(): wxSize | null {
     const rawPtr = lib.symbols.wxSizer_CalcMin(this._ptr);
     if (rawPtr === null) return null;
-    return new wxSize(rawPtr, true);
+    return new wxSize(rawPtr);
   }
 
   Fit(window: Pointer): void {
@@ -105,19 +128,19 @@ export class wxSizer extends wxObject {
   GetMinSize(): wxSize | null {
     const rawPtr = lib.symbols.wxSizer_GetMinSize(this._ptr);
     if (rawPtr === null) return null;
-    return new wxSize(rawPtr, true);
+    return new wxSize(rawPtr);
   }
 
   GetPosition(): wxPoint | null {
     const rawPtr = lib.symbols.wxSizer_GetPosition(this._ptr);
     if (rawPtr === null) return null;
-    return new wxPoint(rawPtr, true);
+    return new wxPoint(rawPtr);
   }
 
   GetSize(): wxSize | null {
     const rawPtr = lib.symbols.wxSizer_GetSize(this._ptr);
     if (rawPtr === null) return null;
-    return new wxSize(rawPtr, true);
+    return new wxSize(rawPtr);
   }
 
   Insert(before: number, width: number, height: number, option: number, flag: number, border: number, userData: Pointer): void {

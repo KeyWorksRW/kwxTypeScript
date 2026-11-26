@@ -2,7 +2,9 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
+import { wxSize } from "./wxSize_gen.ts";
 import { wxString } from "./wxString_gen.ts";
 
 export class wxFontInfo {
@@ -30,12 +32,102 @@ export class wxFontInfo {
     this.Delete();
   }
 
+  AllFlags(flags: number): void {
+    lib.symbols.wxFontInfo_AllFlags(this._ptr, flags);
+  }
+
+  AntiAliased(antiAliased: boolean): void {
+    lib.symbols.wxFontInfo_AntiAliased(this._ptr, antiAliased ? 1 : 0);
+  }
+
+  Bold(bold: boolean): void {
+    lib.symbols.wxFontInfo_Bold(this._ptr, bold ? 1 : 0);
+  }
+
+  Encoding(encoding: number): void {
+    lib.symbols.wxFontInfo_Encoding(this._ptr, encoding);
+  }
+
+  FaceName(faceName: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof faceName === "string") __s0 = createWxString(faceName);
+      lib.symbols.wxFontInfo_FaceName(this._ptr, __s0 ? __s0.ptr : (faceName as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  Family(family: number): void {
+    lib.symbols.wxFontInfo_Family(this._ptr, family);
+  }
+
+  Italic(italic: boolean): void {
+    lib.symbols.wxFontInfo_Italic(this._ptr, italic ? 1 : 0);
+  }
+
+  Light(light: boolean): void {
+    lib.symbols.wxFontInfo_Light(this._ptr, light ? 1 : 0);
+  }
+
+  Slant(slant: boolean): void {
+    lib.symbols.wxFontInfo_Slant(this._ptr, slant ? 1 : 0);
+  }
+
+  Style(style: number): void {
+    lib.symbols.wxFontInfo_Style(this._ptr, style);
+  }
+
+  Strikethrough(strikethrough: boolean): void {
+    lib.symbols.wxFontInfo_Strikethrough(this._ptr, strikethrough ? 1 : 0);
+  }
+
+  Underlined(underlined: boolean): void {
+    lib.symbols.wxFontInfo_Underlined(this._ptr, underlined ? 1 : 0);
+  }
+
+  Weight(weight: number): void {
+    lib.symbols.wxFontInfo_Weight(this._ptr, weight);
+  }
+
+  GetPixelSize(): wxSize | null {
+    const rawPtr = lib.symbols.wxFontInfo_GetPixelSize(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxSize(rawPtr);
+  }
+
+  GetPointSize(): number {
+    return lib.symbols.wxFontInfo_GetPointSize(this._ptr);
+  }
+
+  GetWeight(): number {
+    return lib.symbols.wxFontInfo_GetWeight(this._ptr);
+  }
+
+  HasFaceName(): boolean {
+    return (lib.symbols.wxFontInfo_HasFaceName(this._ptr) as number) !== 0;
+  }
+
+  IsAntiAliased(): boolean {
+    return (lib.symbols.wxFontInfo_IsAntiAliased(this._ptr) as number) !== 0;
+  }
+
+  IsUsingSizeInPixels(): boolean {
+    return (lib.symbols.wxFontInfo_IsUsingSizeInPixels(this._ptr) as number) !== 0;
+  }
+
   SetFamily(family: number): void {
     lib.symbols.wxFontInfo_SetFamily(this._ptr, family);
   }
 
-  SetFaceName(faceName: Pointer): void {
-    lib.symbols.wxFontInfo_SetFaceName(this._ptr, faceName);
+  SetFaceName(faceName: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof faceName === "string") __s0 = createWxString(faceName);
+      lib.symbols.wxFontInfo_SetFaceName(this._ptr, __s0 ? __s0.ptr : (faceName as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   SetWeight(weight: number): void {
@@ -97,7 +189,7 @@ export class wxFontInfo {
   GetFaceName(): wxString | null {
     const rawPtr = lib.symbols.wxFontInfo_GetFaceName(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   IsUnderlined(): boolean {

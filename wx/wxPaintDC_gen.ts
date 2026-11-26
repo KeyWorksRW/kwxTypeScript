@@ -5,6 +5,7 @@ import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxWindowDC } from "./wxWindowDC_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
+import type { wxWindow } from "./wxWindow_gen.ts";
 
 export class wxPaintDC extends wxWindowDC {
   /** Returns the underlying native pointer. */

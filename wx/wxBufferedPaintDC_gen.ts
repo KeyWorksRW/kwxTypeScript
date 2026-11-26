@@ -3,10 +3,11 @@
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
-import { wxDC } from "./wxDC_gen.ts";
+import { wxBufferedDC } from "./wxBufferedDC_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
+import type { wxWindow } from "./wxWindow_gen.ts";
 
-export class wxBufferedPaintDC extends wxDC {
+export class wxBufferedPaintDC extends wxBufferedDC {
   /** Returns the underlying native pointer. */
   override get ptr(): Pointer {
     return this._ptr;
@@ -20,6 +21,18 @@ export class wxBufferedPaintDC extends wxDC {
 
   override [Symbol.dispose](): void {
     this.Delete();
+  }
+
+  GetStyle(): number {
+    return lib.symbols.wxBufferedPaintDC_GetStyle(this._ptr);
+  }
+
+  SetStyle(style: number): void {
+    lib.symbols.wxBufferedPaintDC_SetStyle(this._ptr, style);
+  }
+
+  UnMask(): void {
+    lib.symbols.wxBufferedPaintDC_UnMask(this._ptr);
   }
 
 }

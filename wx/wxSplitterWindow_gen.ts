@@ -12,6 +12,10 @@ export class wxSplitterWindow extends wxWindow {
     return this._ptr;
   }
 
+  SetFocusIgnoringChildren(): void {
+    lib.symbols.wxSplitterWindow_SetFocusIgnoringChildren(this._ptr);
+  }
+
   SashHitTest(x: number, y: number): boolean {
     return (lib.symbols.wxSplitterWindow_SashHitTest(this._ptr, x, y) as number) !== 0;
   }

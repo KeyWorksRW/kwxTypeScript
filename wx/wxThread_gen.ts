@@ -85,6 +85,22 @@ export class wxThread {
     lib.symbols.wxThread_SetOnExit(this._ptr, pFunction);
   }
 
+  GetKind(): number {
+    return lib.symbols.wxThread_GetKind(this._ptr);
+  }
+
+  IsDetached(): boolean {
+    return (lib.symbols.wxThread_IsDetached(this._ptr) as number) !== 0;
+  }
+
+  Kill(): number {
+    return lib.symbols.wxThread_Kill(this._ptr);
+  }
+
+  MSWGetHandle(): Pointer {
+    return lib.symbols.wxThread_MSWGetHandle(this._ptr);
+  }
+
 }
 
 export function createWxThread(pObject: Pointer, entryFunc: Pointer, flags: number): wxThread | null {

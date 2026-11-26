@@ -2,6 +2,7 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxObject } from "./wxObject_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
@@ -48,6 +49,24 @@ export class wxColourData extends wxObject {
 
   SetCustomColour(index: number, colour: Pointer): void {
     lib.symbols.wxColourData_SetCustomColour(this._ptr, index, colour);
+  }
+
+  FromString(str: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof str === "string") __s0 = createWxString(str);
+      return (lib.symbols.wxColourData_FromString(this._ptr, __s0 ? __s0.ptr : (str as Pointer)) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  ToString(): Pointer {
+    return lib.symbols.wxColourData_ToString(this._ptr);
+  }
+
+  GetChooseAlpha(): boolean {
+    return (lib.symbols.wxColourData_GetChooseAlpha(this._ptr) as number) !== 0;
   }
 
 }

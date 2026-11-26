@@ -80,6 +80,18 @@ export class wxSashWindow extends wxWindow {
     lib.symbols.wxSashWindow_SetSashVisible(this._ptr, edge, sash ? 1 : 0);
   }
 
+  SashHitTest(x: number, y: number, tolerance: number): number {
+    return lib.symbols.wxSashWindow_SashHitTest(this._ptr, x, y, tolerance);
+  }
+
+  SizeWindows(): void {
+    lib.symbols.wxSashWindow_SizeWindows(this._ptr);
+  }
+
+  InitColours(): void {
+    lib.symbols.wxSashWindow_InitColours(this._ptr);
+  }
+
 }
 
 export function createWxSashWindow(parent: Pointer, id: number, x: number, y: number, width: number, height: number, style: number): wxSashWindow | null {

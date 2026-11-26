@@ -29,6 +29,18 @@ export class wxSizerFlags {
     this.Delete();
   }
 
+  Centre(): void {
+    lib.symbols.wxSizerFlags_Centre(this._ptr);
+  }
+
+  CentreHorizontal(): void {
+    lib.symbols.wxSizerFlags_CentreHorizontal(this._ptr);
+  }
+
+  CentreVertical(): void {
+    lib.symbols.wxSizerFlags_CentreVertical(this._ptr);
+  }
+
   Proportion(proportion: number): void {
     lib.symbols.wxSizerFlags_Proportion(this._ptr, proportion);
   }

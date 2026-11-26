@@ -3,12 +3,12 @@
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
-import { wxGridSizer } from "./wxGridSizer_gen.ts";
+import { wxFlexGridSizer } from "./wxFlexGridSizer_gen.ts";
 import { wxSize } from "./wxSize_gen.ts";
 import { wxSizerItem } from "./wxSizerItem_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
-export class wxGridBagSizer extends wxGridSizer {
+export class wxGridBagSizer extends wxFlexGridSizer {
   /** Returns the underlying native pointer. */
   override get ptr(): Pointer {
     return this._ptr;
@@ -17,7 +17,7 @@ export class wxGridBagSizer extends wxGridSizer {
   GetCellSize(row: number, col: number): wxSize | null {
     const rawPtr = lib.symbols.wxGridBagSizer_GetCellSize(this._ptr, row, col);
     if (rawPtr === null) return null;
-    return new wxSize(rawPtr, true);
+    return new wxSize(rawPtr);
   }
 
   FindItem(window: Pointer): wxSizerItem | null {

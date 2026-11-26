@@ -10,10 +10,13 @@
 // The wxAuiManager::GetPane()/GetAllPanes().Item() bindings return borrowed
 // pointers to the manager's own wxAuiPaneInfo objects, so panes are mutated in
 // place exactly like the C++ sample does.  Layout save/load (wxAuiSerializer /
-// wxAuiDeserializer) lives in layoutxml.kwxts.  The one structural
-// substitution is wxSizeReportCtrl: it derives from wxControl in C++, which
-// cannot be subclassed from a script, so it is a borderless wxPanel with the
-// same paint/size handlers.
+// wxAuiDeserializer) lives in layoutxml.kwxts.
+//
+// wxSizeReportCtrl is a sample-local wxControl (wxNO_BORDER) with a custom paint
+// handler; since a script cannot subclass wxControl, the port creates a plain
+// wxControl with the same style and binds the same paint/size/erase handlers.
+// The frame icon is the converted sample.svg, loaded at the original 32x32 pixel
+// size and installed with wxBitmapBundle_FromSVGFile + wxBitmapBundle::GetIcon.
 
 import {
     ALIGN_CENTRE,
@@ -31,8 +34,6 @@ import {
     ART_WARNING,
     AUI_DOCKART_CAPTION_SIZE,
     AUI_DOCKART_GRADIENT_TYPE,
-    AUI_DOCKART_PANE_BORDER_SIZE,
-    AUI_DOCKART_SASH_SIZE,
     AUI_GRADIENT_HORIZONTAL,
     AUI_GRADIENT_NONE,
     AUI_GRADIENT_VERTICAL,
@@ -63,13 +64,15 @@ import {
     AUI_NB_TOP,
     AUI_NB_UNPIN_ON_ALL_PINNED,
     AUI_NB_WINDOWLIST_BUTTON,
+    AUI_TAB_LOCKED,
+    AUI_TAB_NORMAL,
+    AUI_TAB_PINNED,
     AUI_TB_DEFAULT_STYLE,
     AUI_TB_HORIZONTAL,
     AUI_TB_HORZ_TEXT,
     AUI_TB_OVERFLOW,
     AUI_TB_TEXT,
     AUI_TB_VERTICAL,
-    BITMAP_TYPE_XPM,
     BORDER_NONE,
     BORDER_SUNKEN,
     BOTTOM,
@@ -85,16 +88,15 @@ import {
     createWxAuiToolBar,
     createWxAuiToolBarItemArray,
     createWxAuiToolBarItemDefault,
-    createWxBoxSizer,
     createWxButton,
     createWxBitmapBundleArray,
     createWxChoice,
     createWxClosure,
+    createWxControl,
     createWxFlexGridSizer,
     createWxFrame,
     createWxGrid,
     createWxHtmlWindow,
-    createWxIconLoad,
     createWxMenu,
     createWxMenuBar,
     createWxMenuItemEx,
@@ -124,9 +126,9 @@ import {
     EVT_PAINT,
     EVT_SIZE,
     EVT_UPDATE_UI,
-    EXPAND,
     exitMainLoop,
-    HORIZONTAL,
+    GridSelectCells,
+    HW_SCROLLBAR_AUTO,
     ICON_INFORMATION,
     ICON_QUESTION,
     ID_ABOUT,
@@ -134,7 +136,6 @@ import {
     ID_EXIT,
     ID_HIGHEST,
     ID_OK,
-    initAllImageHandlers,
     initialize,
     ITEM_CHECK,
     ITEM_NORMAL,
@@ -143,14 +144,12 @@ import {
     kwxGetMousePosition,
     kwxMessageBox,
     LEFT,
-    lib,
     LIGHT_GREY_PEN,
     LogError,
     LogMessage,
     LogWarning,
     NORMAL_FONT,
     NOT_FOUND,
-    Null_Bitmap,
     OK,
     readAndDeleteWxString,
     RIGHT,
@@ -163,51 +162,51 @@ import {
     STB_DEFAULT_STYLE,
     TAB_TRAVERSAL,
     TE_MULTILINE,
-    TOP,
     TR_DEFAULT_STYLE,
-    VERTICAL,
     WANTS_CHARS,
     WHITE_BRUSH,
     WHITE_PEN,
     wrapWxClipboard,
-    wrapWxArrayInt,
-    wrapWxAuiManager,
     wrapWxAuiNotebook,
-    wrapWxAuiPaneInfoArray,
     wrapWxAuiToolBar,
     wrapWxMenuBar,
     wrapWxStatusBar,
+    wrapWxEvtHandler,
     wrapWxWindow,
     wxArtProvider_GetBitmap,
     wxArtProvider_GetBitmapBundle,
+    wxAuiManager,
     wxAuiManager_AlwaysUsesLiveResize,
     wxAuiManagerEvent,
+    wxAuiNotebook,
     wxAuiNotebookEvent,
     wxAuiPaneInfo,
     wxAuiDockArt,
     wxAuiToolBar,
     wxAuiToolBarEvent,
-    wxBitmap,
+    wxArrayInt,
     wxBitmapBundle,
-    wxBitmapButton,
-    wxBoxSizer,
-    wxChoice,
+    wxBitmapBundle_FromSVGFile,
+    wxButton,
     wxClosure,
     wxCommandEvent,
+    wxControl,
     wxDC,
     wxEvent,
     wxFrame,
+    wxGrid,
     wxHtmlWindow,
     wxMenu,
     wxMenuBar,
     wxMenuItem,
+    wxPaintEvent,
     wxPanel,
-    wxPoint,
-    wxRect,
     wxSize,
     wxSpinCtrl,
     wxStaticText,
+    wxString,
     wxTextCtrl,
+    wxTextEntryDialog,
     wxTreeCtrl,
     wxUpdateUIEvent,
     YES,
@@ -286,20 +285,23 @@ const ID_NotebookArtDefault = ID_HIGHEST + 51;
 const ID_NotebookArtFlat = ID_HIGHEST + 52;
 // #ifdef wxHAS_NATIVE_TABART (MSW and macOS only)
 const HAS_NATIVE_TABART = platform !== "linux";
-const ID_NotebookArtNative = ID_HIGHEST + 53;
-const ID_NotebookArtGloss = ID_HIGHEST + 54;
-const ID_NotebookArtSimple = ID_HIGHEST + 55;
-const ID_NotebookAlignTop = ID_HIGHEST + 56;
-const ID_NotebookAlignBottom = ID_HIGHEST + 57;
-const ID_NotebookSplit = ID_HIGHEST + 58;
-const ID_NotebookUnsplit = ID_HIGHEST + 59;
-const ID_NotebookNewTab = ID_HIGHEST + 60;
-const ID_NotebookDeleteTab = ID_HIGHEST + 61;
-const ID_NotebookNormalTab = ID_HIGHEST + 62;
-const ID_NotebookPinTab = ID_HIGHEST + 63;
-const ID_NotebookLockTab = ID_HIGHEST + 64;
+// The C++ enum only declares ID_NotebookArtNative when wxHAS_NATIVE_TABART is
+// set, so every id after it shifts by one on the other platforms.
+const NATIVE_TABART_ID_SLOT = HAS_NATIVE_TABART ? 1 : 0;
+const ID_NotebookArtNative = HAS_NATIVE_TABART ? ID_HIGHEST + 53 : -1;
+const ID_NotebookArtGloss = ID_HIGHEST + 53 + NATIVE_TABART_ID_SLOT;
+const ID_NotebookArtSimple = ID_HIGHEST + 54 + NATIVE_TABART_ID_SLOT;
+const ID_NotebookAlignTop = ID_HIGHEST + 55 + NATIVE_TABART_ID_SLOT;
+const ID_NotebookAlignBottom = ID_HIGHEST + 56 + NATIVE_TABART_ID_SLOT;
+const ID_NotebookSplit = ID_HIGHEST + 57 + NATIVE_TABART_ID_SLOT;
+const ID_NotebookUnsplit = ID_HIGHEST + 58 + NATIVE_TABART_ID_SLOT;
+const ID_NotebookNewTab = ID_HIGHEST + 59 + NATIVE_TABART_ID_SLOT;
+const ID_NotebookDeleteTab = ID_HIGHEST + 60 + NATIVE_TABART_ID_SLOT;
+const ID_NotebookNormalTab = ID_HIGHEST + 61 + NATIVE_TABART_ID_SLOT;
+const ID_NotebookPinTab = ID_HIGHEST + 62 + NATIVE_TABART_ID_SLOT;
+const ID_NotebookLockTab = ID_HIGHEST + 63 + NATIVE_TABART_ID_SLOT;
 
-const ID_SampleItem = ID_HIGHEST + 65;
+const ID_SampleItem = ID_HIGHEST + 64 + NATIVE_TABART_ID_SLOT;
 
 const ID_FirstPerspective = ID_CreatePerspective + 1000;
 
@@ -310,17 +312,14 @@ const TABART_FLAT = 2;
 const TABART_GLOSS = 3;
 const TABART_SIMPLE = 4;
 
-// wxAuiTabKind values (wxAuiNotebook::SetPageKind / GetPageKind)
-const AUI_TAB_KIND_NORMAL = 0;
-const AUI_TAB_KIND_PINNED = 1;
-const AUI_TAB_KIND_LOCKED = 2;
+// wxAuiTabKind values (wxAuiNotebook::SetPageKind / GetPageKind) are the
+// exported AUI_TAB_NORMAL / AUI_TAB_PINNED / AUI_TAB_LOCKED constants.
 
-// wxHtmlWindow::wxHW_DEFAULT_STYLE == wxHW_SCROLLBAR_AUTO (not exposed as a
-// named constant by the binding).
-const HW_DEFAULT_STYLE = 0x0004;
+// wxHtmlWindow::Create() default style is wxHW_DEFAULT_STYLE, which is the
+// exported wxHW_SCROLLBAR_AUTO.
 
-// wxGrid::wxGridSelectCells (first value of wxGridSelectionModes)
-const GRID_SELECT_CELLS = 0;
+// wxGrid::wxGridSelectCells, the first value of wxGridSelectionModes, is the
+// exported GridSelectCells constant (see the import list).
 
 //---------------------------------------------------------------------------
 // State
@@ -530,40 +529,22 @@ function withStringReturn<T>(text: string, fn: (ptr: Pointer) => T): T
 }
 
 //---------------------------------------------------------------------------
-// Bitmap helpers (the wxAUI shims take wxBitmap/wxBitmapBundle pointers)
+// Bitmap helpers (the wxAUI pane and toolbar shims take wxBitmapBundle pointers)
 //---------------------------------------------------------------------------
-
-function artBitmap(
-    state: FrameState,
-    artId: Pointer,
-    width: number,
-    height: number,
-): wxBitmap | null
-{
-    const ptr = wxArtProvider_GetBitmap(artId, ART_OTHER, width, height);
-    if (!ptr)
-    {
-        return null;
-    }
-    const bitmap = new wxBitmap(ptr);
-    state.owned.push(bitmap);
-    return bitmap;
-}
 
 function artBundle(
     state: FrameState,
-    artId: Pointer,
-    client: Pointer,
+    artId: string | Pointer,
+    client: string | Pointer,
     width: number,
     height: number,
 ): wxBitmapBundle | null
 {
-    const ptr = wxArtProvider_GetBitmapBundle(artId, client, width, height);
-    if (!ptr)
+    const bundle = wxArtProvider_GetBitmapBundle(artId, client, width, height);
+    if (!bundle)
     {
         return null;
     }
-    const bundle = new wxBitmapBundle(ptr);
     state.owned.push(bundle);
     return bundle;
 }
@@ -573,28 +554,28 @@ function artBundle(
 //---------------------------------------------------------------------------
 
 /**
- * wxSizeReportCtrl derives from wxControl in the C++ sample and only needs a
- * paintable window; wxPanel (wxNO_BORDER) provides the same behaviour because
- * wxControl cannot be subclassed from a script.
+ * wxSizeReportCtrl is a sample-local wxControl (wxNO_BORDER) with a custom
+ * paint handler; the port creates a plain wxControl with the same style and
+ * binds the same paint/size/erase handlers.
  */
 function createSizeReportCtrl(
     state: FrameState,
     parent: Pointer,
     width: number,
     height: number,
-): wxPanel | null
+): wxControl | null
 {
-    const panel = createWxPanel(
-        parent, ID_ANY, -1, -1, width, height, BORDER_NONE,
+    const control = createWxControl(
+        parent, ID_ANY, -1, -1, width, height, BigInt(BORDER_NONE),
     );
-    if (!panel)
+    if (!control)
     {
         return null;
     }
 
-    state.sizeReports.push(panel.ptr);
-    registerSizeReportEvents(state, panel.ptr);
-    return panel;
+    state.sizeReports.push(control.ptr);
+    registerSizeReportEvents(state, control.ptr);
+    return control;
 }
 
 /** Connects EVT_PAINT/EVT_SIZE/EVT_ERASE_BACKGROUND for one reporter. */
@@ -610,12 +591,10 @@ function registerSizeReportEvents(state: FrameState, window: Pointer): void
         return;
     }
 
-    lib.symbols.wxEvtHandler_Connect(
-        window, ID_ANY, ID_ANY, EVT_PAINT, paint.ptr);
-    lib.symbols.wxEvtHandler_Connect(
-        window, ID_ANY, ID_ANY, EVT_SIZE, size.ptr);
-    lib.symbols.wxEvtHandler_Connect(
-        window, ID_ANY, ID_ANY, EVT_ERASE_BACKGROUND, erase.ptr);
+    const handler = wrapWxEvtHandler(window);
+    handler.Bind(ID_ANY, ID_ANY, EVT_PAINT, paint.ptr);
+    handler.Bind(ID_ANY, ID_ANY, EVT_SIZE, size.ptr);
+    handler.Bind(ID_ANY, ID_ANY, EVT_ERASE_BACKGROUND, erase.ptr);
 }
 
 //---------------------------------------------------------------------------
@@ -664,7 +643,7 @@ function createGrid(state: FrameState): wxGrid | null
         return null;
     }
 
-    grid.CreateGrid(50, 20, GRID_SELECT_CELLS);
+    grid.CreateGrid(50, 20, GridSelectCells);
     return grid;
 }
 
@@ -736,7 +715,10 @@ function createTreeCtrl(state: FrameState): wxTreeCtrl | null
     return tree;
 }
 
-/** MyFrame::CreateHTMLCtrl() */
+/**
+ * MyFrame::CreateHTMLCtrl(): the C++ call omits the style, which is
+ * wxHW_DEFAULT_STYLE == wxHW_SCROLLBAR_AUTO.
+ */
 function createHtmlCtrl(state: FrameState, parent: Pointer | null): wxHtmlWindow | null
 {
     const owner = parent === null ? state.frame.ptr : parent;
@@ -747,7 +729,7 @@ function createHtmlCtrl(state: FrameState, parent: Pointer | null): wxHtmlWindow
         control = createWxHtmlWindow(
             owner, ID_ANY, -1, -1,
             state.dip(400), state.dip(300),
-            BigInt(HW_DEFAULT_STYLE), name,
+            BigInt(HW_SCROLLBAR_AUTO), name,
         );
     });
 
@@ -769,7 +751,7 @@ function createSizeReport(
     state: FrameState,
     width: number,
     height: number,
-): wxPanel | null
+): wxControl | null
 {
     return createSizeReportCtrl(state, state.frame.ptr, width, height);
 }
@@ -783,10 +765,9 @@ function createNotebook(state: FrameState): wxAuiNotebook | null
     // create the notebook off-window to avoid flicker
     let clientWidth = 0;
     let clientHeight = 0;
-    const clientSizePtr = state.frame.GetClientSize();
-    if (clientSizePtr)
+    const clientSize = state.frame.GetClientSize();
+    if (clientSize)
     {
-        const clientSize = new wxSize(clientSizePtr);
         clientWidth = clientSize.GetWidth();
         clientHeight = clientSize.GetHeight();
         clientSize.Delete();
@@ -803,7 +784,7 @@ function createNotebook(state: FrameState): wxAuiNotebook | null
 
     ctrl.Freeze();
 
-    const pageBmp = artBitmap(state, ART_NORMAL_FILE, 16, 16);
+    const pageBmp = artBundle(state, ART_NORMAL_FILE, ART_OTHER, 16, 16);
 
     // 1. welcome page
     const welcome = createHtmlCtrl(state, ctrl.ptr);
@@ -812,12 +793,12 @@ function createNotebook(state: FrameState): wxAuiNotebook | null
         state.welcomePages.push(welcome.ptr);
         withString("Welcome to wxAUI", (caption) =>
         {
-            ctrl.AddPageWithBitmap(
+            ctrl.AddPageWithBundle(
                 welcome.ptr, caption, false,
-                pageBmp ? pageBmp.ptr : Null_Bitmap(),
+                pageBmp ? pageBmp.ptr : null,
             );
         });
-        ctrl.SetPageKind(0, AUI_TAB_KIND_LOCKED);
+        ctrl.SetPageKind(0, AUI_TAB_LOCKED);
         withString(
             "Note that this page is locked and can't be moved or closed",
             (tip) => ctrl.SetPageToolTip(0, tip),
@@ -838,6 +819,7 @@ function createNotebook(state: FrameState): wxAuiNotebook | null
             flex.AddGrowableCol(BigInt(1), 0);
 
             const border = state.dip(5);
+            flex.Add(border, border, 0, 0, 0, null);
             flex.Add(border, border, 0, 0, 0, null);
 
             let label = createStaticText(state, panel.ptr, "wxTextCtrl:");
@@ -887,9 +869,9 @@ function createNotebook(state: FrameState): wxAuiNotebook | null
 
         withString("wxPanel", (caption) =>
         {
-            ctrl.AddPageWithBitmap(
+            ctrl.AddPageWithBundle(
                 panel.ptr, caption, false,
-                pageBmp ? pageBmp.ptr : Null_Bitmap(),
+                pageBmp ? pageBmp.ptr : null,
             );
         });
     }
@@ -907,7 +889,8 @@ function createNotebook(state: FrameState): wxAuiNotebook | null
     {
         withString("wxTextCtrl 3", (caption) =>
         {
-            ctrl.InsertPage(4, inserted.ptr, caption, false, -1);
+            // The C++ call passes wxNullBitmap for the page bitmap.
+            ctrl.InsertPageWithBundle(4, inserted.ptr, caption, false, null);
         });
     }
 
@@ -966,7 +949,7 @@ function addNotebookTextPage(
     book: wxAuiNotebook,
     text: string,
     caption: string,
-    bitmap: wxBitmap | null,
+    bitmap: wxBitmapBundle | null,
     select: boolean,
 ): void
 {
@@ -978,14 +961,8 @@ function addNotebookTextPage(
 
     withString(caption, (label) =>
     {
-        if (bitmap)
-        {
-            book.AddPageWithBitmap(page.ptr, label, select, bitmap.ptr);
-        }
-        else
-        {
-            book.AddPage(page.ptr, label, select, -1);
-        }
+        book.AddPageWithBundle(
+            page.ptr, label, select, bitmap ? bitmap.ptr : null);
     });
 }
 
@@ -1064,13 +1041,12 @@ function getStartPosition(state: FrameState): { x: number; y: number }
 {
     state.startPos += state.dip(20);
 
-    const pointPtr = state.frame.ClientToScreen(0, 0);
-    if (!pointPtr)
+    const point = state.frame.ClientToScreen(0, 0);
+    if (!point)
     {
         return { x: state.startPos, y: state.startPos };
     }
 
-    const point = new wxPoint(pointPtr);
     const x = point.GetX() + state.startPos;
     const y = point.GetY() + state.startPos;
     point.Delete();
@@ -1180,7 +1156,7 @@ function buildMenuBar(state: FrameState): boolean
     appendCheckItem(optionsMenu, ID_TransparentDrag, "Transparent Drag");
     appendCheckItem(optionsMenu, ID_AllowActivePane, "Allow Active Pane");
     // Only show "live resize" toggle if it's actually functional.
-    if (wxAuiManager_AlwaysUsesLiveResize(state.frame.ptr) === 0)
+    if (!wxAuiManager_AlwaysUsesLiveResize(state.frame.ptr))
     {
         appendCheckItem(optionsMenu, ID_LiveUpdate, "Live Resize Update");
     }
@@ -1280,14 +1256,14 @@ function addToolByLabel(
     toolbar: wxAuiToolBar,
     id: number,
     label: string,
-    artId: Pointer,
+    artId: string | Pointer,
     shortHelp: string,
     kind: number,
     bitmapSize: number = -1,
 ): void
 {
-    const bitmap = artBitmap(state, artId, bitmapSize, bitmapSize);
-    if (!bitmap)
+    const bundle = artBundle(state, artId, ART_OTHER, bitmapSize, bitmapSize);
+    if (!bundle)
     {
         return;
     }
@@ -1296,7 +1272,8 @@ function addToolByLabel(
     const helpText = createWxString(shortHelp);
     try
     {
-        toolbar.AddToolByLabel(id, labelText.ptr, bitmap.ptr, helpText.ptr, kind);
+        toolbar.AddToolByLabelBundle(
+            id, labelText.ptr, bundle.ptr, helpText.ptr, kind);
     }
     finally
     {
@@ -1310,13 +1287,13 @@ function addToolFull(
     toolbar: wxAuiToolBar,
     id: number,
     label: string,
-    artId: Pointer,
+    artId: string | Pointer,
     shortHelp: string,
     longHelp: string,
 ): void
 {
-    const bitmap = artBitmap(state, artId, -1, -1);
-    if (!bitmap)
+    const bundle = artBundle(state, artId, ART_OTHER, -1, -1);
+    if (!bundle)
     {
         return;
     }
@@ -1326,8 +1303,9 @@ function addToolFull(
     const longText = createWxString(longHelp);
     try
     {
-        toolbar.AddTool(
-            id, labelText.ptr, bitmap.ptr, Null_Bitmap(),
+        // wxNullBitmap disabled bitmap, exactly like the C++ AddTool() call.
+        toolbar.AddToolBundle(
+            id, labelText.ptr, bundle.ptr, null,
             ITEM_NORMAL, shortText.ptr, longText.ptr, null,
         );
     }
@@ -1683,7 +1661,7 @@ function createPanes(state: FrameState): boolean
     const textPane = createTextCtrl(state, "This pane will prompt the user before hiding.");
     const iconSize = (state.dockArt().GetMetricForWindow(
         AUI_DOCKART_CAPTION_SIZE, state.frame.ptr) & ~1);
-    const textIcon = artBitmap(state, ART_WARNING, iconSize, iconSize);
+    const textIcon = artBundle(state, ART_WARNING, ART_OTHER, iconSize, iconSize);
     const textIconMin = artBundle(state, ART_PASTE, ART_MENU, -1, -1);
     addPane(state, textPane ? textPane.ptr : null!, "text",
         "Text Pane with Hide Prompt", (info) =>
@@ -1695,7 +1673,9 @@ function createPanes(state: FrameState): boolean
         info.MinimizeButton(true);
         if (textIcon)
         {
-            info.Icon(textIcon.ptr);
+            // wxAuiPaneInfo::Icon(const wxBitmapBundle&) is exposed as
+            // IconBundle(); Icon() itself takes a wxBitmap pointer.
+            info.IconBundle(textIcon.ptr);
         }
         if (textIconMin)
         {
@@ -1816,12 +1796,11 @@ function withSize(width: number, height: number, fn: (ptr: Pointer) => void): vo
 function buildPerspectives(state: FrameState): void
 {
     const allPtr = state.mgr.SavePerspective();
-    const allPerspective = allPtr ? readAndDeleteWxString(allPtr) : "";
+    const allPerspective = allPtr ? readAndDeleteWxString(allPtr.ptr) : "";
 
-    const panesPtr = state.mgr.GetAllPanes();
-    if (panesPtr)
+    const panes = state.mgr.GetAllPanes();
+    if (panes)
     {
-        const panes = wrapWxAuiPaneInfoArray(panesPtr);
         const count = panes.GetCount();
         for (let index = 0; index < count; ++index)
         {
@@ -1857,7 +1836,9 @@ function buildPerspectives(state: FrameState): void
     updatePane(state, "notebook_content", (info) => info.Show(true));
 
     const defaultPtr = state.mgr.SavePerspective();
-    const defaultPerspective = defaultPtr ? readAndDeleteWxString(defaultPtr) : "";
+    const defaultPerspective = defaultPtr
+        ? readAndDeleteWxString(defaultPtr.ptr)
+        : "";
 
     state.perspectives.push(defaultPerspective);
     state.perspectives.push(allPerspective);
@@ -1931,17 +1912,22 @@ function createAuiFrame(): FrameState | null
     // allow minimizing panes to docks on the left and right sides of the window
     manager.AllowDocksForMinPanes(LEFT | RIGHT);
 
-    // set frame icon (the C++ sample uses the compiled-in sample_xpm)
-    const iconPath = createWxString(samplePath("sample.xpm"));
-    const icon = createWxIconLoad(iconPath.ptr, BigInt(BITMAP_TYPE_XPM), -1, -1);
-    iconPath.Delete();
-    if (icon)
+    // set frame icon (the C++ sample uses the compiled-in sample_xpm, converted
+    // to sample.svg at the original 32x32 pixel size)
+    const iconBundle = wxBitmapBundle_FromSVGFile(
+        samplePath("sample.svg"), 32, 32);
+    if (iconBundle && iconBundle.IsOk())
     {
-        if (icon.IsOk())
+        state.owned.push(iconBundle);
+        const icon = iconBundle.GetIcon(32, 32);
+        if (icon)
         {
-            frame.SetIcon(icon.ptr);
+            if (icon.IsOk())
+            {
+                frame.SetIcon(icon.ptr);
+            }
+            icon.Delete();
         }
-        icon.Delete();
     }
 
     // set up default notebook style
@@ -1992,27 +1978,26 @@ function createAuiFrame(): FrameState | null
 /** wxSizeReportCtrl::OnPaint() */
 function paintSizeReport(state: FrameState, eventPtr: Pointer): void
 {
-    // wxPaintEvent is not bound; the event object is read from wxEvent.
-    const windowPtr = lib.symbols.wxEvent_GetEventObject(eventPtr);
+    // wxPaintEvent adds no getters of its own; the object comes from wxEvent.
+    const windowPtr = new wxPaintEvent(eventPtr).GetEventObject();
     if (!windowPtr)
     {
         return;
     }
 
-    const dc = createWxPaintDC(windowPtr);
+    const dc = createWxPaintDC(windowPtr.ptr);
     if (!dc)
     {
         return;
     }
 
-    const window = wrapWxWindow(windowPtr);
+    const window = wrapWxWindow(windowPtr.ptr);
 
     let clientWidth = 0;
     let clientHeight = 0;
-    const sizePtr = window.GetClientSize();
-    if (sizePtr)
+    const size = window.GetClientSize();
+    if (size)
     {
-        const size = new wxSize(sizePtr);
         clientWidth = size.GetWidth();
         clientHeight = size.GetHeight();
         size.Delete();
@@ -2034,7 +2019,7 @@ function paintSizeReport(state: FrameState, eventPtr: Pointer): void
     const baseY = Math.trunc((clientHeight - lineHeight * 5) / 2);
     drawLine(dc, text, clientWidth, baseY);
 
-    const pane = state.mgr.GetPaneByWindow(windowPtr);
+    const pane = state.mgr.GetPaneByWindow(windowPtr.ptr);
     if (pane)
     {
         const layer = pane.GetDockLayer();
@@ -2061,16 +2046,15 @@ function paintSizeReport(state: FrameState, eventPtr: Pointer): void
 
 function measureText(dc: wxDC, text: string): { w: number; h: number }
 {
-    const extentPtr = withStringReturn(text, (ptr) => dc.GetTextExtentSize(ptr));
-    if (!extentPtr)
+    const extent = withStringReturn(text, (ptr) => dc.GetTextExtentSize(ptr));
+    if (!extent)
     {
         return { w: 0, h: 0 };
     }
 
-    const extent = new wxSize(extentPtr);
     const result = { w: extent.GetWidth(), h: extent.GetHeight() };
-    // GetTextExtentSize() allocates the wxSize it returns.
-    lib.symbols.wxSize_Delete(extentPtr);
+    // GetTextExtentSize() returns an owned wxSize.
+    extent.Delete();
     return result;
 }
 
@@ -2101,6 +2085,10 @@ function onSettings(state: FrameState): void
         const position = info.GetFloatingPos();
         const isDefault = !position ||
             (position.GetX() === -1 && position.GetY() === -1);
+        if (position)
+        {
+            position.Delete();
+        }
         if (isDefault)
         {
             const start = getStartPosition(state);
@@ -2112,9 +2100,11 @@ function onSettings(state: FrameState): void
 }
 
 /** MyFrame::OnCustomizeToolbar() */
-function onCustomizeToolbar(state: FrameState): void
+function onCustomizeToolbar(_state: FrameState): void
 {
-    messageBox("Customize Toolbar clicked", "", OK, state.frame.ptr);
+    // wxMessageBox("Customize Toolbar clicked") uses the default caption
+    // wxMessageBoxCaptionStr == "Message" and no parent.
+    messageBox("Customize Toolbar clicked", "Message", OK, null);
 }
 
 /** MyFrame::OnGradient() */
@@ -2157,13 +2147,12 @@ function forEachNotebookPane(
     fn: (book: wxAuiNotebook) => void,
 ): void
 {
-    const panesPtr = state.mgr.GetAllPanes();
-    if (!panesPtr)
+    const panes = state.mgr.GetAllPanes();
+    if (!panes)
     {
         return;
     }
 
-    const panes = wrapWxAuiPaneInfoArray(panesPtr);
     const count = panes.GetCount();
     for (let index = 0; index < count; ++index)
     {
@@ -2505,10 +2494,9 @@ function onUpdateUI(state: FrameState, event: wxUpdateUIEvent): void
                 }
             }
 
-            const panesPtr = state.mgr.GetAllPanes();
-            if (panesPtr)
+            const panes = state.mgr.GetAllPanes();
+            if (panes)
             {
-                const panes = wrapWxAuiPaneInfoArray(panesPtr);
                 const count = panes.GetCount();
                 for (let index = 0; index < count; ++index)
                 {
@@ -2800,7 +2788,7 @@ function onCreatePerspective(state: FrameState): void
     const valuePtr = dialog.GetValue();
     if (valuePtr)
     {
-        name = readAndDeleteWxString(valuePtr);
+        name = readAndDeleteWxString(valuePtr.ptr);
     }
 
     appendItem(
@@ -2812,7 +2800,7 @@ function onCreatePerspective(state: FrameState): void
     const savedPtr = state.mgr.SavePerspective();
     if (savedPtr)
     {
-        state.perspectives.push(readAndDeleteWxString(savedPtr));
+        state.perspectives.push(readAndDeleteWxString(savedPtr.ptr));
     }
 
     dialog.Delete();
@@ -2948,7 +2936,7 @@ function onEditNotebookLayout(state: FrameState): void
     }
 
     const editedPtr = dialog.GetValue();
-    const edited = editedPtr ? readAndDeleteWxString(editedPtr) : "";
+    const edited = editedPtr ? readAndDeleteWxString(editedPtr.ptr) : "";
     dialog.Delete();
 
     const error = loadNotebookLayout(
@@ -2968,7 +2956,7 @@ function onNotebookPageClose(state: FrameState, event: wxAuiNotebookEvent): void
         return;
     }
 
-    const book = wrapWxAuiNotebook(bookPtr);
+    const book = wrapWxAuiNotebook(bookPtr.ptr);
     const page = book.GetPage(event.GetSelection());
 
     // if (ctrl->GetPage(evt.GetSelection())->IsKindOf(CLASSINFO(wxHtmlWindow)))
@@ -3012,13 +3000,12 @@ function onNotebookPageChanging(state: FrameState, event: wxAuiNotebookEvent): v
 /** MyFrame::OnNotebookTabRightClick() */
 function onNotebookTabRightClick(state: FrameState, event: wxAuiNotebookEvent): void
 {
-    const pointPtr = kwxGetMousePosition();
-    if (!pointPtr)
+    const point = kwxGetMousePosition();
+    if (!point)
     {
         return;
     }
 
-    const point = new wxPoint(pointPtr);
     const screenX = point.GetX();
     const screenY = point.GetY();
     point.Delete();
@@ -3031,10 +3018,9 @@ function onNotebookTabRightClick(state: FrameState, event: wxAuiNotebookEvent): 
 
     let clientX = screenX;
     let clientY = screenY;
-    const clientPtr = book.ScreenToClient(screenX, screenY);
-    if (clientPtr)
+    const client = book.ScreenToClient(screenX, screenY);
+    if (client)
     {
-        const client = new wxPoint(clientPtr);
         clientX = client.GetX();
         clientY = client.GetY();
         client.Delete();
@@ -3042,10 +3028,8 @@ function onNotebookTabRightClick(state: FrameState, event: wxAuiNotebookEvent): 
 
     const page = event.GetSelection();
 
-    // wxAuiNotebook::HitTest() has an FFI entry but no generated wrapper.
     const flags = new BigInt64Array(1);
-    const pageUnderMouse = lib.symbols.wxAuiNotebook_HitTest(
-        book.ptr, clientX, clientY, pointerOf(flags)) as number;
+    const pageUnderMouse = book.HitTest(clientX, clientY, pointerOf(flags));
 
     if (pageUnderMouse !== page)
     {
@@ -3060,21 +3044,21 @@ function onNotebookTabRightClick(state: FrameState, event: wxAuiNotebookEvent): 
 }
 
 /** Reads a wxArrayInt returned by a native getter and releases it. */
-function takeIntArray(ptr: Pointer): number[]
+function takeIntArray(array: wxArrayInt | null): number[]
 {
-    if (!ptr)
+    if (!array)
     {
         return [];
     }
 
-    const array = wrapWxArrayInt(ptr);
     const values: number[] = [];
     for (let index = 0; index < array.GetCount(); ++index)
     {
         values.push(array.Item(index));
     }
 
-    lib.symbols.wxArrayInt_Delete(ptr);
+    // The native "Get..." accessors allocate the array they return.
+    array.Delete();
     return values;
 }
 
@@ -3134,13 +3118,13 @@ function onNotebookTabBackgroundDClick(
             let kind = "   ";
             switch (book.GetPageKind(pageIndex))
             {
-                case AUI_TAB_KIND_NORMAL:
+                case AUI_TAB_NORMAL:
                     kind = "   "; // Don't show anything for normal tabs.
                     break;
-                case AUI_TAB_KIND_PINNED:
+                case AUI_TAB_PINNED:
                     kind = "\u{1F4CC}"; // U+1F4CC
                     break;
-                case AUI_TAB_KIND_LOCKED:
+                case AUI_TAB_LOCKED:
                     kind = "\u{1F512}"; // U+1F512
                     break;
                 default:
@@ -3148,7 +3132,7 @@ function onNotebookTabBackgroundDClick(
             }
 
             const textPtr = book.GetPageText(pageIndex);
-            const text = textPtr ? readAndDeleteWxString(textPtr) : "";
+            const text = textPtr ? readAndDeleteWxString(textPtr.ptr) : "";
 
             pages += (pageIndex === selection ? "*" : "  ") + kind + pos +
                 ". " + text + "\n";
@@ -3159,7 +3143,7 @@ function onNotebookTabBackgroundDClick(
     // GetAllTabCtrls() allocates the array it returns.
     if (tabControlsPtr)
     {
-        lib.symbols.wxAuiTabCtrlArray_Delete(tabControlsPtr.ptr);
+        tabControlsPtr.Delete();
     }
 
     pages += "\n* selected";
@@ -3221,7 +3205,7 @@ function onDropDownToolbarItem(state: FrameState, event: wxAuiToolBarEvent): voi
         return;
     }
 
-    const toolbar = wrapWxAuiToolBar(toolbarPtr);
+    const toolbar = wrapWxAuiToolBar(toolbarPtr.ptr);
     const toolId = event.GetId();
 
     toolbar.SetToolSticky(toolId, true);
@@ -3232,7 +3216,7 @@ function onDropDownToolbarItem(state: FrameState, event: wxAuiToolBarEvent): voi
         return;
     }
 
-    const bmpPtr = wxArtProvider_GetBitmap(
+    const dropBitmap = wxArtProvider_GetBitmap(
         ART_QUESTION, ART_OTHER, state.dip(16), state.dip(16));
 
     for (let index = 1; index <= 4; ++index)
@@ -3249,9 +3233,9 @@ function onDropDownToolbarItem(state: FrameState, event: wxAuiToolBarEvent): voi
 
         if (item)
         {
-            if (bmpPtr)
+            if (dropBitmap)
             {
-                (item as wxMenuItem).SetBitmap(bmpPtr);
+                (item as wxMenuItem).SetBitmap(dropBitmap.ptr);
             }
             menu.AppendItem((item as wxMenuItem).ptr);
         }
@@ -3260,34 +3244,32 @@ function onDropDownToolbarItem(state: FrameState, event: wxAuiToolBarEvent): voi
     // line up our menu with the button
     let x = 0;
     let y = 0;
-    const rectPtr = toolbar.GetToolRect(toolId);
-    if (rectPtr)
+    const rect = toolbar.GetToolRect(toolId);
+    if (rect)
     {
-        const rect = new wxRect(rectPtr);
-        const bottomLeftPtr = rect.GetBottomLeft();
-        if (bottomLeftPtr)
+        const bottomLeft = rect.GetBottomLeft();
+        if (bottomLeft)
         {
-            const bottomLeft = new wxPoint(bottomLeftPtr);
-            const screenPtr = toolbar.ClientToScreen(
+            const screen = toolbar.ClientToScreen(
                 bottomLeft.GetX(), bottomLeft.GetY());
             bottomLeft.Delete();
 
-            if (screenPtr)
+            if (screen)
             {
-                const screen = new wxPoint(screenPtr);
-                const clientPtr = state.frame.ScreenToClient(
+                const client = state.frame.ScreenToClient(
                     screen.GetX(), screen.GetY());
                 screen.Delete();
 
-                if (clientPtr)
+                if (client)
                 {
-                    const client = new wxPoint(clientPtr);
                     x = client.GetX();
                     y = client.GetY();
                     client.Delete();
                 }
             }
         }
+        // wxRect is released through the generated DeleteItem() helper, which
+        // is the wrapper the generator emits for wxRect_Delete().
         rect.DeleteItem(rect.ptr);
     }
 
@@ -3298,10 +3280,13 @@ function onDropDownToolbarItem(state: FrameState, event: wxAuiToolBarEvent): voi
 
     // wxArtProvider::GetBitmap() allocates the bitmap; the menu items hold
     // their own copies, so it can be released once the popup is done.
-    if (bmpPtr)
+    if (dropBitmap)
     {
-        lib.symbols.wxBitmap_Delete(bmpPtr);
+        dropBitmap.Delete();
     }
+
+    // The popup menu is not parent-owned (the C++ sample uses a stack object).
+    menu.Delete();
 }
 
 /** MyFrame::OnCreateTree() */
@@ -3656,7 +3641,7 @@ function connectEvents(state: FrameState): void
             const windowPtr = event.GetEventObject();
             if (windowPtr)
             {
-                wrapWxWindow(windowPtr).Refresh(true);
+                wrapWxWindow(windowPtr.ptr).Refresh(true);
             }
         },
     );
@@ -3709,11 +3694,10 @@ function connectEvents(state: FrameState): void
         state.closures.push(menuClosure);
         for (const id of MENU_IDS)
         {
-            lib.symbols.wxEvtHandler_Connect(
-                state.frame.ptr, id, id, EVT_MENU, menuClosure.ptr);
+            state.frame.Bind(id, id, EVT_MENU, menuClosure.ptr);
         }
-        lib.symbols.wxEvtHandler_Connect(
-            state.frame.ptr, ID_FirstPerspective, ID_FirstPerspective + 1000,
+        state.frame.Bind(
+            ID_FirstPerspective, ID_FirstPerspective + 1000,
             EVT_MENU, menuClosure.ptr);
     }
 
@@ -3737,8 +3721,7 @@ function connectEvents(state: FrameState): void
         state.closures.push(updateUIClosure);
         for (const id of UPDATE_UI_IDS)
         {
-            lib.symbols.wxEvtHandler_Connect(
-                state.frame.ptr, id, id, EVT_UPDATE_UI, updateUIClosure.ptr);
+            state.frame.Bind(id, id, EVT_UPDATE_UI, updateUIClosure.ptr);
         }
     }
 
@@ -3762,8 +3745,7 @@ function connectEvents(state: FrameState): void
         state.closures.push(tabKindClosure);
         for (const id of [ID_NotebookNormalTab, ID_NotebookPinTab, ID_NotebookLockTab])
         {
-            lib.symbols.wxEvtHandler_Connect(
-                state.frame.ptr, id, id, EVT_UPDATE_UI, tabKindClosure.ptr);
+            state.frame.Bind(id, id, EVT_UPDATE_UI, tabKindClosure.ptr);
         }
     }
 
@@ -3788,8 +3770,8 @@ function connectEvents(state: FrameState): void
     if (rotateClosure)
     {
         state.closures.push(rotateClosure);
-        lib.symbols.wxEvtHandler_Connect(
-            state.frame.ptr, ID_RotateMinPanesIcons, ID_RotateMinPanesIcons,
+        state.frame.Bind(
+            ID_RotateMinPanesIcons, ID_RotateMinPanesIcons,
             EVT_UPDATE_UI, rotateClosure.ptr);
     }
 
@@ -3825,11 +3807,9 @@ function connectEvents(state: FrameState): void
     if (frameEraseClosure && frameSizeClosure)
     {
         state.closures.push(frameEraseClosure, frameSizeClosure);
-        lib.symbols.wxEvtHandler_Connect(
-            state.frame.ptr, ID_ANY, ID_ANY, EVT_ERASE_BACKGROUND,
-            frameEraseClosure.ptr);
-        lib.symbols.wxEvtHandler_Connect(
-            state.frame.ptr, ID_ANY, ID_ANY, EVT_SIZE, frameSizeClosure.ptr);
+        state.frame.Bind(
+            ID_ANY, ID_ANY, EVT_ERASE_BACKGROUND, frameEraseClosure.ptr);
+        state.frame.Bind(ID_ANY, ID_ANY, EVT_SIZE, frameSizeClosure.ptr);
     }
 
     // EVT_AUI_PANE_CLOSE
@@ -3850,9 +3830,8 @@ function connectEvents(state: FrameState): void
     if (paneCloseClosure)
     {
         state.closures.push(paneCloseClosure);
-        lib.symbols.wxEvtHandler_Connect(
-            state.frame.ptr, ID_ANY, ID_ANY, EVT_AUI_PANE_CLOSE,
-            paneCloseClosure.ptr);
+        state.frame.Bind(
+            ID_ANY, ID_ANY, EVT_AUI_PANE_CLOSE, paneCloseClosure.ptr);
     }
 
     // EVT_AUITOOLBAR_TOOL_DROPDOWN(ID_DropDownToolbarItem)
@@ -3873,8 +3852,8 @@ function connectEvents(state: FrameState): void
     if (dropdownClosure)
     {
         state.closures.push(dropdownClosure);
-        lib.symbols.wxEvtHandler_Connect(
-            state.frame.ptr, ID_DropDownToolbarItem, ID_DropDownToolbarItem,
+        state.frame.Bind(
+            ID_DropDownToolbarItem, ID_DropDownToolbarItem,
             EVT_AUITOOLBAR_TOOL_DROPDOWN, dropdownClosure.ptr);
     }
 
@@ -3974,8 +3953,7 @@ function connectEvents(state: FrameState): void
         if (closure)
         {
             state.closures.push(closure);
-            lib.symbols.wxEvtHandler_Connect(
-                state.frame.ptr, ID_ANY, ID_ANY, entry[1], closure.ptr);
+            state.frame.Bind(ID_ANY, ID_ANY, entry[1], closure.ptr);
         }
     }
 
@@ -3993,8 +3971,7 @@ function connectEvents(state: FrameState): void
     if (closeClosure)
     {
         state.closures.push(closeClosure);
-        lib.symbols.wxEvtHandler_Connect(
-            state.frame.ptr, ID_ANY, ID_ANY, EVT_CLOSE_WINDOW, closeClosure.ptr);
+        state.frame.Bind(ID_ANY, ID_ANY, EVT_CLOSE_WINDOW, closeClosure.ptr);
     }
 }
 
@@ -4023,10 +4000,6 @@ export function main(): number
 
     setAppName("aui");
 
-    // The C++ sample uses the compiled-in sample_xpm icon; this port loads the
-    // same artwork from disk, so the XPM handler must be registered first.
-    initAllImageHandlers();
-
     const state = createAuiFrame();
     if (!state)
     {
@@ -4046,6 +4019,10 @@ export function main(): number
     {
         callback.close();
     }
+
+    // The wxClosure objects stay referenced until the host tears the runtime
+    // down; wxObject_Delete() on a closure whose wxEvtHandler is gone corrupts
+    // the heap, so they are deliberately not released here.
 
     shutdown();
     return exitCode;

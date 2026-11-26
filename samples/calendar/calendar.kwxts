@@ -69,6 +69,7 @@ import {
     createWxBoxSizer,
     createWxCalendarCtrl,
     createWxCalendarDateAttr,
+    createWxCalendarDateAttrBorder,
     createWxClosure,
     createWxDateSpanFromMonths,
     createWxFrame,
@@ -88,7 +89,6 @@ import {
     setAppName,
     setTopWindow,
     shutdown,
-    wrapWxBitmapBundle,
     wrapWxCalendarEvent,
     wrapWxCommandEvent,
     wrapWxMouseEvent,
@@ -472,12 +472,10 @@ function setSampleIcon(frame: wxFrame): wxBitmapBundle | null
     // copied into a wxIcon by wxTopLevelWindow::SetIcon(). The bundle must stay
     // alive for as long as the icon is used, so it is returned to the caller.
     const iconPath = createWxString(__dirname + "/sample.svg");
-    const iconBundle = wrapWxBitmapBundle(
-        wxBitmapBundle_FromSVGFile(iconPath.ptr, 32, 32),
-    );
+    const iconBundle = wxBitmapBundle_FromSVGFile(iconPath.ptr, 32, 32);
     iconPath.Delete();
 
-    if (!iconBundle.ptr)
+    if (!iconBundle)
     {
         return null;
     }
@@ -652,6 +650,11 @@ function recreateCalendar(state: FrameState, style: number): void
     // Release the handler of the destroyed calendar: a wxClosure that has been
     // bound to a destroyed window cannot be bound to another window again, so
     // each calendar instance owns its own Callback/wxClosure pair.
+    //
+    // The wxClosure wrapper is deliberately NOT Delete()d: kwxFFI's
+    // wxClosure derives from wxClientData (not wxObject) and is reference-counted
+    // by the wxCallback that wxEvtHandler_Bind() allocates, so the generated
+    // Delete() would go through wxObject_Delete and free it a second time.
     if (state.rightDownCallback)
     {
         const index = state.callbacks.indexOf(state.rightDownCallback);
@@ -712,13 +715,9 @@ function highlightSpecial(state: FrameState, on: boolean): void
     if (on)
     {
         // attrRedCircle = new wxCalendarDateAttr(wxCAL_BORDER_ROUND, *wxRED)
-        const attrRedCircle = createWxCalendarDateAttr(
-            Null_Colour(), Null_Colour(), RED, Null_Font(), CAL_BORDER_ROUND,
-        );
+        const attrRedCircle = createWxCalendarDateAttrBorder(CAL_BORDER_ROUND, RED);
         // attrGreenSquare = new wxCalendarDateAttr(wxCAL_BORDER_SQUARE, *wxGREEN)
-        const attrGreenSquare = createWxCalendarDateAttr(
-            Null_Colour(), Null_Colour(), GREEN, Null_Font(), CAL_BORDER_SQUARE,
-        );
+        const attrGreenSquare = createWxCalendarDateAttrBorder(CAL_BORDER_SQUARE, GREEN);
         // attrHeaderLike = new wxCalendarDateAttr(*wxBLUE, *wxLIGHT_GREY)
         const attrHeaderLike = createWxCalendarDateAttr(
             BLUE, LIGHT_GREY, Null_Colour(), Null_Font(), 0,

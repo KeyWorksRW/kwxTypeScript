@@ -1,13 +1,15 @@
 #requires -Version 7.0
 <#
 .SYNOPSIS
-    Launch the kwxTypeScript quick/probe app, drive it with window messages, print a bounded verdict.
+    Launch the kwxTypeScript quick/probe/port app, drive it with window messages, print a bounded
+    verdict.
 
 .DESCRIPTION
-    Implements the assertions in ../wxUiEditor/.private/kwxDrive.md, once, for both targets:
+    Implements the assertions in ../wxUiEditor/.private/kwxDrive.md, once, for all three targets:
 
-        quick   the two form nodes in quick.wxui (no content nodes)
+        quick   the nine nodes quick.wxui declares
         probe   the full content in quick/tests/quick_probe/probe.wxui
+        port    the hand-ported reference in tests/quick_port (hand-written, not generated)
 
     The script builds (unless -SkipBuild), launches the app detached, finds the frame and the modal
     dialog by title and process id, asserts the target's controls, closes the dialog with
@@ -22,13 +24,13 @@
     Exit code: 0 = PASS, 1 = FAIL.
 
 .PARAMETER Target
-    quick (default) or probe.
+    quick (default), probe or port.
 
 .PARAMETER TimeoutSeconds
     Deadline for the frame window to appear. Default 60.
 
 .PARAMETER SkipBuild
-    Do not run the build script (scripts\verify_lang.cmd already ran it).
+    Do not run the build script (.tts/verify_lang.sh already ran it).
 
 .EXAMPLE
     pwsh -NoProfile -ExecutionPolicy Bypass -File tests\drive_quick.ps1 -Target probe
@@ -36,7 +38,7 @@
 
 [CmdletBinding()]
 param(
-    [ValidateSet('quick', 'probe')]
+    [ValidateSet('quick', 'probe', 'port')]
     [string]$Target = 'quick',
 
     [int]$TimeoutSeconds = 60,
@@ -68,6 +70,16 @@ $Spec = @{
         WorkingDir  = '.'
         Project     = '..\quick\tests\quick_probe\probe.wxui'
     }
+    port = @{
+        # The port is hand-written and run through the same host binary as quick/probe; there is
+        # no generated tree and no project to read the entry file from.
+        BuildScript = 'build_quick_port.cmd'
+        Executable  = 'bin/Release/kwxts.exe'
+        Bare        = $false
+        Arguments   = @('tests/quick_port/quick_port_main.ts')
+        WorkingDir  = '.'
+        Project     = '..\quick\quick.wxui'
+    }
 }
 
 $Pairs = @(
@@ -98,6 +110,12 @@ function Get-DeclaredContent {
         HasStdButtons  = $false
         HasOk          = $false
         HasCancel      = $false
+        HasMenuBar     = $false
+        MenuLabel      = $null
+        HasStatusBar   = $false
+        HasRichText    = $false
+        # Recorded for evidence only: A10 never asserts WM_GETTEXT -- a generic control carries no text.
+        RichTextValue  = $null
     }
 
     $full = Join-Path $RepoRoot $ProjectPath
@@ -117,6 +135,27 @@ function Get-DeclaredContent {
     $declared.Readable = $true
     foreach ($form in $forms) {
         $is_frame = ($form.GetAttribute('class') -eq 'wxFrame')
+        if ($is_frame) {
+            $menu_bar = $form.SelectSingleNode('.//node[@class="wxMenuBar"]')
+            if ($null -ne $menu_bar) {
+                $declared.HasMenuBar = $true
+                $first_menu = $menu_bar.SelectSingleNode('.//node[@class="wxMenu"]')
+                if ($null -ne $first_menu) {
+                    $declared.MenuLabel = $first_menu.GetAttribute('label')
+                }
+            }
+            if ($null -ne $form.SelectSingleNode('.//node[@class="wxStatusBar"]')) {
+                $declared.HasStatusBar = $true
+            }
+            $rich_text = $form.SelectSingleNode('.//node[@class="wxRichTextCtrl"]')
+            if ($null -ne $rich_text) {
+                $declared.HasRichText = $true
+                if ($rich_text.HasAttribute('value')) {
+                    $declared.RichTextValue = $rich_text.GetAttribute('value')
+                }
+            }
+        }
+
         foreach ($control in @($form.SelectNodes('.//node'))) {
             $class_name = $control.GetAttribute('class')
             if ([string]::IsNullOrEmpty($class_name)) { continue }
@@ -155,6 +194,7 @@ $BN_CLICKED = 0
 $IDOK = 5100
 $IDCANCEL = 5101
 $SMTO_ABORTIFHUNG = 0x0002
+$MF_BYPOSITION = 0x00000400
 
 if (-not ('KvxWin' -as [type])) {
     Add-Type -TypeDefinition @'
@@ -167,6 +207,9 @@ public static class KvxWin
 {
     public delegate bool EnumProc(IntPtr hWnd, IntPtr lParam);
 
+    [StructLayout(LayoutKind.Sequential)]
+    public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc callback, IntPtr param);
     [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr parent, EnumProc callback, IntPtr param);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
@@ -177,6 +220,10 @@ public static class KvxWin
     [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr hWnd);
     [DllImport("user32.dll")] private static extern int GetDlgCtrlID(IntPtr hWnd);
     [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr hWnd);
+    [DllImport("user32.dll")] private static extern IntPtr GetMenu(IntPtr hWnd);
+    [DllImport("user32.dll")] private static extern int GetMenuItemCount(IntPtr hMenu);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetMenuString(IntPtr hMenu, uint item, StringBuilder buffer, int max, uint flags);
+    [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr hWnd, out RECT rect);
 
     public static List<IntPtr> TopLevel()
     {
@@ -226,6 +273,23 @@ public static class KvxWin
     public static bool Alive(IntPtr hWnd) { return IsWindow(hWnd); }
     public static bool Enabled(IntPtr hWnd) { return IsWindowEnabled(hWnd); }
     public static int ControlId(IntPtr hWnd) { return GetDlgCtrlID(hWnd); }
+
+    public static IntPtr Menu(IntPtr hWnd) { return GetMenu(hWnd); }
+    public static int MenuItemCount(IntPtr handle) { return GetMenuItemCount(handle); }
+
+    public static string MenuItemText(IntPtr handle, int position)
+    {
+        StringBuilder buffer = new StringBuilder(256);
+        GetMenuString(handle, (uint)position, buffer, buffer.Capacity, 0x00000400);
+        return buffer.ToString();
+    }
+
+    public static int[] ClientSize(IntPtr hWnd)
+    {
+        RECT rect;
+        GetClientRect(hWnd, out rect);
+        return new int[] { rect.Right - rect.Left, rect.Bottom - rect.Top };
+    }
 }
 '@
 }
@@ -303,6 +367,13 @@ function Stop-Tree {
 function Get-WindowFacts {
     param([IntPtr]$Handle)
     return ('hwnd=0x{0:X} pid={1} class={2} title="{3}"' -f [int64]$Handle, [KvxWin]::ProcessId($Handle), [KvxWin]::ClassName($Handle), [KvxWin]::Text($Handle))
+}
+
+# The accelerator marker is a display-only character: "&File" and "_File" both label "File".
+function Get-AcceleratorLabel {
+    param([string]$Label)
+    if ([string]::IsNullOrEmpty($Label)) { return '' }
+    return ($Label -replace '[&_]', '')
 }
 
 # --- build gate --------------------------------------------------------------------------------
@@ -397,9 +468,14 @@ try {
     }
     Add-Result 'A3' 'dialog-window' ([int64]$dialog -ne 0) $(if ([int64]$dialog -ne 0) { Get-WindowFacts $dialog } else { "no window titled `"$DialogTitle`"" })
 
+    # A8-A10 read the frame's direct children; enumerate them once.
+    $frameChildren = @()
+    if ([int64]$frame -ne 0) {
+        $frameChildren = @([KvxWin]::Children($frame) | Where-Object { [KvxWin]::Visible($_) })
+    }
+
     if ($Declared.FrameControls -gt 0) {
         if ([int64]$frame -ne 0) {
-            $frameChildren = @([KvxWin]::Children($frame) | Where-Object { [KvxWin]::Visible($_) })
             $childFacts = @($frameChildren | ForEach-Object { '(class={0} id={1} text="{2}")' -f [KvxWin]::ClassName($_), [KvxWin]::ControlId($_), [KvxWin]::Text($_) })
             Add-Result 'A2' 'frame-textctrl' ($frameChildren.Count -ge 1) $(if ($frameChildren.Count -ge 1) { "declared=$($Declared.FrameControls) children=$($frameChildren.Count) $($childFacts -join ' ')" } else { "declared=$($Declared.FrameControls) children=0" })
         }
@@ -468,6 +544,68 @@ try {
         Add-Skip 'A6' 'idok-closes' 'form declares no standard-button sizer with an OK button'
     }
 
+    if ($Declared.HasMenuBar) {
+        if ([int64]$frame -ne 0) {
+            $menu = [KvxWin]::Menu($frame)
+            $itemCount = 0
+            $itemText = ''
+            if ([int64]$menu -ne 0) {
+                $itemCount = [KvxWin]::MenuItemCount($menu)
+                if ($itemCount -ge 1) { $itemText = [KvxWin]::MenuItemText($menu, 0) }
+            }
+            $expectedLabel = Get-AcceleratorLabel $Declared.MenuLabel
+            $labelOk = $itemText.Contains($expectedLabel)
+            $menuOk = ([int64]$menu -ne 0) -and ($itemCount -ge 1) -and $labelOk
+            $handleText = if ([int64]$menu -ne 0) { 'valid' } else { 'null' }
+            Add-Result 'A8' 'menubar' $menuOk "handle=$handleText count=$itemCount label=`"$itemText`" expected=`"$expectedLabel`""
+        }
+        else {
+            Add-Result 'A8' 'menubar' $false 'frame window not found'
+        }
+    }
+    else {
+        Add-Skip 'A8' 'menubar' "form declares no menu bar: $($cfg.Project)"
+    }
+
+    if ($Declared.HasStatusBar) {
+        if ([int64]$frame -ne 0) {
+            $statusBar = @($frameChildren | Where-Object { [KvxWin]::ClassName($_) -eq 'msctls_statusbar32' }) | Select-Object -First 1
+            $classes = @($frameChildren | ForEach-Object { [KvxWin]::ClassName($_) }) -join ','
+            Add-Result 'A9' 'statusbar' ($null -ne $statusBar) "children=$($frameChildren.Count) classes=$classes"
+        }
+        else {
+            Add-Result 'A9' 'statusbar' $false 'frame window not found'
+        }
+    }
+    else {
+        Add-Skip 'A9' 'statusbar' "form declares no status bar: $($cfg.Project)"
+    }
+
+    if ($Declared.HasRichText) {
+        if ([int64]$frame -ne 0) {
+            # wxRichTextCtrl derives from wxControl and paints itself, so its Win32 class is
+            # wxWindow or wxWindowNR in every binding -- never RICHEDIT50W. The status bar is a
+            # generic control as well, so it is excluded explicitly. WM_GETTEXT is not asserted:
+            # a generic control carries no window text.
+            $richText = @($frameChildren | Where-Object { ([KvxWin]::ClassName($_) -ne 'msctls_statusbar32') -and (([KvxWin]::ClassName($_) -eq 'wxWindow') -or ([KvxWin]::ClassName($_) -eq 'wxWindowNR')) }) | Select-Object -First 1
+            if ($null -ne $richText) {
+                $size = [KvxWin]::ClientSize($richText)
+                $sizeOk = ($size[0] -gt 0) -and ($size[1] -gt 0)
+                Add-Result 'A10' 'richtext' $sizeOk "class=$([KvxWin]::ClassName($richText)) size=$($size[0])x$($size[1]) id=$([KvxWin]::ControlId($richText))"
+            }
+            else {
+                $classes = @($frameChildren | ForEach-Object { [KvxWin]::ClassName($_) }) -join ','
+                Add-Result 'A10' 'richtext' $false "class=none size=0x0 observed=$classes"
+            }
+        }
+        else {
+            Add-Result 'A10' 'richtext' $false 'frame window not found'
+        }
+    }
+    else {
+        Add-Skip 'A10' 'richtext' "form declares no rich text control: $($cfg.Project)"
+    }
+
     if ([int64]$frame -ne 0) {
         [void][KvxWin]::Post($frame, $WM_CLOSE, [IntPtr]::Zero, [IntPtr]::Zero)
         if ($process.WaitForExit(15000)) {
@@ -507,7 +645,7 @@ if (-not $script:Passed) {
     }
 }
 
-if ($Declared.FrameControls -gt 0 -or $Declared.DialogControls -gt 0) {
+if ($Declared.FrameControls -gt 0 -or $Declared.DialogControls -gt 0 -or $Declared.HasMenuBar -or $Declared.HasStatusBar -or $Declared.HasRichText) {
     $script:Results.Add(('{0} pairs {1}' -f $Target, $Pairs))
 }
 

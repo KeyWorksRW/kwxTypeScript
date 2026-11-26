@@ -26,7 +26,7 @@ export class wxRegionIterator extends wxObject {
   GetRect(): wxRect | null {
     const rawPtr = lib.symbols.wxRegionIterator_GetRect(this._ptr);
     if (rawPtr === null) return null;
-    return new wxRect(rawPtr, true);
+    return new wxRect(rawPtr);
   }
 
   GetHeight(): number {
@@ -59,6 +59,14 @@ export class wxRegionIterator extends wxObject {
 
   ResetToRegion(region: Pointer): void {
     lib.symbols.wxRegionIterator_ResetToRegion(this._ptr, region);
+  }
+
+  GetW(): number {
+    return lib.symbols.wxRegionIterator_GetW(this._ptr);
+  }
+
+  GetH(): number {
+    return lib.symbols.wxRegionIterator_GetH(this._ptr);
   }
 
 }

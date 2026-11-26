@@ -2,6 +2,7 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxNotifyEvent } from "./wxNotifyEvent_gen.ts";
 import { wxKeyEvent } from "./wxKeyEvent_gen.ts";
@@ -40,7 +41,7 @@ export class wxTreeEvent extends wxNotifyEvent {
   GetLabel(): wxString | null {
     const rawPtr = lib.symbols.wxTreeEvent_GetLabel(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   GetOldItem(ref: Pointer): void {
@@ -50,7 +51,39 @@ export class wxTreeEvent extends wxNotifyEvent {
   GetPoint(): wxPoint | null {
     const rawPtr = lib.symbols.wxTreeEvent_GetPoint(this._ptr);
     if (rawPtr === null) return null;
-    return new wxPoint(rawPtr, true);
+    return new wxPoint(rawPtr);
+  }
+
+  GetKeyCode(): number {
+    return lib.symbols.wxTreeEvent_GetKeyCode(this._ptr);
+  }
+
+  GetToolTip(): Pointer {
+    return lib.symbols.wxTreeEvent_GetToolTip(this._ptr);
+  }
+
+  SetEditCanceled(editCancelled: boolean): void {
+    lib.symbols.wxTreeEvent_SetEditCanceled(this._ptr, editCancelled ? 1 : 0);
+  }
+
+  SetLabel(label: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof label === "string") __s0 = createWxString(label);
+      lib.symbols.wxTreeEvent_SetLabel(this._ptr, __s0 ? __s0.ptr : (label as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  SetToolTip(toolTip: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof toolTip === "string") __s0 = createWxString(toolTip);
+      lib.symbols.wxTreeEvent_SetToolTip(this._ptr, __s0 ? __s0.ptr : (toolTip as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
 }

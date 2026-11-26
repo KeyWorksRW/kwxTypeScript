@@ -6,6 +6,7 @@ import { Pointer } from "kwx/platform";
 import { wxRichTextBox } from "./wxRichTextBox_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 import type { wxRichTextBuffer } from "./wxRichTextBuffer_gen.ts";
+import type { wxRichTextParagraphLayoutBox } from "./wxRichTextParagraphLayoutBox_gen.ts";
 
 export class wxRichTextCell extends wxRichTextBox {
   /** Returns the underlying native pointer. */

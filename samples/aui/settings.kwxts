@@ -45,18 +45,15 @@ import {
     ID_ANY,
     ID_HIGHEST,
     ID_OK,
-    lib,
     SP_ARROW_KEYS,
     TAB_TRAVERSAL,
     VERTICAL,
-    wrapWxAuiDockArt,
     wxAuiDockArt,
     wxBitmap,
     wxBitmapButton,
     wxBoxSizer,
-    wxColour,
-    wxColourData,
     wxCommandEvent,
+    wxClosure,
     wxPanel,
     wxSpinCtrl,
     wxSpinEvent,
@@ -182,13 +179,12 @@ function setButtonColour(
 ): void
 {
     const art = deps.getDockArt();
-    const colourPtr = art.GetColor(colourId);
-    if (!colourPtr)
+    const colour = art.GetColor(colourId);
+    if (!colour)
     {
         return;
     }
 
-    const colour = new wxColour(colourPtr);
     const bitmap = createColorBitmap(
         colour.Red(), colour.Green(), colour.Blue(),
         deps.dip(50), deps.dip(25),
@@ -581,8 +577,10 @@ export function connectSettingsEvents(
             onMetricChange(state, event.GetId(), event.GetPosition(), deps);
         },
     );
-    callbacks.push(spinCallback);
+    // The panel keeps its own list of callbacks; the frame list is the one
+    // main() closes after run().  Each Callback is recorded once in each.
     state.callbacks.push(spinCallback);
+    callbacks.push(spinCallback);
 
     const spinClosure = createWxClosure(spinCallback.pointer, null);
     if (spinClosure)
@@ -591,9 +589,7 @@ export function connectSettingsEvents(
         state.closures.push(spinClosure);
         for (const id of [ID_PANE_BORDER_SIZE, ID_SASH_SIZE, ID_CAPTION_SIZE])
         {
-            lib.symbols.wxEvtHandler_Connect(
-                state.panel.ptr, id, id, EVT_SPINCTRL, spinClosure.ptr,
-            );
+            state.panel.Bind(id, id, EVT_SPINCTRL, spinClosure.ptr);
         }
     }
 
@@ -609,8 +605,8 @@ export function connectSettingsEvents(
             onSetColor(state, event.GetId(), deps);
         },
     );
-    callbacks.push(colourCallback);
     state.callbacks.push(colourCallback);
+    callbacks.push(colourCallback);
 
     const colourClosure = createWxClosure(colourCallback.pointer, null);
     if (colourClosure)
@@ -630,9 +626,7 @@ export function connectSettingsEvents(
             ID_GRIPPER_COLOR,
         ])
         {
-            lib.symbols.wxEvtHandler_Connect(
-                state.panel.ptr, id, id, EVT_BUTTON, colourClosure.ptr,
-            );
+            state.panel.Bind(id, id, EVT_BUTTON, colourClosure.ptr);
         }
     }
 }

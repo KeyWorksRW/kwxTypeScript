@@ -29,6 +29,10 @@ export class wxStopWatch {
     this.Delete();
   }
 
+  TimeInMicro(): bigint {
+    return lib.symbols.wxStopWatch_TimeInMicro(this._ptr) as bigint;
+  }
+
   Start(msec: number): void {
     lib.symbols.wxStopWatch_Start(this._ptr, msec);
   }

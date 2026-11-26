@@ -82,6 +82,14 @@ export class wxFontData extends wxObject {
     lib.symbols.wxFontData_SetShowHelp(this._ptr, flag ? 1 : 0);
   }
 
+  GetRestrictSelection(): boolean {
+    return (lib.symbols.wxFontData_GetRestrictSelection(this._ptr) as number) !== 0;
+  }
+
+  RestrictSelection(flags: number): void {
+    lib.symbols.wxFontData_RestrictSelection(this._ptr, flags);
+  }
+
 }
 
 export function createWxFontData(): wxFontData | null {

@@ -6,6 +6,7 @@ import { Pointer } from "kwx/platform";
 import { wxComboCtrl } from "./wxComboCtrl_gen.ts";
 import { wxRichTextCtrl } from "./wxRichTextCtrl_gen.ts";
 import { wxRichTextStyleSheet } from "./wxRichTextStyleSheet_gen.ts";
+import { wxWindow } from "./wxWindow_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
 export class wxRichTextStyleComboCtrl extends wxComboCtrl {
@@ -46,6 +47,12 @@ export class wxRichTextStyleComboCtrl extends wxComboCtrl {
     const rawPtr = lib.symbols.wxRichTextStyleComboCtrl_GetRichTextCtrl(this._ptr);
     if (rawPtr === null) return null;
     return new wxRichTextCtrl(rawPtr, true);
+  }
+
+  override GetButton(): wxWindow | null {
+    const rawPtr = lib.symbols.wxRichTextStyleComboCtrl_GetButton(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxWindow(rawPtr, true);
   }
 
 }

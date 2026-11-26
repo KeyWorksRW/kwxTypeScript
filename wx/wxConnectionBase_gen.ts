@@ -2,6 +2,7 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxObject } from "./wxObject_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
@@ -10,6 +11,144 @@ export class wxConnectionBase extends wxObject {
   /** Returns the underlying native pointer. */
   override get ptr(): Pointer {
     return this._ptr;
+  }
+
+  Disconnect(): boolean {
+    return (lib.symbols.wxConnectionBase_Disconnect(this._ptr) as number) !== 0;
+  }
+
+  Request(item: string | Pointer, size: Pointer, format: number): Pointer {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof item === "string") __s0 = createWxString(item);
+      return lib.symbols.wxConnectionBase_Request(this._ptr, __s0 ? __s0.ptr : (item as Pointer), size, format);
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  OnPoke(topic: string | Pointer, item: string | Pointer, data: Pointer, size: number, format: number): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof topic === "string") __s0 = createWxString(topic);
+      if (typeof item === "string") __s1 = createWxString(item);
+      return (lib.symbols.wxConnectionBase_OnPoke(this._ptr, __s0 ? __s0.ptr : (topic as Pointer), __s1 ? __s1.ptr : (item as Pointer), data, size, format) as number) !== 0;
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
+  }
+
+  ExecuteStr(s: Pointer, size: bigint): boolean {
+    return (lib.symbols.wxConnectionBase_ExecuteStr(this._ptr, s, size) as number) !== 0;
+  }
+
+  Execute(s: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof s === "string") __s0 = createWxString(s);
+      return (lib.symbols.wxConnectionBase_Execute(this._ptr, __s0 ? __s0.ptr : (s as Pointer)) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  PokeStr(item: string | Pointer, s: Pointer, size: bigint): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof item === "string") __s0 = createWxString(item);
+      return (lib.symbols.wxConnectionBase_PokeStr(this._ptr, __s0 ? __s0.ptr : (item as Pointer), s, size) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  Poke(item: string | Pointer, s: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof item === "string") __s0 = createWxString(item);
+      if (typeof s === "string") __s1 = createWxString(s);
+      return (lib.symbols.wxConnectionBase_Poke(this._ptr, __s0 ? __s0.ptr : (item as Pointer), __s1 ? __s1.ptr : (s as Pointer)) as number) !== 0;
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
+  }
+
+  AdviseStr(item: string | Pointer, s: Pointer, size: bigint): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof item === "string") __s0 = createWxString(item);
+      return (lib.symbols.wxConnectionBase_AdviseStr(this._ptr, __s0 ? __s0.ptr : (item as Pointer), s, size) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  Advise(item: string | Pointer, s: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof item === "string") __s0 = createWxString(item);
+      if (typeof s === "string") __s1 = createWxString(s);
+      return (lib.symbols.wxConnectionBase_Advise(this._ptr, __s0 ? __s0.ptr : (item as Pointer), __s1 ? __s1.ptr : (s as Pointer)) as number) !== 0;
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
+  }
+
+  GetBufferAtLeast(bytes: bigint): Pointer {
+    return lib.symbols.wxConnectionBase_GetBufferAtLeast(this._ptr, bytes);
+  }
+
+  GetConnected(): boolean {
+    return (lib.symbols.wxConnectionBase_GetConnected(this._ptr) as number) !== 0;
+  }
+
+  SetConnected(c: boolean): void {
+    lib.symbols.wxConnectionBase_SetConnected(this._ptr, c ? 1 : 0);
+  }
+
+  OnExec(topic: string | Pointer, data: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof topic === "string") __s0 = createWxString(topic);
+      if (typeof data === "string") __s1 = createWxString(data);
+      return (lib.symbols.wxConnectionBase_OnExec(this._ptr, __s0 ? __s0.ptr : (topic as Pointer), __s1 ? __s1.ptr : (data as Pointer)) as number) !== 0;
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
+  }
+
+  OnStartAdvise(topic: string | Pointer, item: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof topic === "string") __s0 = createWxString(topic);
+      if (typeof item === "string") __s1 = createWxString(item);
+      return (lib.symbols.wxConnectionBase_OnStartAdvise(this._ptr, __s0 ? __s0.ptr : (topic as Pointer), __s1 ? __s1.ptr : (item as Pointer)) as number) !== 0;
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
+  }
+
+  OnStopAdvise(topic: string | Pointer, item: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof topic === "string") __s0 = createWxString(topic);
+      if (typeof item === "string") __s1 = createWxString(item);
+      return (lib.symbols.wxConnectionBase_OnStopAdvise(this._ptr, __s0 ? __s0.ptr : (topic as Pointer), __s1 ? __s1.ptr : (item as Pointer)) as number) !== 0;
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
   }
 
 }

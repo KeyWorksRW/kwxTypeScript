@@ -2,6 +2,7 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxSockAddress } from "./wxSockAddress_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
@@ -28,6 +29,52 @@ export class wxIPV4address extends wxSockAddress {
 
   BroadcastAddress(): boolean {
     return (lib.symbols.wxIPV4address_BroadcastAddress(this._ptr) as number) !== 0;
+  }
+
+  Hostname(): Pointer {
+    return lib.symbols.wxIPV4address_Hostname(this._ptr);
+  }
+
+  HostnameSet(hostname: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof hostname === "string") __s0 = createWxString(hostname);
+      return (lib.symbols.wxIPV4address_HostnameSet(this._ptr, __s0 ? __s0.ptr : (hostname as Pointer)) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  Service(): number {
+    return lib.symbols.wxIPV4address_Service(this._ptr);
+  }
+
+  ServiceSetPort(service: number): boolean {
+    return (lib.symbols.wxIPV4address_ServiceSetPort(this._ptr, service) as number) !== 0;
+  }
+
+  IPAddress(): Pointer {
+    return lib.symbols.wxIPV4address_IPAddress(this._ptr);
+  }
+
+  AnyAddress(): boolean {
+    return (lib.symbols.wxIPV4address_AnyAddress(this._ptr) as number) !== 0;
+  }
+
+  LocalHost(): boolean {
+    return (lib.symbols.wxIPV4address_LocalHost(this._ptr) as number) !== 0;
+  }
+
+  OrigHostname(): Pointer {
+    return lib.symbols.wxIPV4address_OrigHostname(this._ptr);
+  }
+
+  IsLocalHost(): boolean {
+    return (lib.symbols.wxIPV4address_IsLocalHost(this._ptr) as number) !== 0;
+  }
+
+  Type(): number {
+    return lib.symbols.wxIPV4address_Type(this._ptr);
   }
 
 }

@@ -2,8 +2,10 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxObject } from "./wxObject_gen.ts";
+import { wxString } from "./wxString_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
 export class wxFileSystemHandler extends wxObject {
@@ -18,6 +20,24 @@ export class wxFileSystemHandler extends wxObject {
 
   SetOnOpenFile(pFunction: Pointer): void {
     lib.symbols.wxFileSystemHandler_SetOnOpenFile(this._ptr, pFunction);
+  }
+
+  FindFirst(spec: string | Pointer, flags: number): wxString | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof spec === "string") __s0 = createWxString(spec);
+      const rawPtr = lib.symbols.wxFileSystemHandler_FindFirst(this._ptr, __s0 ? __s0.ptr : (spec as Pointer), flags);
+      if (rawPtr === null) return null;
+      return new wxString(rawPtr);
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  FindNext(): wxString | null {
+    const rawPtr = lib.symbols.wxFileSystemHandler_FindNext(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxString(rawPtr);
   }
 
 }

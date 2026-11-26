@@ -3,10 +3,10 @@
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
-import { wxObject } from "./wxObject_gen.ts";
+import { wxModule } from "./wxModule_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
-export class wxHtmlTagsModule extends wxObject {
+export class wxHtmlTagsModule extends wxModule {
   /** Returns the underlying native pointer. */
   override get ptr(): Pointer {
     return this._ptr;

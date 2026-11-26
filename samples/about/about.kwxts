@@ -1,76 +1,55 @@
 // about.kwxts — kwxTypeScript port of wxSamples/src/html/about/about.cpp
 //
-// wxHtml sample: an About box showing an HTML page with a tiled SVG background.
+// wxHtml sample: an About box showing an HTML page over a tiled SVG background.
 //
 // Run from the repository root:
 //   bin\Release\kwxts.exe samples\about\about.kwxts
 //
-// The C++ sample keeps its page in data/ and loads "data/about.htm" relative to
-// the current directory. Here the page is resolved against __dirname instead so
-// the sample works from any working directory.
+// The C++ sample loads "data/about.htm" and "data/bg.svg" relative to the
+// current directory. Here they are resolved against __dirname instead, so the
+// sample works from any working directory.
 
 declare const __dirname: string;
 
 import {
-    ALIGN_RIGHT,
     ALL,
-    BITMAP_TYPE_XPM,
-    CAPTION,
-    CLOSE_BOX,
-    createWxBitmapBundleFromSVGBase64,
     createWxBoxSizer,
     createWxButton,
     createWxClosure,
     createWxDialog,
     createWxFrame,
     createWxHtmlWindow,
-    createWxIconLoad,
-    createWxMenu,
+    createWxIconDefault,
     createWxMenuBar,
+    createWxMenuDefault,
+    createWxPNGHandler,
+    createWxSizerFlags,
     createWxStaticLine,
-    createWxString,
+    DEFAULT_DIALOG_STYLE,
     DEFAULT_FRAME_STYLE,
     EVT_CLOSE_WINDOW,
     EVT_MENU,
-    EXPAND,
     exitMainLoop,
     HW_SCROLLBAR_NEVER,
     ID_ABOUT,
     ID_ANY,
     ID_EXIT,
     ID_OK,
-    initAllImageHandlers,
     initialize,
-    LEFT,
-    lib,
-    RIGHT,
     run,
     setAppName,
     setTopWindow,
     shutdown,
-    SYSTEM_MENU,
     VERTICAL,
+    wxBitmapBundle_FromSVGFile,
     wxClosure,
     wxFrame,
-    wxHtmlCell,
+    wxImage_AddHandler,
+    wxSizer,
+    wxSizerFlags,
 } from "kwx";
-import { Callback, exit, platform, pointerOf } from "kwx/platform";
-
-// wxDEFAULT_DIALOG_STYLE (include/wx/dialog.h):
-//   (wxCAPTION | wxSYSTEM_MENU | wxCLOSE_BOX)
-const DEFAULT_DIALOG_STYLE = CAPTION | SYSTEM_MENU | CLOSE_BOX;
-
-// data/bg.svg, gzip-compressed and then base64-encoded.
-//
-// The C++ sample uses
-//   wxBitmapBundle::FromSVGFile("data/bg.svg", wxSize(65, 45))
-// which is not bound. The bound factory wxBitmapBundle_CreateFromSVGBase64()
-// base64-decodes its argument and then gunzips the result before calling
-//   wxBitmapBundle::FromSVG(svgBytes, svgLen, wxSize(default_w, default_h))
-// (kwxFFI src/kwx_image.cpp), so the payload has to be base64(gzip(bg.svg)).
-// Same SVG byte stream, same default tile size of 65x45.
-const BACKGROUND_SVG_GZIP_BASE64 =
-    "H4sIAAAAAAAEAKWUyW7bMBCG734KgkGBBKgoriJpSA7QQ889tA9g2NoQRTIkJXLevlzEyHZdJ0Uv4jLUNzP/DJk+Hp8b8Jr3Q921GSQIQ5C3u25ft2UGf/38Hin4uFmlw2sJ6n0GzUipgmCq92NlzkskpYSgyuuyGs2aIawTeAokZlXn07fumEEMMPC/gHDSuG+HDFbjeFjH8TRNaGKo68uYYoxj424+sj42dft07SDRWsfOCjcrkO7zYnCh2glldg+ku6Y+/NiOlTOEBVFKUmcH6cuQO5sZ6ZIdxl9OcnMr52hd9XmRwbvSIBIFY+cjDlwbRWy920mf70ZHthOSiA+lK+qmMWhl0lemGN1hu6vHtwwiBsEw9t1THgUCYlpq5z311SmFCX7st+1QdP1zBt202Y75fcSQVIqACAkqmXw4B7v4ZwQjf0NwlAitv0aEIiL0w6zcWYLU5He0UiGJNQRvLk1N5HvWyZJw4nW7JEhPIIhS7gkKcbYURSwE8a5WgfF1mg40roinaST5UgWzrwlZkAwRwvXCLYpQ3dINZ3TGQrbUBmjoHHEh+b/TQ/nwf2jPZu05wnhWjiMl2Oe1ZzIQuGaeIBDj7Lb22HfqVaAOQKW9QCRByUk7fFagCy4nniuRsjfKtxnWt1OdNebGZm9qdNjaky99c3939iLM4r7/4O+437uMY24AhZgKYSRYfdCrRRArdNUyntNVoEtMQ/NidqJeogUWN9X748kgmpLTlnbf1D60m9Vv8+hAag0GAAA=";
+import { Callback, exit } from "kwx/platform";
+import type { Pointer } from "kwx/platform";
 
 /** Absolute path of an asset shipped next to this module. */
 function samplePath(name: string): string
@@ -79,40 +58,44 @@ function samplePath(name: string): string
 }
 
 /**
- * Mirrors wxSizerFlags::GetDefaultBorderFractional(): wxGTK uses the GNOME HIG
- * 6px unit, wxOSX uses 5px, and the other ports (wxMSW) scale 5px by the DPI of
- * the main top-level window. wxSizerFlags itself is not bound, so border
- * distances are computed here and passed to wxSizer::AddWindow().
+ * `sizer->Add(window, flags)`: the C++ wxSizerFlags overload is inline and
+ * forwards to
+ *   Add(window, flags.GetProportion(), flags.GetFlags(), flags.GetBorderInPixels())
+ * This binding exposes only that four-argument form, so the same decomposition
+ * is done here. The border distance still comes from wxSizerFlags itself — which
+ * wxWidgets DPI-scales on wxMSW — never from a locally recomputed constant.
  */
-function defaultBorderFractional(mainWindow: wxFrame): number
+function addWithFlags(
+    sizer: wxSizer,
+    window: Pointer,
+    proportion: number,
+    configure: (flags: wxSizerFlags) => void,
+): void
 {
-    if (platform === "linux")
+    const flags = createWxSizerFlags(proportion);
+    if (!flags)
     {
-        return 6;
+        console.error("about: failed to create wxSizerFlags; item not added");
+        return;
     }
-    if (platform === "darwin")
-    {
-        return 5;
-    }
-    return 5 * mainWindow.GetDPIScaleFactor();
+    configure(flags);
+    sizer.AddWindow(window, flags.GetProportion(), flags.GetFlags(), flags.GetBorderInPixels(), null);
+    flags.Delete();
 }
 
 /** MyFrame::OnAbout — the modal "About" dialog with its HTML window. */
 function showAboutDialog(parent: wxFrame): void
 {
-    const dialogTitle = createWxString("About");
     const dialog = createWxDialog(
         parent.ptr,
         ID_ANY,
-        dialogTitle.ptr,
+        "About",
         -1,
         -1,
         -1,
         -1,
         DEFAULT_DIALOG_STYLE,
     );
-    dialogTitle.Delete();
-
     if (!dialog)
     {
         console.error("about: failed to create the About dialog");
@@ -127,7 +110,6 @@ function showAboutDialog(parent: wxFrame): void
         return;
     }
 
-    const htmlName = createWxString("htmlWindow");
     const html = createWxHtmlWindow(
         dialog.ptr,
         ID_ANY,
@@ -136,148 +118,157 @@ function showAboutDialog(parent: wxFrame): void
         380,
         160,
         BigInt(HW_SCROLLBAR_NEVER),
-        htmlName.ptr,
+        "htmlWindow",
     );
-    htmlName.Delete();
-
     if (!html)
     {
         console.error("about: failed to create wxHtmlWindow");
+        // Never handed to SetSizer, so the sizer is still ours to release.
+        topSizer.Delete();
         dialog.Destroy();
         return;
     }
 
+    // html->SetBorders(0);
     html.SetBorders(0);
 
-    const pageLocation = createWxString(samplePath("data/about.htm"));
-    const loaded = html.LoadPage(pageLocation.ptr);
-    pageLocation.Delete();
-    if (!loaded)
+    // html->LoadPage("data/about.htm");
+    if (!html.LoadPage(samplePath("data/about.htm")))
     {
         console.error("about: failed to load data/about.htm");
     }
 
-    // html->SetHTMLBackgroundImage(wxBitmapBundle::FromSVGFile("data/bg.svg",
-    //                                                         wxSize(65, 45)))
-    // The bound native helper base64-decodes and then gunzips the payload, so it
-    // is fed base64(gzip(bg.svg)) with the exact base64 length (strict decode).
-    const encodedBackground = new TextEncoder().encode(BACKGROUND_SVG_GZIP_BASE64);
-    const background = createWxBitmapBundleFromSVGBase64(
-        pointerOf(encodedBackground),
-        BigInt(encodedBackground.length),
-        65,
-        45,
-    );
+    // html->SetHTMLBackgroundImage(wxBitmapBundle::FromSVGFile("data/bg.svg", wxSize(65, 45)));
+    // data/bg.svg ships unmodified; the bundle is tiled at the original 65x45 size.
+    const background = wxBitmapBundle_FromSVGFile(samplePath("data/bg.svg"), 65, 45);
     if (background)
     {
-        // wxHtmlWindow::SetBackgroundImage copies the bundle.
-        html.SetBackgroundImage(background.ptr);
+        // wxHtmlWindow::SetHTMLBackgroundImage copies the bundle.
+        html.SetHTMLBackgroundImage(background.ptr);
         background.Delete();
     }
     else
     {
-        console.error("about: failed to build the SVG background bundle");
+        console.error("about: failed to load data/bg.svg");
     }
 
+    // html->SetInitialSize(wxSize(html->GetInternalRepresentation()->GetWidth(),
+    //                             html->GetInternalRepresentation()->GetHeight()));
     const representation = html.GetInternalRepresentation();
     if (representation)
     {
-        // Borrowed pointer: the wxHtmlWindow owns this wxHtmlContainerCell.
-        const rootCell = new wxHtmlCell(representation);
-        html.SetInitialSize(rootCell.GetWidth(), rootCell.GetHeight());
+        // Borrowed: the wxHtmlWindow owns its internal representation.
+        html.SetInitialSize(representation.GetWidth(), representation.GetHeight());
     }
 
-    // wxSizerFlags(1).DoubleBorder()
-    const borderUnit = defaultBorderFractional(parent);
-    const doubleBorder = Math.round(2 * borderUnit);
-    const tripleBorder = Math.round(3 * borderUnit);
+    // topsizer->Add(html, wxSizerFlags(1).DoubleBorder());
+    addWithFlags(topSizer, html.ptr, 1, (flags) => { flags.DoubleBorder(ALL); });
 
-    topSizer.AddWindow(html.ptr, 1, ALL, doubleBorder, null);
-
-    // wxSizerFlags().Expand().DoubleHorzBorder()
+    // #if wxUSE_STATLINE
+    // topsizer->Add(new wxStaticLine(&dlg, wxID_ANY), wxSizerFlags().Expand().DoubleHorzBorder());
     const separator = createWxStaticLine(dialog.ptr, ID_ANY, -1, -1, -1, -1, 0);
     if (separator)
     {
-        topSizer.AddWindow(separator.ptr, 0, EXPAND | LEFT | RIGHT, doubleBorder, null);
+        addWithFlags(topSizer, separator.ptr, 0, (flags) =>
+        {
+            flags.Expand();
+            flags.DoubleHorzBorder();
+        });
     }
 
-    // wxSizerFlags().Right().TripleBorder()
-    const okLabel = createWxString("OK");
-    const okButton = createWxButton(dialog.ptr, ID_OK, okLabel.ptr, -1, -1, -1, -1, 0);
-    okLabel.Delete();
+    // wxButton *bu1 = new wxButton(&dlg, wxID_OK, _("OK"));
+    // bu1->SetDefault();
+    // topsizer->Add(bu1, wxSizerFlags().Right().TripleBorder());
+    const okButton = createWxButton(dialog.ptr, ID_OK, "OK", -1, -1, -1, -1, 0);
     if (okButton)
     {
         okButton.SetDefault();
-        topSizer.AddWindow(okButton.ptr, 0, ALIGN_RIGHT | ALL, tripleBorder, null);
+        addWithFlags(topSizer, okButton.ptr, 0, (flags) =>
+        {
+            flags.Right();
+            flags.TripleBorder(ALL);
+        });
     }
 
-    dialog.SetSizer(topSizer.ptr, false);
+    // dlg.SetSizer(topsizer); topsizer->Fit(&dlg);
+    // deleteOld keeps its wxWidgets default of true, as in the C++ call.
+    dialog.SetSizer(topSizer.ptr, true);
     topSizer.Fit(dialog.ptr);
 
     dialog.ShowModal();
+
+    // The C++ dialog is a stack object destroyed when OnAbout returns.
     dialog.Destroy();
 }
 
 /** MyFrame constructor — frame, icon and the File menu. */
 function createAboutFrame(): wxFrame | null
 {
-    const frameTitle = createWxString("wxHtmlWindow testing application");
     const frame = createWxFrame(
         null,
         ID_ANY,
-        frameTitle.ptr,
+        "wxHtmlWindow testing application",
         -1,
         -1,
         -1,
         -1,
         DEFAULT_FRAME_STYLE,
     );
-    frameTitle.Delete();
-
     if (!frame)
     {
         return null;
     }
 
-    // SetIcon(wxICON(sample)) — the C++ sample compiles ../../sample.xpm in as a
-    // resource. kwxTypeScript programs have no XPM resources, so the same XPM
-    // file is loaded at run time through wxIcon::Load(..., wxBITMAP_TYPE_XPM).
-    const iconPath = createWxString(samplePath("sample.xpm"));
-    const icon = createWxIconLoad(iconPath.ptr, BigInt(BITMAP_TYPE_XPM), -1, -1);
-    iconPath.Delete();
-    if (icon)
+    // SetIcon(wxICON(sample)): the C++ sample compiles ../../sample.xpm in as a
+    // resource. The artwork ships as sample.svg, converted from that XPM at its
+    // original 32x32 pixel size.
+    const iconBundle = wxBitmapBundle_FromSVGFile(samplePath("sample.svg"), 32, 32);
+    if (iconBundle)
     {
-        if (icon.IsOk())
+        const bitmap = iconBundle.GetBitmap(32, 32);
+        if (bitmap)
         {
-            // wxTopLevelWindow::SetIcon copies the icon.
-            frame.SetIcon(icon.ptr);
+            const icon = createWxIconDefault();
+            if (icon)
+            {
+                icon.CopyFromBitmap(bitmap.ptr);
+                if (icon.IsOk())
+                {
+                    // wxTopLevelWindow::SetIcon copies the icon.
+                    frame.SetIcon(icon.ptr);
+                }
+                icon.Delete();
+            }
+            bitmap.Delete();
         }
-        icon.Delete();
+        iconBundle.Delete();
+    }
+    else
+    {
+        console.error("about: failed to load sample.svg");
     }
 
-    // create a menu bar: File -> About / Exit (stock labels, empty strings)
-    const menuTitle = createWxString("");
-    const fileMenu = createWxMenu(menuTitle.ptr, 0n);
-    menuTitle.Delete();
-
-    if (fileMenu)
+    // wxMenu *menuFile = new wxMenu;
+    // menuFile->Append(wxID_ABOUT);
+    // menuFile->Append(wxID_EXIT);
+    const fileMenu = createWxMenuDefault();
+    if (!fileMenu)
     {
-        const emptyLabel = createWxString("");
-        const emptyHelp = createWxString("");
-        fileMenu.Append(ID_ABOUT, emptyLabel.ptr, emptyHelp.ptr, false);
-        fileMenu.Append(ID_EXIT, emptyLabel.ptr, emptyHelp.ptr, false);
-        emptyLabel.Delete();
-        emptyHelp.Delete();
-
-        const menuBarTitle = createWxString("&File");
-        const menuBar = createWxMenuBar(0);
-        if (menuBar)
-        {
-            menuBar.Append(fileMenu.ptr, menuBarTitle.ptr);
-            frame.SetMenuBar(menuBar.ptr);
-        }
-        menuBarTitle.Delete();
+        console.error("about: failed to create the File menu");
+        return frame;
     }
+    fileMenu.AppendById(ID_ABOUT);
+    fileMenu.AppendById(ID_EXIT);
+
+    // wxMenuBar *menuBar = new wxMenuBar; menuBar->Append(menuFile, _("&File"));
+    const menuBar = createWxMenuBar(0);
+    if (!menuBar)
+    {
+        console.error("about: failed to create the menu bar");
+        return frame;
+    }
+    menuBar.Append(fileMenu.ptr, "&File");
+    frame.SetMenuBar(menuBar.ptr);
 
     return frame;
 }
@@ -292,8 +283,15 @@ interface AboutEventBindings
     closeClosure: wxClosure;
 }
 
-/** MyFrame's event table: EVT_MENU(wxID_ABOUT), EVT_MENU(wxID_EXIT), close. */
-function connectAboutEvents(frame: wxFrame): AboutEventBindings
+/**
+ * MyFrame's event table:
+ *   EVT_MENU(wxID_ABOUT, MyFrame::OnAbout)
+ *   EVT_MENU(wxID_EXIT,  MyFrame::OnQuit)
+ * The close handler has no C++ counterpart: the sample's default close
+ * behaviour ends the application, and this bootstrap has to leave the main loop
+ * explicitly to reproduce that.
+ */
+function bindAboutEvents(frame: wxFrame): AboutEventBindings
 {
     const aboutCallback = new Callback(
         { parameters: ["pointer", "pointer", "pointer"], result: "void" },
@@ -307,13 +305,7 @@ function connectAboutEvents(frame: wxFrame): AboutEventBindings
         },
     );
     const aboutClosure = createWxClosure(aboutCallback.pointer, null)!;
-    lib.symbols.wxEvtHandler_Connect(
-        frame.ptr,
-        ID_ABOUT,
-        ID_ABOUT,
-        EVT_MENU,
-        aboutClosure.ptr,
-    );
+    frame.Bind(ID_ABOUT, ID_ABOUT, EVT_MENU, aboutClosure.ptr);
 
     const quitCallback = new Callback(
         { parameters: ["pointer", "pointer", "pointer"], result: "void" },
@@ -328,13 +320,7 @@ function connectAboutEvents(frame: wxFrame): AboutEventBindings
         },
     );
     const quitClosure = createWxClosure(quitCallback.pointer, null)!;
-    lib.symbols.wxEvtHandler_Connect(
-        frame.ptr,
-        ID_EXIT,
-        ID_EXIT,
-        EVT_MENU,
-        quitClosure.ptr,
-    );
+    frame.Bind(ID_EXIT, ID_EXIT, EVT_MENU, quitClosure.ptr);
 
     const closeCallback = new Callback(
         { parameters: ["pointer", "pointer", "pointer"], result: "void" },
@@ -348,13 +334,7 @@ function connectAboutEvents(frame: wxFrame): AboutEventBindings
         },
     );
     const closeClosure = createWxClosure(closeCallback.pointer, null)!;
-    lib.symbols.wxEvtHandler_Connect(
-        frame.ptr,
-        ID_ANY,
-        ID_ANY,
-        EVT_CLOSE_WINDOW,
-        closeClosure.ptr,
-    );
+    frame.Bind(ID_ANY, ID_ANY, EVT_CLOSE_WINDOW, closeClosure.ptr);
 
     return {
         aboutCallback,
@@ -377,9 +357,17 @@ export function main(): number
     setAppName("about");
 
     // MyApp::OnInit(): wxImage::AddHandler(new wxPNGHandler)
-    // wxPNGHandler is not bound; initAllImageHandlers() registers the PNG (and
-    // XPM) handlers the page and icon need.
-    initAllImageHandlers();
+    // wxImage::AddHandler takes ownership of the handler, so it is not deleted
+    // here; the PNG handler is what the <img src="logo.png"> in about.htm needs.
+    const pngHandler = createWxPNGHandler();
+    if (pngHandler)
+    {
+        wxImage_AddHandler(pngHandler.ptr);
+    }
+    else
+    {
+        console.error("about: failed to create the PNG image handler");
+    }
 
     const frame = createAboutFrame();
     if (!frame)
@@ -389,7 +377,7 @@ export function main(): number
         return 1;
     }
 
-    const bindings = connectAboutEvents(frame);
+    const bindings = bindAboutEvents(frame);
 
     frame.Show();
     setTopWindow(frame.ptr);

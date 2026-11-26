@@ -2,11 +2,12 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
-import { wxObject } from "./wxObject_gen.ts";
+import { wxXmlResourceHandler } from "./wxXmlResourceHandler_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
-export class wxPropertyGridXmlHandler extends wxObject {
+export class wxPropertyGridXmlHandler extends wxXmlResourceHandler {
   /** Returns the underlying native pointer. */
   override get ptr(): Pointer {
     return this._ptr;
@@ -20,6 +21,20 @@ export class wxPropertyGridXmlHandler extends wxObject {
 
   override [Symbol.dispose](): void {
     this.Delete();
+  }
+
+  AddStyle(name: string | Pointer, value: number): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof name === "string") __s0 = createWxString(name);
+      lib.symbols.wxPropertyGridXmlHandler_AddStyle(this._ptr, __s0 ? __s0.ptr : (name as Pointer), value);
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  AddWindowStyles(): void {
+    lib.symbols.wxPropertyGridXmlHandler_AddWindowStyles(this._ptr);
   }
 
 }

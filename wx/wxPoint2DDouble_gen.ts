@@ -3,6 +3,7 @@
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
+import { wxPoint } from "./wxPoint_gen.ts";
 
 export class wxPoint2DDouble {
   protected readonly _ptr: Pointer;
@@ -51,6 +52,30 @@ export class wxPoint2DDouble {
 
   Subtract(dx: number, dy: number): void {
     lib.symbols.wxPoint2DDouble_Subtract(this._ptr, dx, dy);
+  }
+
+  GetRounded(): wxPoint | null {
+    const rawPtr = lib.symbols.wxPoint2DDouble_GetRounded(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxPoint(rawPtr);
+  }
+
+  GetFloor(): wxPoint | null {
+    const rawPtr = lib.symbols.wxPoint2DDouble_GetFloor(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxPoint(rawPtr);
+  }
+
+  GetVectorAngle(): number {
+    return lib.symbols.wxPoint2DDouble_GetVectorAngle(this._ptr);
+  }
+
+  GetVectorLength(): number {
+    return lib.symbols.wxPoint2DDouble_GetVectorLength(this._ptr);
+  }
+
+  Normalize(): void {
+    lib.symbols.wxPoint2DDouble_Normalize(this._ptr);
   }
 
 }

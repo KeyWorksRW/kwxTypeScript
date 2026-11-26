@@ -26,6 +26,22 @@ export class wxGenericColourDialog extends wxDialog {
     lib.symbols.wxGenericColourDialog_GetColourData(this._ptr, ref);
   }
 
+  CalculateMeasurements(): void {
+    lib.symbols.wxGenericColourDialog_CalculateMeasurements(this._ptr);
+  }
+
+  InitializeColours(): void {
+    lib.symbols.wxGenericColourDialog_InitializeColours(this._ptr);
+  }
+
+  OnBasicColourClick(which: number): void {
+    lib.symbols.wxGenericColourDialog_OnBasicColourClick(this._ptr, which);
+  }
+
+  OnCustomColourClick(which: number): void {
+    lib.symbols.wxGenericColourDialog_OnCustomColourClick(this._ptr, which);
+  }
+
 }
 
 export function createWxGenericColourDialog(parent: Pointer, data: Pointer): wxGenericColourDialog | null {

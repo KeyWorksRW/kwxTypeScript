@@ -26,6 +26,10 @@ export class wxGenericFontDialog extends wxDialog {
     lib.symbols.wxGenericFontDialog_GetFontData(this._ptr, ref);
   }
 
+  InitializeFont(): void {
+    lib.symbols.wxGenericFontDialog_InitializeFont(this._ptr);
+  }
+
 }
 
 export function createWxGenericFontDialog(parent: Pointer, data: Pointer): wxGenericFontDialog | null {

@@ -2,6 +2,7 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 
 export class wxFFile {
@@ -19,6 +20,16 @@ export class wxFFile {
     return this._ptr;
   }
 
+  Delete(): void {
+    if (this._disposed || this._borrowed) return;
+    this._disposed = true;
+    lib.symbols.wxFFile_Delete(this._ptr);
+  }
+
+  [Symbol.dispose](): void {
+    this.Delete();
+  }
+
   IsOpened(): boolean {
     return (lib.symbols.wxFFile_IsOpened(this._ptr) as number) !== 0;
   }
@@ -27,6 +38,84 @@ export class wxFFile {
     return (lib.symbols.wxFFile_ReadAll(this._ptr, str, conv) as number) !== 0;
   }
 
+  Open(fileName: string | Pointer, mode: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof fileName === "string") __s0 = createWxString(fileName);
+      if (typeof mode === "string") __s1 = createWxString(mode);
+      return (lib.symbols.wxFFile_Open(this._ptr, __s0 ? __s0.ptr : (fileName as Pointer), __s1 ? __s1.ptr : (mode as Pointer)) as number) !== 0;
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
+  }
+
+  Close(): boolean {
+    return (lib.symbols.wxFFile_Close(this._ptr) as number) !== 0;
+  }
+
+  Detach(): Pointer {
+    return lib.symbols.wxFFile_Detach(this._ptr);
+  }
+
+  fp(): Pointer {
+    return lib.symbols.wxFFile_fp(this._ptr);
+  }
+
+  Eof(): boolean {
+    return (lib.symbols.wxFFile_Eof(this._ptr) as number) !== 0;
+  }
+
+  Error(): boolean {
+    return (lib.symbols.wxFFile_Error(this._ptr) as number) !== 0;
+  }
+
+  Flush(): boolean {
+    return (lib.symbols.wxFFile_Flush(this._ptr) as number) !== 0;
+  }
+
+  FlushAndSync(): boolean {
+    return (lib.symbols.wxFFile_FlushAndSync(this._ptr) as number) !== 0;
+  }
+
+  GetKind(): number {
+    return lib.symbols.wxFFile_GetKind(this._ptr);
+  }
+
+  GetName(): Pointer {
+    return lib.symbols.wxFFile_GetName(this._ptr);
+  }
+
+  Length(): bigint {
+    return lib.symbols.wxFFile_Length(this._ptr) as bigint;
+  }
+
+  Tell(): bigint {
+    return lib.symbols.wxFFile_Tell(this._ptr) as bigint;
+  }
+
+}
+
+export function createWxFFileDefault(): wxFFile | null {
+    const rawPtr = lib.symbols.wxFFile_CreateDefault();
+    if (rawPtr === null) return null;
+    return new wxFFile(rawPtr);
+}
+
+export function createWxFFile(fileName: string | Pointer, mode: string | Pointer): wxFFile | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof fileName === "string") __s0 = createWxString(fileName);
+      if (typeof mode === "string") __s1 = createWxString(mode);
+      const rawPtr = lib.symbols.wxFFile_Create(__s0 ? __s0.ptr : (fileName as Pointer), __s1 ? __s1.ptr : (mode as Pointer));
+      if (rawPtr === null) return null;
+      return new wxFFile(rawPtr);
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

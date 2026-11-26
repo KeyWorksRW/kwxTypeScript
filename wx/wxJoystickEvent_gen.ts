@@ -40,7 +40,7 @@ export class wxJoystickEvent extends wxEvent {
   GetPosition(): wxPoint | null {
     const rawPtr = lib.symbols.wxJoystickEvent_GetPosition(this._ptr);
     if (rawPtr === null) return null;
-    return new wxPoint(rawPtr, true);
+    return new wxPoint(rawPtr);
   }
 
   GetZPosition(): number {
@@ -77,6 +77,10 @@ export class wxJoystickEvent extends wxEvent {
 
   SetZPosition(zPos: number): void {
     lib.symbols.wxJoystickEvent_SetZPosition(this._ptr, zPos);
+  }
+
+  GetButtonOrdinal(): number {
+    return lib.symbols.wxJoystickEvent_GetButtonOrdinal(this._ptr);
   }
 
 }

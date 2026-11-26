@@ -29,6 +29,10 @@ export class wxWindowModalDialogEvent extends wxCommandEvent {
     return new wxDialog(rawPtr, true);
   }
 
+  GetReturnCode(): number {
+    return lib.symbols.wxWindowModalDialogEvent_GetReturnCode(this._ptr);
+  }
+
 }
 
 export function createWxWindowModalDialogEvent(id: number, dialog: Pointer): wxWindowModalDialogEvent | null {

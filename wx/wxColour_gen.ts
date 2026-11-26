@@ -2,6 +2,7 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxObject } from "./wxObject_gen.ts";
 import { wxString } from "./wxString_gen.ts";
@@ -38,7 +39,7 @@ export class wxColour extends wxObject {
   GetAsString(flags: bigint): wxString | null {
     const rawPtr = lib.symbols.wxColour_GetAsString(this._ptr, flags);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   Assign(other: Pointer): void {
@@ -69,8 +70,72 @@ export class wxColour extends wxObject {
     lib.symbols.wxColour_Set(this._ptr, red, green, blue, alpha);
   }
 
-  SetByName(name: Pointer): void {
-    lib.symbols.wxColour_SetByName(this._ptr, name);
+  SetByName(name: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof name === "string") __s0 = createWxString(name);
+      lib.symbols.wxColour_SetByName(this._ptr, __s0 ? __s0.ptr : (name as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  ChangeLightness(alpha: number): wxColour | null {
+    const rawPtr = lib.symbols.wxColour_ChangeLightness(this._ptr, alpha);
+    if (rawPtr === null) return null;
+    return new wxColour(rawPtr);
+  }
+
+  GetRed(): number {
+    return lib.symbols.wxColour_GetRed(this._ptr);
+  }
+
+  GetGreen(): number {
+    return lib.symbols.wxColour_GetGreen(this._ptr);
+  }
+
+  GetBlue(): number {
+    return lib.symbols.wxColour_GetBlue(this._ptr);
+  }
+
+  GetAlpha(): number {
+    return lib.symbols.wxColour_GetAlpha(this._ptr);
+  }
+
+  GetLuminance(): number {
+    return lib.symbols.wxColour_GetLuminance(this._ptr);
+  }
+
+  GetRGB(): number {
+    return lib.symbols.wxColour_GetRGB(this._ptr);
+  }
+
+  GetRGBA(): number {
+    return lib.symbols.wxColour_GetRGBA(this._ptr);
+  }
+
+  IsOpaque(): boolean {
+    return (lib.symbols.wxColour_IsOpaque(this._ptr) as number) !== 0;
+  }
+
+  IsTranslucent(): boolean {
+    return (lib.symbols.wxColour_IsTranslucent(this._ptr) as number) !== 0;
+  }
+
+  IsTransparent(): boolean {
+    return (lib.symbols.wxColour_IsTransparent(this._ptr) as number) !== 0;
+  }
+
+  IsSolid(): boolean {
+    return (lib.symbols.wxColour_IsSolid(this._ptr) as number) !== 0;
+  }
+
+  Ok(): boolean {
+    return (lib.symbols.wxColour_Ok(this._ptr) as number) !== 0;
+  }
+
+  MakeDisabledInPlace(brightness: number): void {
+    lib.symbols.wxColour_MakeDisabledInPlace(this._ptr, brightness);
   }
 
 }
@@ -87,10 +152,16 @@ export function createWxColourFromUnsignedInt(rgba: number): wxColour | null {
     return new wxColour(rawPtr);
 }
 
-export function createWxColourByName(name: Pointer): wxColour | null {
-    const rawPtr = lib.symbols.wxColour_CreateByName(name);
-    if (rawPtr === null) return null;
-    return new wxColour(rawPtr);
+export function createWxColourByName(name: string | Pointer): wxColour | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof name === "string") __s0 = createWxString(name);
+      const rawPtr = lib.symbols.wxColour_CreateByName(__s0 ? __s0.ptr : (name as Pointer));
+      if (rawPtr === null) return null;
+      return new wxColour(rawPtr);
+    } finally {
+      __s0?.Delete();
+    }
 }
 
 export function createWxColourEmpty(): wxColour | null {
@@ -107,6 +178,12 @@ export function createWxColourFromStock(id: number): wxColour | null {
 
 export function createWxColourRGB(red: number, green: number, blue: number, alpha: number): wxColour | null {
     const rawPtr = lib.symbols.wxColour_CreateRGB(red, green, blue, alpha);
+    if (rawPtr === null) return null;
+    return new wxColour(rawPtr);
+}
+
+export function createWxColourUTF8(colourName: Pointer): wxColour | null {
+    const rawPtr = lib.symbols.wxColour_CreateUTF8(colourName);
     if (rawPtr === null) return null;
     return new wxColour(rawPtr);
 }

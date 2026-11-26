@@ -56,6 +56,14 @@ export class wxGridTableMessage {
     lib.symbols.wxGridTableMessage_SetCommandInt2(this._ptr, command_int2);
   }
 
+  GetId(): number {
+    return lib.symbols.wxGridTableMessage_GetId(this._ptr);
+  }
+
+  SetId(id: number): void {
+    lib.symbols.wxGridTableMessage_SetId(this._ptr, id);
+  }
+
 }
 
 export function createWxGridTableMessage(table: Pointer, message_id: number, command_int: number, command_int2: number): wxGridTableMessage | null {

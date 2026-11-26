@@ -20,6 +20,14 @@ export class wxBookCtrlEvent extends wxNotifyEvent {
     return lib.symbols.wxBookCtrlEvent_GetOldSelection(this._ptr);
   }
 
+  SetOldSelection(nOldSel: number): void {
+    lib.symbols.wxBookCtrlEvent_SetOldSelection(this._ptr, nOldSel);
+  }
+
+  SetSelection(nSel: number): void {
+    lib.symbols.wxBookCtrlEvent_SetSelection(this._ptr, nSel);
+  }
+
 }
 
 export function createWxBookCtrlEvent(commandType: number, winid: number, nSel: number, nOldSel: number): wxBookCtrlEvent | null {

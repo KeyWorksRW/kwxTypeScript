@@ -7,6 +7,7 @@ import { wxRichTextBox } from "./wxRichTextBox_gen.ts";
 import { wxRichTextCell } from "./wxRichTextCell_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 import type { wxRichTextBuffer } from "./wxRichTextBuffer_gen.ts";
+import type { wxRichTextParagraphLayoutBox } from "./wxRichTextParagraphLayoutBox_gen.ts";
 
 export class wxRichTextTable extends wxRichTextBox {
   /** Returns the underlying native pointer. */

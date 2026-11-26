@@ -2,9 +2,11 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxRibbonControl } from "./wxRibbonControl_gen.ts";
 import { wxRibbonArtProvider } from "./wxRibbonArtProvider_gen.ts";
+import { wxRibbonGalleryItem } from "./wxRibbonGalleryItem_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 import type { wxRibbonBar } from "./wxRibbonBar_gen.ts";
 
@@ -12,6 +14,34 @@ export class wxRibbonGallery extends wxRibbonControl {
   /** Returns the underlying native pointer. */
   override get ptr(): Pointer {
     return this._ptr;
+  }
+
+  GetKeyTip(): Pointer {
+    return lib.symbols.wxRibbonGallery_GetKeyTip(this._ptr);
+  }
+
+  HasFocusableItems(): boolean {
+    return (lib.symbols.wxRibbonGallery_HasFocusableItems(this._ptr) as number) !== 0;
+  }
+
+  FocusFirstItem(): boolean {
+    return (lib.symbols.wxRibbonGallery_FocusFirstItem(this._ptr) as number) !== 0;
+  }
+
+  FocusLastItem(): boolean {
+    return (lib.symbols.wxRibbonGallery_FocusLastItem(this._ptr) as number) !== 0;
+  }
+
+  FocusNextItem(forward: boolean): boolean {
+    return (lib.symbols.wxRibbonGallery_FocusNextItem(this._ptr, forward ? 1 : 0) as number) !== 0;
+  }
+
+  ClearFocusedItem(): void {
+    lib.symbols.wxRibbonGallery_ClearFocusedItem(this._ptr);
+  }
+
+  ActivateFocusedItem(dropdown: boolean): void {
+    lib.symbols.wxRibbonGallery_ActivateFocusedItem(this._ptr, dropdown ? 1 : 0);
   }
 
   GetItemClientObject(item: Pointer): Pointer {
@@ -22,16 +52,26 @@ export class wxRibbonGallery extends wxRibbonControl {
     lib.symbols.wxRibbonGallery_SetItemClientObject(this._ptr, item, data);
   }
 
-  SetKeyTip(keytip: Pointer): void {
-    lib.symbols.wxRibbonGallery_SetKeyTip(this._ptr, keytip);
+  SetKeyTip(keytip: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof keytip === "string") __s0 = createWxString(keytip);
+      lib.symbols.wxRibbonGallery_SetKeyTip(this._ptr, __s0 ? __s0.ptr : (keytip as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
-  Append(bitmap: Pointer, id: number): Pointer {
-    return lib.symbols.wxRibbonGallery_Append(this._ptr, bitmap, id);
+  Append(bitmap: Pointer, id: number): wxRibbonGalleryItem | null {
+    const rawPtr = lib.symbols.wxRibbonGallery_Append(this._ptr, bitmap, id);
+    if (rawPtr === null) return null;
+    return new wxRibbonGalleryItem(rawPtr, true);
   }
 
-  Append_WithClientData(bitmap: Pointer, id: number, clientData: Pointer): Pointer {
-    return lib.symbols.wxRibbonGallery_Append_WithClientData(this._ptr, bitmap, id, clientData);
+  Append_WithClientData(bitmap: Pointer, id: number, clientData: Pointer): wxRibbonGalleryItem | null {
+    const rawPtr = lib.symbols.wxRibbonGallery_Append_WithClientData(this._ptr, bitmap, id, clientData);
+    if (rawPtr === null) return null;
+    return new wxRibbonGalleryItem(rawPtr, true);
   }
 
   Clear(): void {
@@ -46,24 +86,32 @@ export class wxRibbonGallery extends wxRibbonControl {
     return lib.symbols.wxRibbonGallery_GetCount(this._ptr);
   }
 
-  GetItem(index: number): Pointer {
-    return lib.symbols.wxRibbonGallery_GetItem(this._ptr, index);
+  GetItem(index: number): wxRibbonGalleryItem | null {
+    const rawPtr = lib.symbols.wxRibbonGallery_GetItem(this._ptr, index);
+    if (rawPtr === null) return null;
+    return new wxRibbonGalleryItem(rawPtr, true);
   }
 
   SetSelection(item: Pointer): void {
     lib.symbols.wxRibbonGallery_SetSelection(this._ptr, item);
   }
 
-  GetSelection(): Pointer {
-    return lib.symbols.wxRibbonGallery_GetSelection(this._ptr);
+  GetSelection(): wxRibbonGalleryItem | null {
+    const rawPtr = lib.symbols.wxRibbonGallery_GetSelection(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxRibbonGalleryItem(rawPtr, true);
   }
 
-  GetHoveredItem(): Pointer {
-    return lib.symbols.wxRibbonGallery_GetHoveredItem(this._ptr);
+  GetHoveredItem(): wxRibbonGalleryItem | null {
+    const rawPtr = lib.symbols.wxRibbonGallery_GetHoveredItem(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxRibbonGalleryItem(rawPtr, true);
   }
 
-  GetActiveItem(): Pointer {
-    return lib.symbols.wxRibbonGallery_GetActiveItem(this._ptr);
+  GetActiveItem(): wxRibbonGalleryItem | null {
+    const rawPtr = lib.symbols.wxRibbonGallery_GetActiveItem(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxRibbonGalleryItem(rawPtr, true);
   }
 
   SetItemClientData(item: Pointer, data: Pointer): void {

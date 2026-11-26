@@ -22,6 +22,14 @@ export class kwxApp extends wxApp {
     this.Delete();
   }
 
+  override SetOnOnInit(pFunction: Pointer): void {
+    lib.symbols.kwxApp_SetOnOnInit(this._ptr, pFunction);
+  }
+
+  override SetOnOnRun(pFunction: Pointer): void {
+    lib.symbols.kwxApp_SetOnOnRun(this._ptr, pFunction);
+  }
+
   override SetOnOnCmdLineParsed(pFunction: Pointer): void {
     lib.symbols.kwxApp_SetOnOnCmdLineParsed(this._ptr, pFunction);
   }
@@ -48,6 +56,26 @@ export class kwxApp extends wxApp {
 
   override SetOnCreateTraits(pFunction: Pointer): void {
     lib.symbols.kwxApp_SetOnCreateTraits(this._ptr, pFunction);
+  }
+
+  override SetOnOnFatalException(pFunction: Pointer): void {
+    lib.symbols.kwxApp_SetOnOnFatalException(this._ptr, pFunction);
+  }
+
+  override SetOnOnUnhandledException(pFunction: Pointer): void {
+    lib.symbols.kwxApp_SetOnOnUnhandledException(this._ptr, pFunction);
+  }
+
+  override SetOnStoreCurrentException(pFunction: Pointer): void {
+    lib.symbols.kwxApp_SetOnStoreCurrentException(this._ptr, pFunction);
+  }
+
+  override SetOnOnExceptionInMainLoop(pFunction: Pointer): void {
+    lib.symbols.kwxApp_SetOnOnExceptionInMainLoop(this._ptr, pFunction);
+  }
+
+  override SetOnRethrowStoredException(pFunction: Pointer): void {
+    lib.symbols.kwxApp_SetOnRethrowStoredException(this._ptr, pFunction);
   }
 
 }

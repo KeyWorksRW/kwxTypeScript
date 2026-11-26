@@ -28,6 +28,14 @@ export class wxScrollWinEvent extends wxEvent {
     lib.symbols.wxScrollWinEvent_SetPosition(this._ptr, pos);
   }
 
+  GetPixelOffset(): number {
+    return lib.symbols.wxScrollWinEvent_GetPixelOffset(this._ptr);
+  }
+
+  SetPixelOffset(pixelOffset: number): void {
+    lib.symbols.wxScrollWinEvent_SetPixelOffset(this._ptr, pixelOffset);
+  }
+
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

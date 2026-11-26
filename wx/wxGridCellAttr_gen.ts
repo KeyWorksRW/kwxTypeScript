@@ -3,8 +3,10 @@
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
+import { wxClientData } from "./wxClientData_gen.ts";
 import { wxGridCellEditor } from "./wxGridCellEditor_gen.ts";
 import { wxGridCellRenderer } from "./wxGridCellRenderer_gen.ts";
+import { wxGridFitMode } from "./wxGridFitMode_gen.ts";
 
 export class wxGridCellAttr {
   protected readonly _ptr: Pointer;
@@ -19,6 +21,66 @@ export class wxGridCellAttr {
   /** Returns the underlying native pointer. */
   get ptr(): Pointer {
     return this._ptr;
+  }
+
+  CanOverflow(): boolean {
+    return (lib.symbols.wxGridCellAttr_CanOverflow(this._ptr) as number) !== 0;
+  }
+
+  GetClientData(): Pointer {
+    return lib.symbols.wxGridCellAttr_GetClientData(this._ptr);
+  }
+
+  GetClientObject(): wxClientData | null {
+    const rawPtr = lib.symbols.wxGridCellAttr_GetClientObject(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxClientData(rawPtr, true);
+  }
+
+  GetFitMode(): wxGridFitMode | null {
+    const rawPtr = lib.symbols.wxGridCellAttr_GetFitMode(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxGridFitMode(rawPtr);
+  }
+
+  GetKind(): number {
+    return lib.symbols.wxGridCellAttr_GetKind(this._ptr);
+  }
+
+  GetNonDefaultAlignment(hAlign: Pointer, vAlign: Pointer): void {
+    lib.symbols.wxGridCellAttr_GetNonDefaultAlignment(this._ptr, hAlign, vAlign);
+  }
+
+  GetOverflow(): boolean {
+    return (lib.symbols.wxGridCellAttr_GetOverflow(this._ptr) as number) !== 0;
+  }
+
+  GetRefCount(): number {
+    return lib.symbols.wxGridCellAttr_GetRefCount(this._ptr);
+  }
+
+  GetSize(numRows: Pointer, numCols: Pointer): void {
+    lib.symbols.wxGridCellAttr_GetSize(this._ptr, numRows, numCols);
+  }
+
+  HasOverflowMode(): boolean {
+    return (lib.symbols.wxGridCellAttr_HasOverflowMode(this._ptr) as number) !== 0;
+  }
+
+  HasReadWriteMode(): boolean {
+    return (lib.symbols.wxGridCellAttr_HasReadWriteMode(this._ptr) as number) !== 0;
+  }
+
+  HasSize(): boolean {
+    return (lib.symbols.wxGridCellAttr_HasSize(this._ptr) as number) !== 0;
+  }
+
+  SetOverflow(allow: boolean): void {
+    lib.symbols.wxGridCellAttr_SetOverflow(this._ptr, allow ? 1 : 0);
+  }
+
+  SetSize(numRows: number, numCols: number): void {
+    lib.symbols.wxGridCellAttr_SetSize(this._ptr, numRows, numCols);
   }
 
   Clone(): wxGridCellAttr | null {

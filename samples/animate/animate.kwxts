@@ -14,14 +14,24 @@
 // Porting notes (details in the report):
 //   * wxHAS_NATIVE_ANIMATIONCTRL is set on the MSW build of the original, which
 //     adds the "Use generic animation" check item and the wxGenericAnimationCtrl
-//     branch of RecreateAnimation(). kwxFFI exposes no wxGenericAnimationCtrl,
-//     so that menu item and its handler are the only dropped feature; the
-//     native control is always used.
+//     branch of RecreateAnimation(). kwxFFI now exports the allocating factory
+//     wxGenericAnimationCtrl_CreateWithAnimation, so the generic control is
+//     built with createWxGenericAnimationCtrlWithAnimation() and the whole
+//     native/generic switch is ported.
+//   * The C++ member is a wxAnimationCtrlBase*; wxAnimationCtrlBase is bound as a
+//     first-class wrapper, so the port keeps either control in one slot and takes
+//     a wrapWxAnimationCtrlBase() view of it for the shared Get/Set pairs.
+//   * wxStaticBitmap exposes only the wxBitmap form of its constructor and
+//     SetBitmap(); the sample passes a wxBitmap (or wxNullBitmap) there anyway,
+//     and a wxBitmap bundles implicitly into a wxBitmapBundle in C++, so the
+//     behaviour is unchanged.
 //   * `delete m_animationCtrl` becomes Destroy(): the control is parent-owned.
 //   * wxICON(sample) uses the same artwork converted from ../sample.xpm to
-//     sample.svg, loaded at run time (a kwxTypeScript program has no resources).
-//   * EVT_SIZE(MyFrame::OnSize) is registered in the C++ event table but has no
-//     declaration and no definition, so there is nothing to port for it.
+//     sample.svg, loaded at run time (a kwxTypeScript program has no resources);
+//     wxBitmapBundle::GetIcon() turns the bundle into the wxIcon SetIcon() takes.
+//   * EVT_SIZE(MyFrame::OnSize) names the inherited wxFrame::OnSize (MyFrame
+//     declares no override), which the framework's own wxFrame class table
+//     already runs, so the port binds nothing and default sizing is preserved.
 // ===========================================================================
 
 declare const __dirname: string;
@@ -32,6 +42,7 @@ import {
     ALL,
     ANIMATION_TYPE_ANY,
     ART_MISSING_IMAGE,
+    ART_OTHER,
     BITMAP_SCREEN_DEPTH,
     DEFAULT_FRAME_STYLE,
     EVT_CLOSE_WINDOW,
@@ -48,6 +59,7 @@ import {
     ID_STOP,
     LEFT,
     LogError,
+    Null_Bitmap,
     RIGHT,
     SP_ARROW_KEYS,
     STB_DEFAULT_STYLE,
@@ -55,27 +67,28 @@ import {
     createWxAboutDialogInfo,
     createWxAnimation,
     createWxAnimationBundle,
+    createWxAnimationBundleFromAnimation,
     createWxAnimationCtrl,
     createWxAnimationCtrlWithAnimation,
     createWxAnimationFromFile,
-    createWxBitmapDefault,
+    createWxBitmapBundleDefault,
     createWxBitmapFromImage,
+    createWxBitmapVector,
     createWxBoxSizer,
     createWxClosure,
     createWxColourEmpty,
     createWxFileDialog,
     createWxFrame,
-    createWxIconDefault,
+    createWxGenericAnimationCtrlWithAnimation,
     createWxImageDefault,
-    createWxMenu,
     createWxMenuBar,
+    createWxMenuDefault,
     createWxSizerFlags,
     createWxSpinCtrl,
-    createWxStaticBitmap,
+    createWxStaticBitmapWithBundle,
     createWxStaticBox,
     createWxStaticBoxSizer,
     createWxStaticText,
-    createWxString,
     exitMainLoop,
     initialize,
     readAndDeleteWxString,
@@ -83,20 +96,24 @@ import {
     setAppName,
     setTopWindow,
     shutdown,
+    wrapWxAnimationCtrlBase,
+    wrapWxCommandEvent,
     wxAboutBox,
     wxAboutDialogInfo,
     wxAnimation,
     wxAnimationBundle,
     wxAnimationCtrl,
+    wxAnimationCtrlBase,
     wxArtProvider_GetBitmap,
+    wxBitmap,
     wxBitmapBundle,
+    wxBitmapBundle_FromBitmaps,
     wxBitmapBundle_FromSVGFile,
     wxClosure,
-    wxCommandEvent,
     wxFrame,
+    wxGenericAnimationCtrl,
     wxGetColourFromUserEx,
     wxImage,
-    wxMenu,
     wxMenuBar,
     wxSizer,
     wxSizerFlags,
@@ -116,6 +133,7 @@ const ID_SET_NULL_ANIMATION = 2;
 const ID_SET_INACTIVE_BITMAP = 3;
 const ID_SET_NO_AUTO_RESIZE = 4;
 const ID_SET_BGCOLOR = 5;
+const ID_USE_GENERIC = 6;
 
 // ---------------------------------------------------------------------------
 // Small helpers
@@ -127,33 +145,10 @@ interface EventBinding
     closure: wxClosure;
 }
 
-/** Creates a wxString for the duration of `fn` and releases it afterwards. */
-function withString<T>(text: string, fn: (ptr: Pointer) => T): T
-{
-    const value = createWxString(text);
-    try
-    {
-        return fn(value.ptr);
-    }
-    finally
-    {
-        value.Delete();
-    }
-}
-
 /** Absolute path of an asset shipped next to this module. */
 function assetPath(name: string): string
 {
     return __dirname.replace(/\\/g, "/") + "/" + name;
-}
-
-/**
- * wxLogError(). The messages below never contain printf escapes, so the text
- * reaches the log window unchanged.
- */
-function logError(text: string): void
-{
-    withString(text, (ptr) => LogError(ptr));
 }
 
 /** sizer->Add(window, wxSizerFlags(proportion).<setup>()) */
@@ -197,55 +192,112 @@ function addSizerWithFlags(
 /** wxStaticText(parent, wxID_ANY, text) with default position/size/style. */
 function createLabel(parent: Pointer, text: string): wxStaticText | null
 {
-    return withString(text, (ptr) =>
-        createWxStaticText(parent, ID_ANY, ptr, -1, -1, -1, -1, 0));
-}
-
-/** wxMenu with an empty title and default style (as in the C++ sample). */
-function createPlainMenu(): wxMenu | null
-{
-    return withString("", (ptr) => createWxMenu(ptr, 0n));
-}
-
-/** wxStaticText::SetLabel(). */
-function setLabel(label: wxStaticText, text: string): void
-{
-    withString(text, (ptr) => { label.SetLabel(ptr); });
+    return createWxStaticText(parent, ID_ANY, text, -1, -1, -1, -1, 0);
 }
 
 /**
  * SetIcon(wxICON(sample)) from the converted 32x32 sample.svg artwork.
- * wxTopLevelWindow::SetIcon() copies the icon, so the temporaries are freed.
+ * wxBitmapBundle::GetIcon() builds the wxIcon straight from the bundle, and
+ * wxTopLevelWindow::SetIcon() copies it, so both temporaries are freed.
  */
 function applyFrameIcon(frame: wxFrame): void
 {
-    const path = createWxString(assetPath("sample.svg"));
-    let bundle: wxBitmapBundle | null = null;
-    try
-    {
-        bundle = wxBitmapBundle_FromSVGFile(path.ptr, 32, 32);
-    }
-    finally
-    {
-        path.Delete();
-    }
+    const bundle = wxBitmapBundle_FromSVGFile(assetPath("sample.svg"), 32, 32);
     if (!bundle)
     {
         return;
     }
 
-    const bitmap = bundle.GetBitmap(32, 32);
-    if (bitmap)
+    const icon = bundle.GetIcon(32, 32);
+    if (icon)
     {
-        const icon = createWxIconDefault();
-        if (icon)
-        {
-            icon.CopyFromBitmap(bitmap.ptr);
-            frame.SetIcon(icon.ptr);
-            icon.Delete();
-        }
-        bitmap.Delete();
+        frame.SetIcon(icon.ptr);
+        icon.Delete();
     }
+    bundle.Delete();
+}
+
+// ---------------------------------------------------------------------------
+// anitest.cpp:294 — m_animationCtrl is a wxAnimationCtrlBase*, and every Get/Set
+// pair the sample uses is a base-class one. wxAnimationCtrlBase is bound as a
+// first-class wrapper, so a wrapWxAnimationCtrlBase() view of the control serves
+// both implementations: the generic control derives from it, and the native
+// control's own overrides are reached through virtual dispatch, exactly as C++
+// reaches them through the base-class pointer.
+// ---------------------------------------------------------------------------
+
+type AnimationControl = wxAnimationCtrl | wxGenericAnimationCtrl;
+
+/** wxAnimationCtrlBase* view of the control in the member slot (borrowed). */
+function controlBase(control: AnimationControl): wxAnimationCtrlBase
+{
+    return wrapWxAnimationCtrlBase(control.ptr);
+}
+
+/** m_animationCtrl->GetAnimation() — the caller owns the returned animation. */
+function getControlAnimation(control: AnimationControl): wxAnimation | null
+{
+    return controlBase(control).GetAnimation();
+}
+
+/** m_animationCtrl->SetAnimation(anim) — the base call takes an animation bundle. */
+function setControlAnimation(control: AnimationControl, anim: wxAnimation): void
+{
+    const bundle = createWxAnimationBundleFromAnimation(anim.ptr);
+    if (!bundle)
+    {
+        return;
+    }
+    controlBase(control).SetAnimation(bundle.ptr);
+    bundle.Delete();
+}
+
+/** m_animationCtrl->CreateAnimation() — the caller owns the returned animation. */
+function createControlAnimation(control: AnimationControl): wxAnimation | null
+{
+    return controlBase(control).CreateAnimation();
+}
+
+/** m_animationCtrl->GetInactiveBitmap() — the caller owns the returned bitmap. */
+function getControlInactiveBitmap(control: AnimationControl): wxBitmap | null
+{
+    return controlBase(control).GetInactiveBitmap();
+}
+
+/** wxBitmap -> wxBitmapBundle, the form SetInactiveBitmap() takes. */
+function bitmapToBundle(bitmap: wxBitmap): wxBitmapBundle | null
+{
+    // wxAnimationCtrlBase::GetInactiveBitmap() returns an invalid bitmap until
+    // one has been set. wxBitmapBundle's wxBitmap constructor turns an invalid
+    // bitmap into an empty bundle; wxBitmapBundle::FromBitmaps asserts on it, so
+    // take the empty-bundle path for the very same result.
+    if (!bitmap.IsOk())
+    {
+        return createWxBitmapBundleDefault();
+    }
+
+    const bitmaps = createWxBitmapVector();
+    if (!bitmaps)
+    {
+        return null;
+    }
+    bitmaps.Add(bitmap.ptr);
+    const bundle = wxBitmapBundle_FromBitmaps(bitmaps.ptr);
+    bitmaps.Delete();
+    return bundle;
+}
+
+/** m_animationCtrl->SetInactiveBitmap(bmp); null stands for wxNullBitmap. */
+function setControlInactiveBitmap(
+    control: AnimationControl, bitmap: wxBitmap | null): void
+{
+    // The base control takes a wxBitmapBundle; an empty bundle is wxNullBitmap.
+    const bundle = bitmap ? bitmapToBundle(bitmap) : createWxBitmapBundleDefault();
+    if (!bundle)
+    {
+        return;
+    }
+    controlBase(control).SetInactiveBitmap(bundle.ptr);
     bundle.Delete();
 }
 
@@ -257,7 +309,7 @@ interface AnimateFrameState
 {
     frame: wxFrame;
     menuBar: wxMenuBar;
-    animationCtrl: wxAnimationCtrl;
+    animationCtrl: AnimationControl;
     frameBox: wxStaticBox;
     frameSpin: wxSpinCtrl;
     frameCount: wxStaticText;
@@ -276,13 +328,9 @@ interface AnimateFrameState
 /** m_frameBitmap->SetBitmap(wxBitmapBundle()) — clears the shown frame. */
 function clearFrameBitmap(state: AnimateFrameState): void
 {
-    const empty = createWxBitmapDefault();
-    if (!empty)
-    {
-        return;
-    }
-    state.frameBitmap.SetBitmap(empty.ptr);
-    empty.Delete();
+    // The bitmap-based wrapper clears the control for an invalid bitmap, and
+    // Null_Bitmap() is wxNullBitmap itself, so nothing has to be allocated.
+    state.frameBitmap.SetBitmap(Null_Bitmap());
 }
 
 /** m_frameBitmap->SetBitmap(wxBitmap(image)); wxStaticBitmap copies the bitmap. */
@@ -303,14 +351,12 @@ function setFrameBitmap(state: AnimateFrameState, image: wxImage): void
 
 function updateFrameControls(state: AnimateFrameState): void
 {
-    const animation = createWxAnimation();
+    // const wxAnimation animation = m_animationCtrl->GetAnimation();
+    const animation = getControlAnimation(state.animationCtrl);
     if (!animation)
     {
         return;
     }
-
-    // const wxAnimation animation = m_animationCtrl->GetAnimation();
-    state.animationCtrl.GetAnimation(animation.ptr);
 
     const count = animation.IsOk() ? animation.GetFrameCount() : 0;
 
@@ -319,12 +365,12 @@ function updateFrameControls(state: AnimateFrameState): void
     if (count)
     {
         state.frameSpin.SetRange(0, count - 1);
-        setLabel(state.frameCount, `(of ${count})`);
+        state.frameCount.SetLabel(`(of ${count})`);
     }
     else
     {
         state.frameSpin.SetRange(0, 0);
-        setLabel(state.frameCount, "(no frames)");
+        state.frameCount.SetLabel("(no frames)");
     }
 
     state.frameSpin.SetValue(0);
@@ -336,21 +382,19 @@ function updateFrameControls(state: AnimateFrameState): void
 
 function updateFrameInfo(state: AnimateFrameState): void
 {
-    const animation = createWxAnimation();
+    // const wxAnimation animation = m_animationCtrl->GetAnimation();
+    const animation = getControlAnimation(state.animationCtrl);
     if (!animation)
     {
         return;
     }
-
-    // const wxAnimation animation = m_animationCtrl->GetAnimation();
-    state.animationCtrl.GetAnimation(animation.ptr);
 
     if (animation.IsOk() && animation.GetFrameCount() !== 0)
     {
         const frame = state.frameSpin.GetValue();
 
         const delay = animation.GetDelay(frame);
-        setLabel(state.frameDelay,
+        state.frameDelay.SetLabel(
             delay === -1 ? "Delay: forever" : `Delay: ${delay} ms`);
 
         const image = createWxImageDefault();
@@ -364,7 +408,7 @@ function updateFrameInfo(state: AnimateFrameState): void
             else
             {
                 // wxLogError("Failed to get animation frame %u.", frame)
-                logError(`Failed to get animation frame ${frame}.`);
+                LogError(`Failed to get animation frame ${frame}.`);
                 clearFrameBitmap(state);
             }
             image.Delete();
@@ -376,14 +420,14 @@ function updateFrameInfo(state: AnimateFrameState): void
     }
     else
     {
-        setLabel(state.frameDelay, "Delay: N/A");
+        state.frameDelay.SetLabel("Delay: N/A");
         clearFrameBitmap(state);
     }
 
     animation.Delete();
 
-    // Layout() — the frame's sizer re-lays the box after the bitmap changed.
-    state.frame.GetSizer()?.Layout();
+    // Layout() — the frame re-lays its sizer after the bitmap changed.
+    state.frame.Layout();
 }
 
 // ---------------------------------------------------------------------------
@@ -394,25 +438,18 @@ function recreateAnimation(state: AnimateFrameState, style: number): void
 {
     const currentStyle = Number(state.animationCtrl.GetWindowStyle());
 
-    const curr = createWxAnimation();
+    // The animation is only carried over when the style changed, which is the
+    // only reason to recreate the control here (switching between the native
+    // and the generic control deliberately starts without an animation).
+    const curr = style !== currentStyle
+        ? getControlAnimation(state.animationCtrl)
+        : createWxAnimation();
     if (!curr)
     {
         return;
     }
 
-    // The animation is only carried over when the style changed, which is the
-    // only reason to recreate the control here (switching between the native
-    // and the generic control deliberately starts without an animation).
-    if (style !== currentStyle)
-    {
-        state.animationCtrl.GetAnimation(curr.ptr);
-    }
-
-    const inactive = createWxBitmapDefault();
-    if (inactive)
-    {
-        state.animationCtrl.GetInactiveBitmap(inactive.ptr);
-    }
+    const inactive = getControlInactiveBitmap(state.animationCtrl);
 
     const background = createWxColourEmpty();
     if (background)
@@ -422,12 +459,15 @@ function recreateAnimation(state: AnimateFrameState, style: number): void
 
     const old = state.animationCtrl;
 
-    // The original picks wxGenericAnimationCtrl when the "Use generic
-    // animation" item is checked; that class is not bound, so the native
-    // control is always recreated.
-    const next = createWxAnimationCtrlWithAnimation(
-        state.frame.ptr, ID_ANY, curr.ptr, -1, -1, -1, -1, style,
-    );
+    // GetMenuBar()->IsChecked(ID_USE_GENERIC) picks the generic implementation.
+    const next: AnimationControl | null = state.menuBar.IsChecked(ID_USE_GENERIC)
+        ? createWxGenericAnimationCtrlWithAnimation(
+            state.frame.ptr, ID_ANY, curr.ptr, -1, -1, -1, -1,
+            BigInt(style), null,
+        )
+        : createWxAnimationCtrlWithAnimation(
+            state.frame.ptr, ID_ANY, curr.ptr, -1, -1, -1, -1, style,
+        );
     if (!next)
     {
         curr.Delete();
@@ -446,10 +486,8 @@ function recreateAnimation(state: AnimateFrameState, style: number): void
     // delete old — a parent-owned window must be released with Destroy().
     old.Destroy();
 
-    if (inactive)
-    {
-        next.SetInactiveBitmap(inactive.ptr);
-    }
+    // load old status in new control
+    setControlInactiveBitmap(next, inactive);
     if (background)
     {
         next.SetBackgroundColour(background.ptr);
@@ -478,7 +516,7 @@ function onPlay(state: AnimateFrameState): void
 {
     if (!state.animationCtrl.Play())
     {
-        logError("Invalid animation");
+        LogError("Invalid animation");
     }
 }
 
@@ -495,7 +533,7 @@ function onSetNullAnimation(state: AnimateFrameState): void
     const nullAnimation = createWxAnimation();
     if (nullAnimation)
     {
-        state.animationCtrl.SetAnimation(nullAnimation.ptr);
+        setControlAnimation(state.animationCtrl, nullAnimation);
         nullAnimation.Delete();
     }
 
@@ -508,22 +546,22 @@ function onSetInactiveBitmap(state: AnimateFrameState, checked: boolean): void
     if (checked)
     {
         // set a dummy bitmap as the inactive bitmap
-        const bitmap = wxArtProvider_GetBitmap(ART_MISSING_IMAGE, null, -1, -1);
+        //
+        // wxArtProvider::GetBitmap(wxART_MISSING_IMAGE) defaults its client
+        // argument to wxART_OTHER; the C wrapper dereferences both pointers, so
+        // the client id has to be passed explicitly (passing null crashes).
+        const bitmap = wxArtProvider_GetBitmap(
+            ART_MISSING_IMAGE, ART_OTHER, -1, -1);
         if (bitmap)
         {
-            state.animationCtrl.SetInactiveBitmap(bitmap.ptr);
+            setControlInactiveBitmap(state.animationCtrl, bitmap);
             bitmap.Delete();
         }
     }
     else
     {
         // wxNullBitmap
-        const empty = createWxBitmapDefault();
-        if (empty)
-        {
-            state.animationCtrl.SetInactiveBitmap(empty.ptr);
-            empty.Delete();
-        }
+        setControlInactiveBitmap(state.animationCtrl, null);
     }
 }
 
@@ -554,10 +592,9 @@ function onSetBgColor(state: AnimateFrameState): void
     state.animationCtrl.GetBackgroundColour(initial.ptr);
 
     // wxGetColourFromUser(this, ctrl bg, "Choose the background colour")
-    withString("Choose the background colour", (caption) =>
-        wxGetColourFromUserEx(
-            state.frame.ptr, initial.ptr, caption, colour.ptr,
-        ));
+    wxGetColourFromUserEx(
+        state.frame.ptr, initial.ptr, "Choose the background colour",
+        colour.ptr);
 
     if (colour.IsOk())
     {
@@ -571,14 +608,10 @@ function onSetBgColor(state: AnimateFrameState): void
 /** MyFrame::OnOpen */
 function onOpen(state: AnimateFrameState): void
 {
-    const dialog = withString("Please choose an animation", (message) =>
-        withString("", (directory) =>
-            withString("", (defaultFile) =>
-                withString("*.gif;*.ani;*.webp", (wildcard) =>
-                    createWxFileDialog(
-                        state.frame.ptr, message, directory, defaultFile,
-                        wildcard, -1, -1, FD_OPEN, -1, -1,
-                    )))));
+    const dialog = createWxFileDialog(
+        state.frame.ptr, "Please choose an animation", "", "",
+        "*.gif;*.ani;*.webp", -1, -1, FD_OPEN, -1, -1,
+    );
 
     if (!dialog)
     {
@@ -591,23 +624,20 @@ function onOpen(state: AnimateFrameState): void
         const filename = path ? readAndDeleteWxString(path.ptr) : "";
 
         // wxAnimation temp(m_animationCtrl->CreateAnimation());
-        const temp = createWxAnimation();
+        const temp = createControlAnimation(state.animationCtrl);
         if (temp)
         {
-            state.animationCtrl.CreateAnimation(temp.ptr);
-
-            const loaded = withString(filename, (ptr) =>
-                temp.LoadFile(ptr, ANIMATION_TYPE_ANY));
+            const loaded = temp.LoadFile(filename, ANIMATION_TYPE_ANY);
 
             if (!loaded)
             {
-                logError(
+                LogError(
                     "Sorry, this animation is not a valid format for wxAnimation.",
                 );
             }
             else
             {
-                state.animationCtrl.SetAnimation(temp.ptr);
+                setControlAnimation(state.animationCtrl, temp);
                 state.animationCtrl.Play();
 
                 state.frame.GetSizer()?.Layout();
@@ -638,15 +668,14 @@ function onAbout(state: AnimateFrameState): void
     }
     const info = new wxAboutDialogInfo(infoPtr);
 
-    withString("wxAnimationCtrl and wxAnimation sample",
-        (ptr) => info.SetName(ptr));
-    withString("This sample program demonstrates the usage of wxAnimationCtrl",
-        (ptr) => info.SetDescription(ptr));
-    withString("(C) 2006 Julian Smart", (ptr) => info.SetCopyright(ptr));
+    info.SetName("wxAnimationCtrl and wxAnimation sample");
+    info.SetDescription(
+        "This sample program demonstrates the usage of wxAnimationCtrl");
+    info.SetCopyright("(C) 2006 Julian Smart");
 
-    withString("Julian Smart", (ptr) => info.AddDeveloper(ptr));
-    withString("Guillermo Rodriguez Garcia", (ptr) => info.AddDeveloper(ptr));
-    withString("Francesco Montorsi", (ptr) => info.AddDeveloper(ptr));
+    info.AddDeveloper("Julian Smart");
+    info.AddDeveloper("Guillermo Rodriguez Garcia");
+    info.AddDeveloper("Francesco Montorsi");
 
     wxAboutBox(info.ptr, state.frame.ptr);
 
@@ -657,6 +686,15 @@ function onAbout(state: AnimateFrameState): void
 function onFrameSpin(state: AnimateFrameState): void
 {
     updateFrameInfo(state);
+}
+
+/**
+ * MyFrame::OnUseGeneric — recreate the control, keeping the current style; the
+ * menu item's checked state selects wxGenericAnimationCtrl in RecreateAnimation.
+ */
+function onUseGeneric(state: AnimateFrameState): void
+{
+    recreateAnimation(state, Number(state.animationCtrl.GetWindowStyle()));
 }
 
 /** MyFrame::OnUpdateUI — enables the play/stop/no-autoresize items. */
@@ -706,7 +744,7 @@ function bindFrameEvents(state: AnimateFrameState): void
     const commandChecked = (id: number, handler: (checked: boolean) => void): void =>
     {
         bindEvent(frame, state, id, id, EVT_MENU, (eventPtr) =>
-            handler(new wxCommandEvent(eventPtr).IsChecked()));
+            handler(wrapWxCommandEvent(eventPtr).IsChecked()));
     };
     const command = (id: number, handler: () => void): void =>
     {
@@ -725,6 +763,8 @@ function bindFrameEvents(state: AnimateFrameState): void
         (checked) => onSetNoAutoResize(state, checked));
     // EVT_MENU(ID_SET_BGCOLOR, MyFrame::OnSetBgColor)
     command(ID_SET_BGCOLOR, () => onSetBgColor(state));
+    // EVT_MENU(ID_USE_GENERIC, MyFrame::OnUseGeneric)
+    command(ID_USE_GENERIC, () => onUseGeneric(state));
 
     // EVT_MENU(wxID_STOP, MyFrame::OnStop)
     command(ID_STOP, () => onStop(state));
@@ -756,11 +796,9 @@ function bindFrameEvents(state: AnimateFrameState): void
 
 function createAnimateFrame(): AnimateFrameState | null
 {
-    const title = createWxString("Animation Demo");
     const frame = createWxFrame(
-        null, ID_ANY, title.ptr, -1, -1, -1, -1, DEFAULT_FRAME_STYLE,
+        null, ID_ANY, "Animation Demo", -1, -1, -1, -1, DEFAULT_FRAME_STYLE,
     );
-    title.Delete();
     if (!frame)
     {
         return null;
@@ -771,54 +809,47 @@ function createAnimateFrame(): AnimateFrameState | null
     // -----------------------------------------------------------------
     // Make a menubar
     // -----------------------------------------------------------------
-    const fileMenu = createPlainMenu();
-    const playMenu = createPlainMenu();
-    const helpMenu = createPlainMenu();
+    const fileMenu = createWxMenuDefault();
+    const playMenu = createWxMenuDefault();
+    const helpMenu = createWxMenuDefault();
     if (!fileMenu || !playMenu || !helpMenu)
     {
         return null;
     }
 
     // file_menu->Append(wxID_OPEN, "&Open Animation...\tCtrl+O", ...)
-    withString("&Open Animation...\tCtrl+O", (text) =>
-        withString("Loads an animation", (help) =>
-            fileMenu.Append(ID_OPEN, text, help, false)));
+    fileMenu.Append(ID_OPEN, "&Open Animation...\tCtrl+O",
+        "Loads an animation", false);
 
     // file_menu->Append(wxID_EXIT) — the empty label selects the stock "E&xit".
-    withString("", (text) => fileMenu.Append(ID_EXIT, text, null, false));
+    fileMenu.Append(ID_EXIT, "", null, false);
 
     // play_menu->Append(ID_PLAY, "Play\tCtrl+P", ...)
-    withString("Play\tCtrl+P", (text) =>
-        withString("Play the animation", (help) =>
-            playMenu.Append(ID_PLAY, text, help, false)));
+    playMenu.Append(ID_PLAY, "Play\tCtrl+P", "Play the animation", false);
     // play_menu->Append(wxID_STOP, "Stop\tCtrl+S", ...)
-    withString("Stop\tCtrl+S", (text) =>
-        withString("Stop the animation", (help) =>
-            playMenu.Append(ID_STOP, text, help, false)));
+    playMenu.Append(ID_STOP, "Stop\tCtrl+S", "Stop the animation", false);
     playMenu.AppendSeparator();
     // play_menu->Append(ID_SET_NULL_ANIMATION, ...)
-    withString("Set null animation", (text) =>
-        withString("Sets the empty animation in the control", (help) =>
-            playMenu.Append(ID_SET_NULL_ANIMATION, text, help, false)));
+    playMenu.Append(ID_SET_NULL_ANIMATION, "Set null animation",
+        "Sets the empty animation in the control", false);
     // play_menu->AppendCheckItem(ID_SET_INACTIVE_BITMAP, ...)
-    withString("Set inactive bitmap", (text) =>
-        withString("Sets an inactive bitmap for the control", (help) =>
-            playMenu.AppendCheckItem(ID_SET_INACTIVE_BITMAP, text, help)));
+    playMenu.AppendCheckItem(ID_SET_INACTIVE_BITMAP, "Set inactive bitmap",
+        "Sets an inactive bitmap for the control");
     // play_menu->AppendCheckItem(ID_SET_NO_AUTO_RESIZE, ...)
-    withString("Set no autoresize", (text) =>
-        withString("Tells the control not to resize automatically", (help) =>
-            playMenu.AppendCheckItem(ID_SET_NO_AUTO_RESIZE, text, help)));
+    playMenu.AppendCheckItem(ID_SET_NO_AUTO_RESIZE, "Set no autoresize",
+        "Tells the control not to resize automatically");
     // play_menu->Append(ID_SET_BGCOLOR, ...)
-    withString("Set background colour...", (text) =>
-        withString("Sets the background colour of the control", (help) =>
-            playMenu.Append(ID_SET_BGCOLOR, text, help, false)));
+    playMenu.Append(ID_SET_BGCOLOR, "Set background colour...",
+        "Sets the background colour of the control", false);
 
-    // The "Use generic animation" separator + check item of the
-    // wxHAS_NATIVE_ANIMATIONCTRL branch cannot be ported: no
-    // wxGenericAnimationCtrl binding exists.
+    // wxHAS_NATIVE_ANIMATIONCTRL: play_menu->AppendSeparator() followed by
+    // play_menu->AppendCheckItem(ID_USE_GENERIC, ...).
+    playMenu.AppendSeparator();
+    playMenu.AppendCheckItem(ID_USE_GENERIC, "Use &generic animation\tCtrl+G",
+        "Selects whether native or generic version is used");
 
     // help_menu->Append(wxID_ABOUT) — stock "&About".
-    withString("", (text) => helpMenu.Append(ID_ABOUT, text, null, false));
+    helpMenu.Append(ID_ABOUT, "", null, false);
 
     const menuBar = createWxMenuBar(0);
     if (!menuBar)
@@ -826,14 +857,14 @@ function createAnimateFrame(): AnimateFrameState | null
         return null;
     }
 
-    withString("&File", (ptr) => { menuBar.Append(fileMenu.ptr, ptr); });
-    withString("&Animation", (ptr) => { menuBar.Append(playMenu.ptr, ptr); });
-    withString("&Help", (ptr) => { menuBar.Append(helpMenu.ptr, ptr); });
+    menuBar.Append(fileMenu.ptr, "&File");
+    menuBar.Append(playMenu.ptr, "&Animation");
+    menuBar.Append(helpMenu.ptr, "&Help");
 
     // Associate the menu bar with this frame
     frame.SetMenuBar(menuBar.ptr);
 
-    frame.CreateStatusBar(1, STB_DEFAULT_STYLE, ID_ANY);
+    frame.CreateStatusBar(1, STB_DEFAULT_STYLE, 0);
 
     // use a wxBoxSizer otherwise wxFrame will automatically resize the
     // animation control to fill its client area on user resizes
@@ -863,8 +894,8 @@ function createAnimateFrame(): AnimateFrameState | null
     const bundle = createWxAnimationBundle();
     if (bundle)
     {
-        const throbber = withString(assetPath("throbber.gif"), (ptr) =>
-            createWxAnimationFromFile(ptr, ANIMATION_TYPE_ANY));
+        const throbber = createWxAnimationFromFile(
+            assetPath("throbber.gif"), ANIMATION_TYPE_ANY);
         if (throbber)
         {
             if (throbber.IsOk())
@@ -878,8 +909,8 @@ function createAnimateFrame(): AnimateFrameState | null
             }
         }
 
-        const throbber2x = withString(assetPath("throbber_2x.gif"), (ptr) =>
-            createWxAnimationFromFile(ptr, ANIMATION_TYPE_ANY));
+        const throbber2x = createWxAnimationFromFile(
+            assetPath("throbber_2x.gif"), ANIMATION_TYPE_ANY);
         if (throbber2x)
         {
             if (throbber2x.IsOk())
@@ -909,11 +940,9 @@ function createAnimateFrame(): AnimateFrameState | null
     addWindowWithFlags(sz, animationCtrl.ptr, 0, (f) => { f.Center(); f.Border(ALL); });
 
     // add controls allowing to examine the individual animation frames
-    const boxText = createWxString("Animation frames");
     const frameBox = createWxStaticBox(
-        frame.ptr, ID_ANY, boxText.ptr, -1, -1, -1, -1, 0,
+        frame.ptr, ID_ANY, "Animation frames", -1, -1, -1, -1, 0,
     );
-    boxText.Delete();
     if (!frameBox)
     {
         return null;
@@ -938,10 +967,10 @@ function createAnimateFrame(): AnimateFrameState | null
             (f) => { f.CenterVertical(); f.Border(RIGHT); });
     }
 
-    const frameSpin = withString("", (ptr) => createWxSpinCtrl(
-        frameBox.ptr, ID_ANY, ptr, -1, -1, -1, -1,
+    const frameSpin = createWxSpinCtrl(
+        frameBox.ptr, ID_ANY, "", -1, -1, -1, -1,
         BigInt(SP_ARROW_KEYS), 0, 100, 0,
-    ));
+    );
     if (!frameSpin)
     {
         return null;
@@ -967,17 +996,17 @@ function createAnimateFrame(): AnimateFrameState | null
     addWindowWithFlags(frameSizer, frameDelay.ptr, 0,
         (f) => { f.Center(); f.Border(ALL); });
 
-    // wxStaticBitmap(m_frameBox, wxID_ANY, wxBitmapBundle()) — the binding
-    // takes a wxBitmap, and wxStaticBitmap copies it.
-    const emptyBitmap = createWxBitmapDefault();
-    if (!emptyBitmap)
+    // wxStaticBitmap(m_frameBox, wxID_ANY, wxBitmapBundle()) — the bundle form
+    // of the constructor; wxStaticBitmap copies the bundle.
+    const emptyBundle = createWxBitmapBundleDefault();
+    if (!emptyBundle)
     {
         return null;
     }
-    const frameBitmap = createWxStaticBitmap(
-        frameBox.ptr, ID_ANY, emptyBitmap.ptr, -1, -1, -1, -1, 0,
+    const frameBitmap = createWxStaticBitmapWithBundle(
+        frameBox.ptr, ID_ANY, emptyBundle.ptr, -1, -1, -1, -1, 0,
     );
-    emptyBitmap.Delete();
+    emptyBundle.Delete();
     if (!frameBitmap)
     {
         return null;
@@ -1006,15 +1035,10 @@ function createAnimateFrame(): AnimateFrameState | null
 
     updateFrameControls(state);
 
-    // SetSize(FromDIP(wxSize(500, 400))) — keep the current position.
-    const pos = frame.GetPosition();
-    frame.SetSize(
-        pos ? pos.GetX() : -1,
-        pos ? pos.GetY() : -1,
-        frame.FromDIP(500),
-        frame.FromDIP(400),
-        0,
-    );
+    // SetSize(FromDIP(wxSize(500, 400))): sizeFlags 0 is wxSIZE_USE_EXISTING,
+    // which keeps the current position (GetPosition() returns an owned wxPoint
+    // that would have to be released again).
+    frame.SetSize(-1, -1, frame.FromDIP(500), frame.FromDIP(400), 0);
 
     return state;
 }
@@ -1031,7 +1055,16 @@ export function main(): number
         return 1;
     }
 
-    setAppName("animate");
+    // The C++ sample never calls SetAppName(): wxAppConsoleBase::GetAppName()
+    // falls back to the executable's base name, and the reference build of this
+    // sample is animate.exe (wxSamples cmake/upstream/samples/CMakeLists.txt:11
+    // wx_add_sample(animate ...)). wxLogGui captions the "Invalid animation"
+    // dialog with GetAppDisplayName(), which returns a name set through
+    // SetAppName() verbatim and only capitalises the executable-derived default
+    // (src/common/appbase.cpp:230-237), hence "Animate Error". kwxFFI exports no
+    // SetAppDisplayName (see the report's GAP), so the capitalised form is set
+    // here to reproduce the caption; nothing else in the sample reads the name.
+    setAppName("Animate");
 
     const state = createAnimateFrame();
     if (!state)

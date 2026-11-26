@@ -19,6 +19,14 @@ export class wxAuiNotebookEvent extends wxBookCtrlEvent {
     return new wxAuiNotebook(rawPtr, true);
   }
 
+  override SetOldSelection(nOldSel: number): void {
+    lib.symbols.wxAuiNotebookEvent_SetOldSelection(this._ptr, nOldSel);
+  }
+
+  override SetSelection(nSel: number): void {
+    lib.symbols.wxAuiNotebookEvent_SetSelection(this._ptr, nSel);
+  }
+
 }
 
 export function createWxAuiNotebookEvent(command_type: number, win_id: number): wxAuiNotebookEvent | null {

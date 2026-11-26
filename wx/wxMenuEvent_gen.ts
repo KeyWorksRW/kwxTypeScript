@@ -4,6 +4,7 @@ import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxEvent } from "./wxEvent_gen.ts";
+import { wxMenuItem } from "./wxMenuItem_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
 export class wxMenuEvent extends wxEvent {
@@ -22,6 +23,12 @@ export class wxMenuEvent extends wxEvent {
 
   IsPopup(): boolean {
     return (lib.symbols.wxMenuEvent_IsPopup(this._ptr) as number) !== 0;
+  }
+
+  GetMenuItem(): wxMenuItem | null {
+    const rawPtr = lib.symbols.wxMenuEvent_GetMenuItem(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxMenuItem(rawPtr, true);
   }
 
 }

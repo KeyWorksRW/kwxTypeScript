@@ -3,10 +3,10 @@
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
-import { wxPGEditor } from "./wxPGEditor_gen.ts";
+import { wxPGTextCtrlEditor } from "./wxPGTextCtrlEditor_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
-export class kwxPGTextCtrlEditor extends wxPGEditor {
+export class kwxPGTextCtrlEditor extends wxPGTextCtrlEditor {
   /** Returns the underlying native pointer. */
   override get ptr(): Pointer {
     return this._ptr;

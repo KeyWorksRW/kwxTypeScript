@@ -4,6 +4,7 @@ import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxNotifyEvent } from "./wxNotifyEvent_gen.ts";
+import { wxEvent } from "./wxEvent_gen.ts";
 import { wxPoint } from "./wxPoint_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
@@ -11,6 +12,52 @@ export class wxGridEvent extends wxNotifyEvent {
   /** Returns the underlying native pointer. */
   override get ptr(): Pointer {
     return this._ptr;
+  }
+
+  Clone(): wxEvent | null {
+    const rawPtr = lib.symbols.wxGridEvent_Clone(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxEvent(rawPtr, true);
+  }
+
+  CmdDown(): boolean {
+    return (lib.symbols.wxGridEvent_CmdDown(this._ptr) as number) !== 0;
+  }
+
+  GetModifiers(): number {
+    return lib.symbols.wxGridEvent_GetModifiers(this._ptr);
+  }
+
+  HasAnyModifiers(): boolean {
+    return (lib.symbols.wxGridEvent_HasAnyModifiers(this._ptr) as number) !== 0;
+  }
+
+  HasModifiers(): boolean {
+    return (lib.symbols.wxGridEvent_HasModifiers(this._ptr) as number) !== 0;
+  }
+
+  RawControlDown(): boolean {
+    return (lib.symbols.wxGridEvent_RawControlDown(this._ptr) as number) !== 0;
+  }
+
+  SetAltDown(down: boolean): void {
+    lib.symbols.wxGridEvent_SetAltDown(this._ptr, down ? 1 : 0);
+  }
+
+  SetControlDown(down: boolean): void {
+    lib.symbols.wxGridEvent_SetControlDown(this._ptr, down ? 1 : 0);
+  }
+
+  SetMetaDown(down: boolean): void {
+    lib.symbols.wxGridEvent_SetMetaDown(this._ptr, down ? 1 : 0);
+  }
+
+  SetRawControlDown(down: boolean): void {
+    lib.symbols.wxGridEvent_SetRawControlDown(this._ptr, down ? 1 : 0);
+  }
+
+  SetShiftDown(down: boolean): void {
+    lib.symbols.wxGridEvent_SetShiftDown(this._ptr, down ? 1 : 0);
   }
 
   AltDown(): boolean {
@@ -36,7 +83,7 @@ export class wxGridEvent extends wxNotifyEvent {
   GetPosition(): wxPoint | null {
     const rawPtr = lib.symbols.wxGridEvent_GetPosition(this._ptr);
     if (rawPtr === null) return null;
-    return new wxPoint(rawPtr, true);
+    return new wxPoint(rawPtr);
   }
 
   GetRow(): number {

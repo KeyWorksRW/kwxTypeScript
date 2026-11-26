@@ -8,43 +8,64 @@
 //
 //   --force-zip64           force ZIP64 when creating zip archives
 //   -h, --help              show the usage text
-//   --verbose               enable verbose wxWidgets logging
+//   --verbose               generate verbose log messages
 //
 // Run from the repository root:
 //   bin\Release\kwxts.exe samples\archive\archive.kwxts <command> <archive_name> [file_names...]
 //
-// The C++ original is a wxAppConsole; here wxWidgets is initialised and shut
-// down around one synchronous command, with no event loop.
+// The C++ original is a wxAppConsole, so the port starts the same console
+// application object (kwxConsoleInitialize / kwxConsoleShutdown) instead of the
+// GUI application a GUI sample would use. That gives ArchiveApp the console
+// plumbing the original inherits, all through first-class bindings:
 //
-// Substitutions / known gaps (listed again in the conversion report):
-//  * wxPATH_NATIVE is not exported by the binding constant table (its value is
-//    0 in <wx/filename.h>); PATH_NATIVE below mirrors that enum value.
-//  * wxCmdLineParser::Usage()/GetUsageString() are not bound, and the parser's
-//    built-in error and usage output is written through wxMessageOutput. The
-//    host application is a GUI wxApp, so wxGUIAppTraits cannot attach to the
-//    console the kwxts executable already owns and wxMessageOutputBest falls
-//    back to a modal message box. wxCmdLineParser is therefore not driven here;
-//    the same descriptor (3 parameters, --force-zip64, plus the standard
-//    -h/--help and --verbose switches) is parsed directly and the usage block
-//    is reproduced with wxCmdLineParser's own layout rules.
-//  * For the same reason normal output uses console.log (stdout) and
-//    diagnostics use console.error (stderr) instead of wxPrintf/wxLogError.
+//   * wxAppConsole's log target, so wxLogError/wxLogWarning reach stderr with
+//     wxWidgets' own "HH:MM:SS: Error: ..." formatting.
+//   * wxAppConsoleBase::OnInitCmdLine(), which installs the standard -h/--help
+//     and --verbose switches — kwxConsoleOnInitCmdLineBase(). It uses SetDesc(),
+//     which REPLACES the descriptor, so the base call is made before the
+//     sample's own AddParam/AddSwitch/AddUsageText calls.
+//   * wxAppConsoleBase::OnCmdLineParsed(), which turns verbose logging on for
+//     --verbose — kwxConsoleOnCmdLineParsedBase().
+//
+// kwxMessageOutputUseStderr() points wxMessageOutput at stderr: wxCmdLineParser
+// writes its syntax errors and the usage text through it, and the default of a
+// GUI-subsystem host would raise a message box.
+//
+// ArchiveApp::OnInitCmdLine/OnCmdLineParsed are onInitCmdLine()/
+// onCmdLineParsed() over the real wxCmdLineParser, and ArchiveApp::OnRun is
+// runCommand(). Program output uses wxPrintf (stdout) and diagnostics use
+// wxLogError/wxLogWarning (stderr), exactly like the original.
+//
+// Exit codes match the original binary:
+//   * the command functions return what DoCreate/DoList/DoExtract return;
+//   * an OnInit() failure (help, syntax error, invalid command) exits with
+//     wxApp::GetErrorExitCode(), which wx/app.h documents as 255 by default.
+//
+// kwx/platform supplies only the arguments after the script name, so argv[0] is
+// re-created here as "archive": wxCmdLineParser::GetUsageString() derives the
+// "Usage: <name>" synopsis from wxFileName(argv[0]).GetName(), and the C++
+// process passes ...\archive.exe.
 
 import {
+    CMD_LINE_PARAM_MULTIPLE,
+    CMD_LINE_PARAM_OPTIONAL,
+    CMD_LINE_VAL_STRING,
+    CMD_SWITCH_ON,
+    createWxCmdLineParser,
     createWxDateTime,
     createWxFileInputStream,
     createWxFileNameFromPath,
-    createWxLogStderr,
-    createWxString,
     createWxTempFileOutputStream,
-    initialize,
-    lib,
+    kwxConsoleInitialize,
+    kwxConsoleOnCmdLineParsedBase,
+    kwxConsoleOnInitCmdLineBase,
+    kwxConsoleShutdown,
+    kwxMessageOutputUseStderr,
     PATH_GET_VOLUME,
     PATH_MKDIR_FULL,
+    PATH_NATIVE,
     readAndDeleteWxString,
     S_DIR_DEFAULT,
-    setAppName,
-    shutdown,
     STREAM_FILEEXT,
     STREAM_PROTOCOL,
     wrapWxArchiveClassFactory,
@@ -53,28 +74,24 @@ import {
     wxArchiveClassFactory,
     wxArchiveClassFactory_Find,
     wxArchiveClassFactory_GetFirst,
-    wxArchiveEntry,
-    wxArchiveInputStream,
-    wxArchiveOutputStream,
+    wxCmdLineParser,
     wxFileName_MakeSafeRelativePath,
     wxFileName_MkdirForPath,
     wxFilterClassFactory,
     wxFilterClassFactory_Find,
     wxFilterClassFactory_GetFirst,
-    wxFilterInputStream,
-    wxFilterOutputStream,
     wxInputStream,
-    wxLog_SetActiveTarget,
-    wxLogStderr,
+    wxLogError,
+    wxLogWarning,
     wxOutputStream,
+    wxPrintf,
     wxString,
-    wxTempFileOutputStream,
     ZIP_FORMAT_ZIP64,
 } from "kwx";
-import { args, exit, platform, pointerOf, Pointer } from "kwx/platform";
+import { args, exit, pointerOf } from "kwx/platform";
 
-/** wxPathFormat::wxPATH_NATIVE — not exported by the binding constants. */
-const PATH_NATIVE = 0;
+/** wxApp::GetErrorExitCode() — the code an OnInit() failure leaves behind. */
+const ERROR_EXIT_CODE = 255;
 
 /** ArchiveApp::ArchiveCommandType */
 const CMD_CREATE = 0;
@@ -109,27 +126,18 @@ interface ArchiveState
 }
 
 // ---------------------------------------------------------------------------
-// Temporary wxString helpers
+// Output (wxPrintf -> stdout, wxLog* -> stderr)
 // ---------------------------------------------------------------------------
 
-/** Call fn with a temporary wxString and release it on every path. */
-function withString<T>(text: string, fn: (ptr: Pointer) => T): T
+/** wxPrintf(text) — the sample's progress and report output. */
+function write(text: string): void
 {
-    const value = createWxString(text);
-    try
-    {
-        return fn(value.ptr);
-    }
-    finally
-    {
-        value.Delete();
-    }
+    wxPrintf(text);
 }
 
 /**
- * Consume a wxString* returned by a generated getter. Such values are allocated
- * by kwxFFI for the caller but wrapped as borrowed, so they are released as
- * pointers rather than through the wrapper.
+ * Consume a wxString* returned by a generated getter. kwxFFI allocates these for
+ * the caller, so they are released as pointers rather than through the wrapper.
  */
 function readOwnedString(value: wxString | null): string
 {
@@ -137,77 +145,68 @@ function readOwnedString(value: wxString | null): string
 }
 
 // ---------------------------------------------------------------------------
-// wxFileName helpers (C++ constructs wxFileName objects inline)
+// wxFileName helpers (the C++ sample constructs wxFileName objects inline)
 // ---------------------------------------------------------------------------
 
 /** wxFileName(path).GetFullName() */
 function fileNameFullName(path: string): string
 {
-    return withString(path, (ptr) =>
+    const fileName = createWxFileNameFromPath(path, PATH_NATIVE);
+    if (!fileName)
     {
-        const fileName = createWxFileNameFromPath(ptr, PATH_NATIVE);
-        if (!fileName)
-        {
-            return "";
-        }
-        try
-        {
-            return readOwnedString(fileName.GetFullName());
-        }
-        finally
-        {
-            fileName.Delete();
-        }
-    });
+        return "";
+    }
+    try
+    {
+        return readOwnedString(fileName.GetFullName());
+    }
+    finally
+    {
+        fileName.Delete();
+    }
 }
 
 /** wxFileName(path).GetName() */
 function fileNameName(path: string): string
 {
-    return withString(path, (ptr) =>
+    const fileName = createWxFileNameFromPath(path, PATH_NATIVE);
+    if (!fileName)
     {
-        const fileName = createWxFileNameFromPath(ptr, PATH_NATIVE);
-        if (!fileName)
-        {
-            return "";
-        }
-        try
-        {
-            return readOwnedString(fileName.GetName());
-        }
-        finally
-        {
-            fileName.Delete();
-        }
-    });
+        return "";
+    }
+    try
+    {
+        return readOwnedString(fileName.GetName());
+    }
+    finally
+    {
+        fileName.Delete();
+    }
 }
 
-/** wxFileName(path).GetPath() — default flags are wxPATH_GET_VOLUME. */
+/** wxFileName(path).GetPath() — the defaults are wxPATH_GET_VOLUME, wxPATH_NATIVE. */
 function fileNamePathOf(path: string): string
 {
-    return withString(path, (ptr) =>
+    const fileName = createWxFileNameFromPath(path, PATH_NATIVE);
+    if (!fileName)
     {
-        const fileName = createWxFileNameFromPath(ptr, PATH_NATIVE);
-        if (!fileName)
-        {
-            return "";
-        }
-        try
-        {
-            return readOwnedString(fileName.GetPath(PATH_GET_VOLUME, PATH_NATIVE));
-        }
-        finally
-        {
-            fileName.Delete();
-        }
-    });
+        return "";
+    }
+    try
+    {
+        return readOwnedString(fileName.GetPath(PATH_GET_VOLUME, PATH_NATIVE));
+    }
+    finally
+    {
+        fileName.Delete();
+    }
 }
 
 // ---------------------------------------------------------------------------
 // Factory helpers
 // ---------------------------------------------------------------------------
 
-/** Append a factory's comma-joined protocol list, matching AppendAllSupportedOfType. */
+/** Append one factory's comma-joined protocol list, as AppendAllSupportedOfType does. */
 function appendJoined(all: string, joined: string): string
 {
     if (joined.length === 0)
@@ -217,7 +216,13 @@ function appendJoined(all: string, joined: string): string
     return all.length === 0 ? joined : all + ", " + joined;
 }
 
-/** GetAllSupported(type) — archive factories first, then filter factories. */
+/**
+ * GetAllSupported(type) — archive factories first, then filter factories.
+ *
+ * wxFilterClassFactoryBase::GetProtocols() returns a null-terminated array in
+ * C; kwxFFI returns the same entries as one ", "-joined wxString, which is why a
+ * single join per factory reproduces the original's inner loop.
+ */
 function getAllSupported(type: number): string
 {
     let all = "";
@@ -244,50 +249,15 @@ function getAllSupported(type: number): string
 /** wxArchiveClassFactory::Find(name, wxSTREAM_FILEEXT) */
 function findArchiveClassFactory(name: string): wxArchiveClassFactory | null
 {
-    return withString(name, (ptr) =>
-    {
-        const found = wxArchiveClassFactory_Find(ptr, STREAM_FILEEXT);
-        return found ? wrapWxArchiveClassFactory(found) : null;
-    });
+    const found = wxArchiveClassFactory_Find(name, STREAM_FILEEXT);
+    return found ? wrapWxArchiveClassFactory(found) : null;
 }
 
 /** wxFilterClassFactory::Find(name, wxSTREAM_FILEEXT) */
 function findFilterClassFactory(name: string): wxFilterClassFactory | null
 {
-    return withString(name, (ptr) =>
-    {
-        const found = wxFilterClassFactory_Find(ptr, STREAM_FILEEXT);
-        return found ? wrapWxFilterClassFactory(found) : null;
-    });
-}
-
-// Class-factory streams hand over ownership, but the generated wrappers mark
-// them borrowed, so the native objects are released through their delete
-// symbols (the C++ sample holds them in std::unique_ptr).
-
-function deleteArchiveInputStream(stream: wxArchiveInputStream): void
-{
-    lib.symbols.wxArchiveInputStream_Delete(stream.ptr);
-}
-
-function deleteArchiveOutputStream(stream: wxArchiveOutputStream): void
-{
-    lib.symbols.wxArchiveOutputStream_Delete(stream.ptr);
-}
-
-function deleteFilterInputStream(stream: wxFilterInputStream): void
-{
-    lib.symbols.wxFilterInputStream_Delete(stream.ptr);
-}
-
-function deleteFilterOutputStream(stream: wxFilterOutputStream): void
-{
-    lib.symbols.wxFilterOutputStream_Delete(stream.ptr);
-}
-
-function deleteArchiveEntry(entry: wxArchiveEntry): void
-{
-    lib.symbols.wxArchiveEntry_Delete(entry.ptr);
+    const found = wxFilterClassFactory_Find(name, STREAM_FILEEXT);
+    return found ? wrapWxFilterClassFactory(found) : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -296,20 +266,20 @@ function deleteArchiveEntry(entry: wxArchiveEntry): void
 
 const COPY_BUFFER_SIZE = 128 * 1024;
 
-/** ArchiveApp::CopyStreamData */
-function copyStreamData(input: wxInputStream, output: wxOutputStream, size: number): boolean
+/** ArchiveApp::CopyStreamData — `size` is wxFileOffset, -1 when unknown. */
+function copyStreamData(input: wxInputStream, output: wxOutputStream, size: bigint): boolean
 {
     const buffer = new Uint8Array(COPY_BUFFER_SIZE);
     const bufferPtr = pointerOf(buffer);
 
     let readSize = COPY_BUFFER_SIZE;
-    let copiedData = 0;
+    let copiedData = 0n;
 
     for (;;)
     {
-        if (size !== -1 && copiedData + readSize > size)
+        if (size !== -1n && copiedData + BigInt(readSize) > size)
         {
-            readSize = size - copiedData;
+            readSize = Number(size - copiedData);
         }
 
         input.Read(bufferPtr, readSize);
@@ -318,11 +288,11 @@ function copyStreamData(input: wxInputStream, output: wxOutputStream, size: numb
         output.Write(bufferPtr, actuallyRead);
         if (output.LastWrite() !== actuallyRead)
         {
-            console.error("Failed to output data");
+            wxLogError("Failed to output data");
             return false;
         }
 
-        if (size === -1)
+        if (size === -1n)
         {
             if (input.Eof())
             {
@@ -331,7 +301,7 @@ function copyStreamData(input: wxInputStream, output: wxOutputStream, size: numb
         }
         else
         {
-            copiedData += actuallyRead;
+            copiedData += BigInt(actuallyRead);
             if (copiedData >= size)
             {
                 break;
@@ -350,128 +320,44 @@ function doCreate(state: ArchiveState): number
 {
     if (state.fileNames.length === 0)
     {
-        console.error("Need at least one file to add to archive");
+        wxLogError("Need at least one file to add to archive");
         return -1;
     }
 
-    return withString(state.archiveFileName, (archiveNamePtr) =>
+    const fileOutputStream = createWxTempFileOutputStream(state.archiveFileName);
+    if (!fileOutputStream)
     {
-        const fileOutputStream = createWxTempFileOutputStream(archiveNamePtr);
-        if (!fileOutputStream)
-        {
-            return 1;
-        }
+        return 1;
+    }
 
-        try
+    try
+    {
+        const archiveFactory = state.archiveClassFactory;
+        if (archiveFactory)
         {
-            const archiveFactory = state.archiveClassFactory;
-            if (archiveFactory)
+            // wxArchiveClassFactory::NewStream(wxOutputStream&)
+            const archiveStream = archiveFactory.NewStream(fileOutputStream.ptr);
+            if (!archiveStream)
             {
-                const archiveStream = archiveFactory.NewStreamOutput(fileOutputStream.ptr);
-                if (!archiveStream)
-                {
-                    return 1;
-                }
-
-                try
-                {
-                    // The original reinterpret_casts to wxZipOutputStream when the
-                    // factory is the zip one.
-                    const protocol = readOwnedString(archiveFactory.GetProtocol());
-                    if (protocol.toLowerCase() === "zip" && state.forceZip64)
-                    {
-                        wrapWxZipOutputStream(archiveStream.ptr).SetFormat(ZIP_FORMAT_ZIP64);
-                    }
-
-                    for (const sourceName of state.fileNames)
-                    {
-                        const fullName = fileNameFullName(sourceName);
-                        console.log("Adding " + fullName + "...");
-
-                        const inputStream = withString(sourceName, (ptr) => createWxFileInputStream(ptr));
-                        if (!inputStream)
-                        {
-                            return 1;
-                        }
-
-                        try
-                        {
-                            if (!inputStream.IsOk())
-                            {
-                                console.error("Could not open file");
-                                return 1;
-                            }
-
-                            const length = inputStream.GetLength();
-                            // wxDateTime::Now()
-                            const dateTime = createWxDateTime();
-                            if (!dateTime)
-                            {
-                                return 1;
-                            }
-                            dateTime.SetToCurrent();
-
-                            let entryStarted = false;
-                            try
-                            {
-                                entryStarted = withString(fullName, (namePtr) =>
-                                    archiveStream.PutNextEntryDate(namePtr, dateTime.ptr, length));
-                            }
-                            finally
-                            {
-                                dateTime.Delete();
-                            }
-
-                            if (!entryStarted)
-                            {
-                                break;
-                            }
-
-                            if (!copyStreamData(inputStream, archiveStream, length))
-                            {
-                                return 1;
-                            }
-                        }
-                        finally
-                        {
-                            inputStream.Delete();
-                        }
-                    }
-
-                    if (!archiveStream.Close())
-                    {
-                        return 1;
-                    }
-                }
-                finally
-                {
-                    deleteArchiveOutputStream(archiveStream);
-                }
+                return 1;
             }
-            else
+
+            try
             {
-                const filterFactory = state.filterClassFactory;
-                if (!filterFactory)
+                // The original reinterpret_casts to wxZipOutputStream when the
+                // factory is the zip one.
+                const protocol = readOwnedString(archiveFactory.GetProtocol());
+                if (protocol.toLowerCase() === "zip" && state.forceZip64)
                 {
-                    return 1;
+                    wrapWxZipOutputStream(archiveStream.ptr).SetFormat(ZIP_FORMAT_ZIP64);
                 }
 
-                if (state.fileNames.length !== 1)
+                for (const sourceName of state.fileNames)
                 {
-                    console.error(
-                        "Filter-based formats only support archives consisting of a single file");
-                    return -1;
-                }
+                    const fullName = fileNameFullName(sourceName);
+                    write("Adding " + fullName + "...\n");
 
-                const filterStream = filterFactory.NewStreamOutput(fileOutputStream.ptr);
-                if (!filterStream)
-                {
-                    return 1;
-                }
-
-                try
-                {
-                    const inputStream = withString(state.fileNames[0], (ptr) => createWxFileInputStream(ptr));
+                    const inputStream = createWxFileInputStream(sourceName);
                     if (!inputStream)
                     {
                         return 1;
@@ -481,11 +367,37 @@ function doCreate(state: ArchiveState): number
                     {
                         if (!inputStream.IsOk())
                         {
-                            console.error("Could not open file");
+                            wxLogError("Could not open file");
                             return 1;
                         }
 
-                        if (!copyStreamData(inputStream, filterStream, inputStream.GetLength()))
+                        const length = inputStream.GetLength();
+
+                        // wxDateTime::Now()
+                        const dateTime = createWxDateTime();
+                        if (!dateTime)
+                        {
+                            return 1;
+                        }
+
+                        let entryStarted = false;
+                        try
+                        {
+                            dateTime.SetToCurrent();
+                            entryStarted = archiveStream.PutNextEntryDate(
+                                fullName, dateTime.ptr, length);
+                        }
+                        finally
+                        {
+                            dateTime.Delete();
+                        }
+
+                        if (!entryStarted)
+                        {
+                            break;
+                        }
+
+                        if (!copyStreamData(inputStream, archiveStream, length))
                         {
                             return 1;
                         }
@@ -495,129 +407,190 @@ function doCreate(state: ArchiveState): number
                         inputStream.Delete();
                     }
                 }
-                finally
+
+                if (!archiveStream.Close())
                 {
-                    // The filter stream's destructor flushes the trailer.
-                    deleteFilterOutputStream(filterStream);
+                    return 1;
                 }
             }
-
-            fileOutputStream.Commit();
-            console.log("Created archive");
-            return 0;
+            finally
+            {
+                archiveStream.Delete();
+            }
         }
-        finally
+        else
         {
-            fileOutputStream.Delete();
-        }
-    });
-}
-
-// ---------------------------------------------------------------------------
-// ArchiveApp::DoList
-// ---------------------------------------------------------------------------
-
-/** "%10lld" for a wxFileOffset printed through the FFI as a number. */
-function paddedSize(value: number): string
-{
-    return String(value).padStart(10, " ");
-}
-
-function doList(state: ArchiveState): number
-{
-    return withString(state.archiveFileName, (archiveNamePtr) =>
-    {
-        const inputStream = createWxFileInputStream(archiveNamePtr);
-        if (!inputStream)
-        {
-            return 1;
-        }
-
-        try
-        {
-            if (!inputStream.IsOk())
+            const filterFactory = state.filterClassFactory;
+            if (!filterFactory)
             {
                 return 1;
             }
 
-            const archiveFactory = state.archiveClassFactory;
-            if (archiveFactory)
+            if (state.fileNames.length !== 1)
             {
-                const archiveStream = archiveFactory.NewStreamInput(inputStream.ptr);
-                if (!archiveStream)
+                wxLogError(
+                    "Filter-based formats only support archives consisting of a single file");
+                return -1;
+            }
+
+            // wxFilterClassFactory::NewStream(wxOutputStream&)
+            const filterStream = filterFactory.NewStreamOutput(fileOutputStream.ptr);
+            if (!filterStream)
+            {
+                return 1;
+            }
+
+            try
+            {
+                const inputStream = createWxFileInputStream(state.fileNames[0]);
+                if (!inputStream)
                 {
                     return 1;
                 }
 
                 try
                 {
-                    console.log("Archive: " + state.archiveFileName);
-                    console.log("Length     Date       Time     Name");
-                    console.log("---------- ---------- -------- ----");
-
-                    let combinedSize = 0;
-                    let entryCount = 0;
-
-                    for (;;)
+                    if (!inputStream.IsOk())
                     {
-                        const entry = archiveStream.GetNextEntry();
-                        if (!entry)
-                        {
-                            break;
-                        }
-
-                        try
-                        {
-                            const size = entry.GetSize();
-                            combinedSize += size;
-                            entryCount++;
-
-                            const dateTime = entry.GetDateTime();
-                            let isoDate = "";
-                            let isoTime = "";
-                            if (dateTime)
-                            {
-                                isoDate = readOwnedString(dateTime.FormatISODate());
-                                isoTime = readOwnedString(dateTime.FormatISOTime());
-                                lib.symbols.wxDateTime_Delete(dateTime.ptr);
-                            }
-
-                            const entryName = readOwnedString(entry.GetName(PATH_NATIVE));
-
-                            console.log(
-                                paddedSize(size) + " " + isoDate + " " + isoTime + " " + entryName);
-                        }
-                        finally
-                        {
-                            deleteArchiveEntry(entry);
-                        }
+                        wxLogError("Could not open file");
+                        return 1;
                     }
 
-                    // "----------                     -------" and
-                    // "%10lld                     %d files": the total starts in
-                    // the Name column (offset 31), i.e. 21 spaces after the width-10
-                    // length field.
-                    console.log("----------" + " ".repeat(21) + "-------");
-                    console.log(paddedSize(combinedSize) + " ".repeat(21) +
-                                entryCount + " files");
+                    if (!copyStreamData(inputStream, filterStream, inputStream.GetLength()))
+                    {
+                        return 1;
+                    }
                 }
                 finally
                 {
-                    deleteArchiveInputStream(archiveStream);
+                    inputStream.Delete();
                 }
+            }
+            finally
+            {
+                // The filter stream's destructor flushes the trailer.
+                filterStream.Delete();
+            }
+        }
 
-                return 0;
+        fileOutputStream.Commit();
+        write("Created archive\n");
+        return 0;
+    }
+    finally
+    {
+        fileOutputStream.Delete();
+    }
+}
+
+// ---------------------------------------------------------------------------
+// ArchiveApp::DoList
+// ---------------------------------------------------------------------------
+
+/** "%10lld" for a wxFileOffset. */
+function paddedSize(value: bigint): string
+{
+    return value.toString().padStart(10, " ");
+}
+
+function doList(state: ArchiveState): number
+{
+    const inputStream = createWxFileInputStream(state.archiveFileName);
+    if (!inputStream)
+    {
+        return 1;
+    }
+
+    try
+    {
+        if (!inputStream.IsOk())
+        {
+            return 1;
+        }
+
+        const archiveFactory = state.archiveClassFactory;
+        if (archiveFactory)
+        {
+            // wxArchiveClassFactory::NewStream(wxInputStream&)
+            const archiveStream = archiveFactory.NewStreamInput(inputStream.ptr);
+            if (!archiveStream)
+            {
+                return 1;
             }
 
-            console.log("Archive \"" + state.archiveFileName + "\" contains a single file named \"" +
-                        fileNameName(state.archiveFileName) + "\"");
+            try
+            {
+                write("Archive: " + state.archiveFileName + "\n");
+                write("Length     Date       Time     Name\n");
+                write("---------- ---------- -------- ----\n");
+
+                let combinedSize = 0n;
+                let entryCount = 0;
+
+                for (;;)
+                {
+                    const entry = archiveStream.GetNextEntry();
+                    if (!entry)
+                    {
+                        break;
+                    }
+
+                    try
+                    {
+                        const size = entry.GetSize();
+                        combinedSize += size;
+                        entryCount++;
+
+                        // entry->GetDateTime().FormatISODate() / FormatISOTime()
+                        const dateTime = entry.GetDateTime();
+                        let isoDate = "";
+                        let isoTime = "";
+                        if (dateTime)
+                        {
+                            try
+                            {
+                                isoDate = readOwnedString(dateTime.FormatISODate());
+                                isoTime = readOwnedString(dateTime.FormatISOTime());
+                            }
+                            finally
+                            {
+                                dateTime.Delete();
+                            }
+                        }
+
+                        // wxArchiveEntry::GetName() defaults to wxPATH_NATIVE.
+                        const entryName = readOwnedString(entry.GetName(PATH_NATIVE));
+
+                        write(paddedSize(size) + " " + isoDate + " " + isoTime + " " +
+                              entryName + "\n");
+                    }
+                    finally
+                    {
+                        entry.Delete();
+                    }
+                }
+
+                // "----------                     -------" and the total line put the
+                // name column at offset 31, i.e. 21 blanks after the width-10 size.
+                write("----------" + " ".repeat(21) + "-------\n");
+                write(paddedSize(combinedSize) + " ".repeat(21) + entryCount + " files\n");
+            }
+            finally
+            {
+                archiveStream.Delete();
+            }
+
             return 0;
         }
-        finally
-        {
-            inputStream.Delete();
-        }
-    });
+
+        write("Archive \"" + state.archiveFileName + "\" contains a single file named \"" +
+              fileNameName(state.archiveFileName) + "\"\n");
+        return 0;
+    }
+    finally
+    {
+        inputStream.Delete();
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -626,164 +599,160 @@ function doList(state: ArchiveState): number
 
 function doExtract(state: ArchiveState): number
 {
-    return withString(state.archiveFileName, (archiveNamePtr) =>
+    const inputStream = createWxFileInputStream(state.archiveFileName);
+    if (!inputStream)
     {
-        const inputStream = createWxFileInputStream(archiveNamePtr);
-        if (!inputStream)
+        return 1;
+    }
+
+    try
+    {
+        if (!inputStream.IsOk())
         {
             return 1;
         }
 
-        try
+        const archiveFactory = state.archiveClassFactory;
+        if (archiveFactory)
         {
-            if (!inputStream.IsOk())
-            {
-                return 1;
-            }
-
-            const archiveFactory = state.archiveClassFactory;
-            if (archiveFactory)
-            {
-                const archiveStream = archiveFactory.NewStreamInput(inputStream.ptr);
-                if (!archiveStream)
-                {
-                    return 1;
-                }
-
-                try
-                {
-                    console.log("Extracting from: " + state.archiveFileName);
-
-                    for (;;)
-                    {
-                        const entry = archiveStream.GetNextEntry();
-                        if (!entry)
-                        {
-                            break;
-                        }
-
-                        try
-                        {
-                            const entryName = readOwnedString(entry.GetName(PATH_NATIVE));
-
-                            // Never use the entry name as path directly, as it comes
-                            // from the archive and could refer to a file outside the
-                            // current directory.
-                            const path = withString(entryName, (ptr) =>
-                                readAndDeleteWxString(
-                                    wxFileName_MakeSafeRelativePath(ptr, PATH_NATIVE)));
-                            if (path.length === 0)
-                            {
-                                console.error("Skipping entry with unsafe name \"" + entryName + "\".");
-                                continue;
-                            }
-
-                            if (entry.IsDir())
-                            {
-                                if (!withString(path, (ptr) =>
-                                    wxFileName_MkdirForPath(ptr, S_DIR_DEFAULT, PATH_MKDIR_FULL)))
-                                {
-                                    return 1;
-                                }
-                                continue;
-                            }
-
-                            // Archives don't necessarily contain the entries for the
-                            // parent directories, so create them if necessary.
-                            const dir = fileNamePathOf(path);
-                            if (dir.length > 0 &&
-                                !withString(dir, (ptr) =>
-                                    wxFileName_MkdirForPath(ptr, S_DIR_DEFAULT, PATH_MKDIR_FULL)))
-                            {
-                                return 1;
-                            }
-
-                            console.log("Extracting: " + path + "...");
-
-                            const outputFile = withString(path, (ptr) => createWxTempFileOutputStream(ptr));
-                            if (!outputFile)
-                            {
-                                return 1;
-                            }
-
-                            try
-                            {
-                                if (!copyStreamData(archiveStream, outputFile, entry.GetSize()))
-                                {
-                                    return 1;
-                                }
-                                outputFile.Commit();
-                            }
-                            finally
-                            {
-                                outputFile.Delete();
-                            }
-                        }
-                        finally
-                        {
-                            deleteArchiveEntry(entry);
-                        }
-                    }
-
-                    console.log("Extracted all files");
-                }
-                finally
-                {
-                    deleteArchiveInputStream(archiveStream);
-                }
-
-                return 0;
-            }
-
-            const filterFactory = state.filterClassFactory;
-            if (!filterFactory)
-            {
-                return 1;
-            }
-
-            const filterStream = filterFactory.NewStreamInput(inputStream.ptr);
-            if (!filterStream)
+            const archiveStream = archiveFactory.NewStreamInput(inputStream.ptr);
+            if (!archiveStream)
             {
                 return 1;
             }
 
             try
             {
-                console.log("Extracting single file from: " + state.archiveFileName);
+                write("Extracting from: " + state.archiveFileName + "\n");
 
-                const outputName = fileNameName(state.archiveFileName);
-                const outputFile = withString(outputName, (ptr) => createWxTempFileOutputStream(ptr));
-                if (!outputFile)
+                for (;;)
                 {
-                    return 1;
-                }
-
-                try
-                {
-                    if (!copyStreamData(filterStream, outputFile, -1))
+                    const entry = archiveStream.GetNextEntry();
+                    if (!entry)
                     {
-                        return 1;
+                        break;
                     }
-                    outputFile.Commit();
-                }
-                finally
-                {
-                    outputFile.Delete();
+
+                    try
+                    {
+                        const entryName = readOwnedString(entry.GetName(PATH_NATIVE));
+
+                        // Never use the entry name as path directly, as it comes from
+                        // the archive and could refer to a file outside the current
+                        // directory.
+                        const path = readAndDeleteWxString(
+                            wxFileName_MakeSafeRelativePath(entryName, PATH_NATIVE));
+                        if (path.length === 0)
+                        {
+                            wxLogWarning(
+                                "Skipping entry with unsafe name \"" + entryName + "\".");
+                            continue;
+                        }
+
+                        if (entry.IsDir())
+                        {
+                            if (!wxFileName_MkdirForPath(path, S_DIR_DEFAULT, PATH_MKDIR_FULL))
+                            {
+                                return 1;
+                            }
+                            continue;
+                        }
+
+                        // Archives don't necessarily contain the entries for the parent
+                        // directories of all the files, so create them if necessary.
+                        const dir = fileNamePathOf(path);
+                        if (dir.length > 0 &&
+                            !wxFileName_MkdirForPath(dir, S_DIR_DEFAULT, PATH_MKDIR_FULL))
+                        {
+                            return 1;
+                        }
+
+                        write("Extracting: " + path + "...\n");
+
+                        const outputFile = createWxTempFileOutputStream(path);
+                        if (!outputFile)
+                        {
+                            return 1;
+                        }
+
+                        try
+                        {
+                            if (!copyStreamData(archiveStream, outputFile, entry.GetSize()))
+                            {
+                                return 1;
+                            }
+                            outputFile.Commit();
+                        }
+                        finally
+                        {
+                            outputFile.Delete();
+                        }
+                    }
+                    finally
+                    {
+                        entry.Delete();
+                    }
                 }
 
-                console.log("Extracted successfully");
-                return 0;
+                write("Extracted all files\n");
             }
             finally
             {
-                deleteFilterInputStream(filterStream);
+                archiveStream.Delete();
             }
+
+            return 0;
+        }
+
+        const filterFactory = state.filterClassFactory;
+        if (!filterFactory)
+        {
+            return 1;
+        }
+
+        // wxFilterClassFactory::NewStream(wxInputStream&)
+        const filterStream = filterFactory.NewStreamInput(inputStream.ptr);
+        if (!filterStream)
+        {
+            return 1;
+        }
+
+        try
+        {
+            write("Extracting single file from: " + state.archiveFileName + "\n");
+
+            const outputName = fileNameName(state.archiveFileName);
+            const outputFile = createWxTempFileOutputStream(outputName);
+            if (!outputFile)
+            {
+                return 1;
+            }
+
+            try
+            {
+                if (!copyStreamData(filterStream, outputFile, -1n))
+                {
+                    return 1;
+                }
+                outputFile.Commit();
+            }
+            finally
+            {
+                outputFile.Delete();
+            }
+
+            write("Extracted successfully\n");
+            return 0;
         }
         finally
         {
-            inputStream.Delete();
+            filterStream.Delete();
         }
-    });
+    }
+    finally
+    {
+        inputStream.Delete();
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -802,8 +771,8 @@ function runCommand(state: ArchiveState): number
         const filterFactory = findFilterClassFactory(state.archiveFileName);
         if (!filterFactory)
         {
-            console.error("File \"" + state.archiveFileName + "\" has unsupported extension, " +
-                          "supported ones are: " + getAllSupported(STREAM_FILEEXT));
+            wxLogError("File \"" + state.archiveFileName + "\" has unsupported extension, " +
+                       "supported ones are: " + getAllSupported(STREAM_FILEEXT));
             return -1;
         }
         state.filterClassFactory = filterFactory;
@@ -823,230 +792,176 @@ function runCommand(state: ArchiveState): number
 }
 
 // ---------------------------------------------------------------------------
-// Command line (ArchiveApp::OnInitCmdLine / OnCmdLineParsed)
+// ArchiveApp::OnInitCmdLine / OnCmdLineParsed
 // ---------------------------------------------------------------------------
 
-type ParseOutcome =
-    | { readonly kind: "ok"; readonly state: ArchiveState; readonly verbose: boolean }
-    | { readonly kind: "help" }
-    | { readonly kind: "usage-error"; readonly message: string }
-    | { readonly kind: "command-error"; readonly message: string };
-
-function parseCommandLine(argv: readonly string[]): ParseOutcome
+/** ArchiveApp::OnInitCmdLine — the base call must come first (SetDesc replaces). */
+function onInitCmdLine(parser: wxCmdLineParser): void
 {
-    let helpRequested = false;
-    let verbose = false;
-    let forceZip64 = false;
-    const params: string[] = [];
-    let maybeOption = true;
+    kwxConsoleOnInitCmdLineBase(parser.ptr);
 
-    // wxCmdLineParser's default switch characters: "/-" on Windows, "-" elsewhere.
-    const switchChars = platform === "windows" ? "/-" : "-";
+    parser.AddParam("command", CMD_LINE_VAL_STRING, 0);
+    parser.AddParam("archive_name", CMD_LINE_VAL_STRING, 0);
+    parser.AddParam("file_names", CMD_LINE_VAL_STRING,
+                    CMD_LINE_PARAM_MULTIPLE | CMD_LINE_PARAM_OPTIONAL);
 
-    for (const arg of argv)
+    parser.AddSwitch("", "force-zip64",
+                     "Force ZIP64 format when creating ZIP archives", 0);
+
+    parser.AddUsageText("\ncommand:");
+    for (const cmdDesc of S_CMD_DESC)
     {
-        if (maybeOption && arg === "--")
-        {
-            maybeOption = false;
-            continue;
-        }
-
-        const isSwitch = maybeOption && arg.length > 1 && switchChars.indexOf(arg[0]) !== -1;
-        if (!isSwitch)
-        {
-            params.push(arg);
-            continue;
-        }
-
-        const isLong = arg.length >= 3 && arg[0] === "-" && arg[1] === "-";
-        const name = isLong ? arg.slice(2) : arg.slice(1);
-
-        if (name === "h" || name === "help")
-        {
-            helpRequested = true;
-        }
-        else if (name === "verbose")
-        {
-            verbose = true;
-        }
-        else if (name === "force-zip64")
-        {
-            forceZip64 = true;
-        }
-        else
-        {
-            return {
-                kind: "usage-error",
-                message: (isLong ? "Unknown long option '" : "Unknown option '") + name + "'",
-            };
-        }
+        parser.AddUsageText("  " + cmdDesc.id + ": " + cmdDesc.desc);
     }
 
-    if (helpRequested)
-    {
-        return { kind: "help" };
-    }
+    parser.AddUsageText("\nsupported formats: " + getAllSupported(STREAM_PROTOCOL));
+}
 
-    if (params.length < 1)
-    {
-        return {
-            kind: "usage-error",
-            message: "The required parameter 'command' was not specified.",
-        };
-    }
-
-    if (params.length < 2)
-    {
-        return {
-            kind: "usage-error",
-            message: "The required parameter 'archive_name' was not specified.",
-        };
-    }
+/**
+ * ArchiveApp::OnCmdLineParsed. Returns null where the C++ method returns false,
+ * which makes wxAppConsoleBase::OnInit() report the failure and skip OnRun().
+ */
+function onCmdLineParsed(parser: wxCmdLineParser): ArchiveState | null
+{
+    const commandName = readOwnedString(parser.GetParam(0));
 
     let command = CMD_NONE;
-    for (const desc of S_CMD_DESC)
+    for (const cmdDesc of S_CMD_DESC)
     {
-        if (desc.id === params[0])
+        if (cmdDesc.id === commandName)
         {
-            command = desc.type;
+            command = cmdDesc.type;
         }
     }
 
     if (command === CMD_NONE)
     {
-        return { kind: "command-error", message: "Invalid command: " + params[0] };
+        wxLogError("Invalid command: " + commandName);
+        return null;
+    }
+
+    const archiveFileName = readOwnedString(parser.GetParam(1));
+
+    const fileNames: string[] = [];
+    for (let i = 2; i < parser.GetParamCount(); i++)
+    {
+        fileNames.push(readOwnedString(parser.GetParam(i)));
     }
 
     return {
-        kind: "ok",
-        verbose,
-        state: {
-            command,
-            archiveFileName: params[1],
-            fileNames: params.slice(2),
-            forceZip64,
-            archiveClassFactory: null,
-            filterClassFactory: null,
-        },
+        command,
+        archiveFileName,
+        fileNames,
+        forceZip64: parser.FoundSwitch("force-zip64") === CMD_SWITCH_ON,
+        archiveClassFactory: null,
+        filterClassFactory: null,
     };
 }
 
 /**
- * wxCmdLineParser::GetUsageString() reproduced for this sample's descriptor:
- * the option list is padded to the longest name plus a three-character margin,
- * and the AddUsageText() blocks follow in registration order.
+ * wxAppConsoleBase::OnInit() parses through wxCmdLineParser and, on -1, calls
+ * OnCmdLineHelp() which prints only the usage text; on a syntax error it calls
+ * OnCmdLineError(), which prints the usage text after the message Parse() has
+ * already emitted. Both paths leave OnInit() false, hence ERROR_EXIT_CODE.
  */
-function buildUsageText(): string
+function parseAndRun(parser: wxCmdLineParser, argv: readonly string[]): number
 {
-    const switchChar = platform === "windows" ? "/" : "-";
+    // The native `char**` wxCmdLineParser::SetCmdLine() reads: one NUL-terminated
+    // UTF-8 buffer per argument plus the pointer table addressing them. Both must
+    // stay reachable until Parse() has copied the strings.
+    const keep: (Uint8Array | BigUint64Array)[] = [];
+    const pointers = new BigUint64Array(argv.length);
+    keep.push(pointers);
 
-    const options: Array<[string, string]> =
-    [
-        ["  " + switchChar + "h, --help", "show this help message"],
-        ["  --verbose", "generate verbose log messages"],
-        ["  --force-zip64", "Force ZIP64 format when creating ZIP archives"],
-    ];
-
-    let lenMax = 0;
-    for (const [name] of options)
+    for (let i = 0; i < argv.length; i++)
     {
-        if (name.length > lenMax)
+        const bytes = new TextEncoder().encode(argv[i] + "\0");
+        keep.push(bytes);
+        const address = pointerOf(bytes);
+        pointers[i] = address === null ? 0n : address;
+    }
+
+    // wxCmdLineParser::Parse(argc, argv) — parses without printing the usage
+    // text, which is the call wxAppConsoleBase::OnInit() makes.
+    const parseResult = parser.Parse(argv.length, pointerOf(pointers));
+    void keep.length;
+
+    switch (parseResult)
+    {
+        case 0:
         {
-            lenMax = name.length;
+            // OnInit() -> ArchiveApp::OnCmdLineParsed()
+            const state = onCmdLineParsed(parser);
+            if (!state)
+            {
+                return ERROR_EXIT_CODE;
+            }
+
+            // ... then wxAppConsoleBase::OnCmdLineParsed() (the --verbose switch).
+            if (!kwxConsoleOnCmdLineParsedBase(parser.ptr))
+            {
+                return ERROR_EXIT_CODE;
+            }
+
+            return runCommand(state);
         }
+
+        case -1:
+            // OnInit() -> OnCmdLineHelp(): the usage text only.
+            parser.Usage();
+            return ERROR_EXIT_CODE;
+
+        default:
+            // OnInit() -> OnCmdLineError(): Parse() already printed the message.
+            parser.Usage();
+            return ERROR_EXIT_CODE;
     }
-
-    const lines: string[] = [];
-    lines.push("Usage: archive [" + switchChar + "h] [--verbose] [--force-zip64] " +
-               "command archive_name [file_names...]");
-
-    for (const [name, desc] of options)
-    {
-        lines.push(name.padEnd(lenMax) + "   " + desc);
-    }
-
-    lines.push("");
-    lines.push("command:");
-    for (const desc of S_CMD_DESC)
-    {
-        lines.push("  " + desc.id + ": " + desc.desc);
-    }
-
-    lines.push("");
-    lines.push("supported formats: " + getAllSupported(STREAM_PROTOCOL));
-
-    return lines.join("\n") + "\n";
-}
-
-/** wxCmdLineParser::Usage() */
-function printUsage(): void
-{
-    const usage = buildUsageText();
-    // wxMessageOutputStderr appends a line feed only when one is missing.
-    console.error(usage.endsWith("\n") ? usage.slice(0, -1) : usage);
 }
 
 // ---------------------------------------------------------------------------
-// Entry point (ArchiveApp::OnInit / OnRun)
+// Entry point (wxIMPLEMENT_APP_CONSOLE + ArchiveApp::OnRun)
 // ---------------------------------------------------------------------------
 
 export function main(): number
 {
-    if (!initialize())
+    // wxAppConsole, not the GUI wxApp: no toolkit is initialized, and its traits
+    // install the log target and message output the original inherits. No
+    // arguments are handed to the host application because its own default
+    // OnInit() only knows the standard switches; this sample parses its own
+    // descriptor below, exactly as ArchiveApp::OnInitCmdLine/OnCmdLineParsed do.
+    if (kwxConsoleInitialize(0, null) !== 1)
     {
-        console.error("Failed to initialize wxWidgets");
-        return 1;
+        return ERROR_EXIT_CODE;
     }
-
-    setAppName("archive");
-
-    // wxAppConsole creates a wxLogStderr target; this host runs a GUI wxApp, so
-    // install the same target to keep wxWidgets' diagnostics on stderr instead
-    // of wxLogGui's deferred message boxes.
-    const logTarget = createWxLogStderr();
-    if (logTarget)
-    {
-        wxLog_SetActiveTarget(logTarget.ptr);
-    }
-
-    let result = 1;
 
     try
     {
-        const outcome = parseCommandLine(args);
-        switch (outcome.kind)
+        // wxCmdLineParser's syntax errors and usage text go through
+        // wxMessageOutput, which a GUI-subsystem host would send to a message box.
+        kwxMessageOutputUseStderr();
+
+        const parser = createWxCmdLineParser();
+        if (!parser)
         {
-            case "help":
-                printUsage();
-                result = -1;
-                break;
+            return ERROR_EXIT_CODE;
+        }
 
-            case "usage-error":
-                console.error(outcome.message);
-                printUsage();
-                result = -1;
-                break;
+        try
+        {
+            onInitCmdLine(parser);
 
-            case "command-error":
-                console.error(outcome.message);
-                result = -1;
-                break;
-
-            case "ok":
-                if (outcome.verbose && logTarget)
-                {
-                    logTarget.SetVerbose(true);
-                }
-                result = runCommand(outcome.state);
-                break;
+            // argv[0] is the program name the C++ process passes (archive.exe).
+            return parseAndRun(parser, ["archive", ...args]);
+        }
+        finally
+        {
+            parser.Delete();
         }
     }
     finally
     {
-        shutdown();
+        kwxConsoleShutdown();
     }
-
-    return result;
 }
 
 exit(main());

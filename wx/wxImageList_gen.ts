@@ -4,6 +4,8 @@ import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxObject } from "./wxObject_gen.ts";
+import { wxBitmap } from "./wxBitmap_gen.ts";
+import { wxIcon } from "./wxIcon_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
 export class wxImageList extends wxObject {
@@ -66,10 +68,28 @@ export class wxImageList extends wxObject {
     return (lib.symbols.wxImageList_ReplaceIcon(this._ptr, index, icon) as number) !== 0;
   }
 
+  GetBitmap(index: number): wxBitmap | null {
+    const rawPtr = lib.symbols.wxImageList_GetBitmap(this._ptr, index);
+    if (rawPtr === null) return null;
+    return new wxBitmap(rawPtr);
+  }
+
+  GetIcon(index: number): wxIcon | null {
+    const rawPtr = lib.symbols.wxImageList_GetIcon(this._ptr, index);
+    if (rawPtr === null) return null;
+    return new wxIcon(rawPtr);
+  }
+
 }
 
 export function createWxImageList(width: number, height: number, mask: boolean, initialCount: number): wxImageList | null {
     const rawPtr = lib.symbols.wxImageList_Create(width, height, mask ? 1 : 0, initialCount);
+    if (rawPtr === null) return null;
+    return new wxImageList(rawPtr);
+}
+
+export function createWxImageListDefault(): wxImageList | null {
+    const rawPtr = lib.symbols.wxImageList_CreateDefault();
     if (rawPtr === null) return null;
     return new wxImageList(rawPtr);
 }

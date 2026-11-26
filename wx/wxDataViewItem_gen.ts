@@ -29,6 +29,10 @@ export class wxDataViewItem {
     this.Delete();
   }
 
+  Unset(): void {
+    lib.symbols.wxDataViewItem_Unset(this._ptr);
+  }
+
   GetID(): Pointer {
     return lib.symbols.wxDataViewItem_GetID(this._ptr);
   }

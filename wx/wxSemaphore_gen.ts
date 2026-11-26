@@ -41,6 +41,14 @@ export class wxSemaphore {
     return lib.symbols.wxSemaphore_Post(this._ptr);
   }
 
+  IsOk(): boolean {
+    return (lib.symbols.wxSemaphore_IsOk(this._ptr) as number) !== 0;
+  }
+
+  TryWait(): number {
+    return lib.symbols.wxSemaphore_TryWait(this._ptr);
+  }
+
 }
 
 export function createWxSemaphore(initial: number, maxCount: number): wxSemaphore | null {

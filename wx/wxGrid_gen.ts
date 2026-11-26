@@ -2,19 +2,431 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxScrolledWindow } from "./wxScrolledWindow_gen.ts";
+import { wxColour } from "./wxColour_gen.ts";
+import { wxGridBlockCoordsArray } from "./wxGridBlockCoordsArray_gen.ts";
+import { wxGridCellAttr } from "./wxGridCellAttr_gen.ts";
+import { wxGridCellCoords } from "./wxGridCellCoords_gen.ts";
 import { wxGridCellEditor } from "./wxGridCellEditor_gen.ts";
 import { wxGridCellRenderer } from "./wxGridCellRenderer_gen.ts";
+import { wxGridFitMode } from "./wxGridFitMode_gen.ts";
+import { wxGridSizesInfo } from "./wxGridSizesInfo_gen.ts";
 import { wxGridTableBase } from "./wxGridTableBase_gen.ts";
+import { wxHeaderCtrl } from "./wxHeaderCtrl_gen.ts";
+import { wxPen } from "./wxPen_gen.ts";
 import { wxRect } from "./wxRect_gen.ts";
 import { wxString } from "./wxString_gen.ts";
+import { wxWindow } from "./wxWindow_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
 export class wxGrid extends wxScrolledWindow {
   /** Returns the underlying native pointer. */
   override get ptr(): Pointer {
     return this._ptr;
+  }
+
+  AreHorzGridLinesClipped(): boolean {
+    return (lib.symbols.wxGrid_AreHorzGridLinesClipped(this._ptr) as number) !== 0;
+  }
+
+  AreVertGridLinesClipped(): boolean {
+    return (lib.symbols.wxGrid_AreVertGridLinesClipped(this._ptr) as number) !== 0;
+  }
+
+  CanDragCell(): boolean {
+    return (lib.symbols.wxGrid_CanDragCell(this._ptr) as number) !== 0;
+  }
+
+  CanDragColLabelSize(): boolean {
+    return (lib.symbols.wxGrid_CanDragColLabelSize(this._ptr) as number) !== 0;
+  }
+
+  CanDragColMove(): boolean {
+    return (lib.symbols.wxGrid_CanDragColMove(this._ptr) as number) !== 0;
+  }
+
+  CanDragGridColEdges(): boolean {
+    return (lib.symbols.wxGrid_CanDragGridColEdges(this._ptr) as number) !== 0;
+  }
+
+  CanDragGridRowEdges(): boolean {
+    return (lib.symbols.wxGrid_CanDragGridRowEdges(this._ptr) as number) !== 0;
+  }
+
+  CanDragRowLabelSize(): boolean {
+    return (lib.symbols.wxGrid_CanDragRowLabelSize(this._ptr) as number) !== 0;
+  }
+
+  CanDragRowMove(): boolean {
+    return (lib.symbols.wxGrid_CanDragRowMove(this._ptr) as number) !== 0;
+  }
+
+  CancelMouseCapture(): void {
+    lib.symbols.wxGrid_CancelMouseCapture(this._ptr);
+  }
+
+  ClipHorzGridLines(clip: boolean): void {
+    lib.symbols.wxGrid_ClipHorzGridLines(this._ptr, clip ? 1 : 0);
+  }
+
+  ClipVertGridLines(clip: boolean): void {
+    lib.symbols.wxGrid_ClipVertGridLines(this._ptr, clip ? 1 : 0);
+  }
+
+  CopySelection(): boolean {
+    return (lib.symbols.wxGrid_CopySelection(this._ptr) as number) !== 0;
+  }
+
+  DisableColResize(col: number): void {
+    lib.symbols.wxGrid_DisableColResize(this._ptr, col);
+  }
+
+  DisableDragCell(): void {
+    lib.symbols.wxGrid_DisableDragCell(this._ptr);
+  }
+
+  DisableDragColLabelSize(): void {
+    lib.symbols.wxGrid_DisableDragColLabelSize(this._ptr);
+  }
+
+  DisableDragColMove(): void {
+    lib.symbols.wxGrid_DisableDragColMove(this._ptr);
+  }
+
+  DisableDragRowLabelSize(): void {
+    lib.symbols.wxGrid_DisableDragRowLabelSize(this._ptr);
+  }
+
+  DisableDragRowMove(): void {
+    lib.symbols.wxGrid_DisableDragRowMove(this._ptr);
+  }
+
+  DisableHidingColumns(): void {
+    lib.symbols.wxGrid_DisableHidingColumns(this._ptr);
+  }
+
+  EnableColResize(col: number): void {
+    lib.symbols.wxGrid_EnableColResize(this._ptr, col);
+  }
+
+  EnableRowResize(row: number): void {
+    lib.symbols.wxGrid_EnableRowResize(this._ptr, row);
+  }
+
+  GetCellFitMode(row: number, col: number): wxGridFitMode | null {
+    const rawPtr = lib.symbols.wxGrid_GetCellFitMode(this._ptr, row, col);
+    if (rawPtr === null) return null;
+    return new wxGridFitMode(rawPtr);
+  }
+
+  GetCellOverflow(row: number, col: number): boolean {
+    return (lib.symbols.wxGrid_GetCellOverflow(this._ptr, row, col) as number) !== 0;
+  }
+
+  GetColLabelMinimalSize(): number {
+    return lib.symbols.wxGrid_GetColLabelMinimalSize(this._ptr);
+  }
+
+  GetColLabelTextOrientation(): number {
+    return lib.symbols.wxGrid_GetColLabelTextOrientation(this._ptr);
+  }
+
+  GetColMinimalAcceptableWidth(): number {
+    return lib.symbols.wxGrid_GetColMinimalAcceptableWidth(this._ptr);
+  }
+
+  GetColSizes(): wxGridSizesInfo | null {
+    const rawPtr = lib.symbols.wxGrid_GetColSizes(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxGridSizesInfo(rawPtr);
+  }
+
+  GetCornerLabelValue(): Pointer {
+    return lib.symbols.wxGrid_GetCornerLabelValue(this._ptr);
+  }
+
+  GetDefaultCellFitMode(): wxGridFitMode | null {
+    const rawPtr = lib.symbols.wxGrid_GetDefaultCellFitMode(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxGridFitMode(rawPtr);
+  }
+
+  GetDefaultCellOverflow(): boolean {
+    return (lib.symbols.wxGrid_GetDefaultCellOverflow(this._ptr) as number) !== 0;
+  }
+
+  GetFirstFullyVisibleColumn(): number {
+    return lib.symbols.wxGrid_GetFirstFullyVisibleColumn(this._ptr);
+  }
+
+  GetFirstFullyVisibleRow(): number {
+    return lib.symbols.wxGrid_GetFirstFullyVisibleRow(this._ptr);
+  }
+
+  GetFrozenColGridWindow(): wxWindow | null {
+    const rawPtr = lib.symbols.wxGrid_GetFrozenColGridWindow(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxWindow(rawPtr, true);
+  }
+
+  GetFrozenColLabelWindow(): wxWindow | null {
+    const rawPtr = lib.symbols.wxGrid_GetFrozenColLabelWindow(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxWindow(rawPtr, true);
+  }
+
+  GetFrozenCornerGridWindow(): wxWindow | null {
+    const rawPtr = lib.symbols.wxGrid_GetFrozenCornerGridWindow(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxWindow(rawPtr, true);
+  }
+
+  GetFrozenRowGridWindow(): wxWindow | null {
+    const rawPtr = lib.symbols.wxGrid_GetFrozenRowGridWindow(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxWindow(rawPtr, true);
+  }
+
+  GetFrozenRowLabelWindow(): wxWindow | null {
+    const rawPtr = lib.symbols.wxGrid_GetFrozenRowLabelWindow(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxWindow(rawPtr, true);
+  }
+
+  GetGridColHeader(): wxHeaderCtrl | null {
+    const rawPtr = lib.symbols.wxGrid_GetGridColHeader(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxHeaderCtrl(rawPtr, true);
+  }
+
+  GetGridColLabelWindow(): wxWindow | null {
+    const rawPtr = lib.symbols.wxGrid_GetGridColLabelWindow(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxWindow(rawPtr, true);
+  }
+
+  GetGridCornerLabelWindow(): wxWindow | null {
+    const rawPtr = lib.symbols.wxGrid_GetGridCornerLabelWindow(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxWindow(rawPtr, true);
+  }
+
+  GetGridCursorCoords(): wxGridCellCoords | null {
+    const rawPtr = lib.symbols.wxGrid_GetGridCursorCoords(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxGridCellCoords(rawPtr);
+  }
+
+  GetGridFrozenBorderColour(): wxColour | null {
+    const rawPtr = lib.symbols.wxGrid_GetGridFrozenBorderColour(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxColour(rawPtr);
+  }
+
+  GetGridFrozenBorderPenWidth(): number {
+    return lib.symbols.wxGrid_GetGridFrozenBorderPenWidth(this._ptr);
+  }
+
+  GetGridRowLabelWindow(): wxWindow | null {
+    const rawPtr = lib.symbols.wxGrid_GetGridRowLabelWindow(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxWindow(rawPtr, true);
+  }
+
+  GetGridWindow(): wxWindow | null {
+    const rawPtr = lib.symbols.wxGrid_GetGridWindow(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxWindow(rawPtr, true);
+  }
+
+  GetNumberFrozenCols(): number {
+    return lib.symbols.wxGrid_GetNumberFrozenCols(this._ptr);
+  }
+
+  GetNumberFrozenRows(): number {
+    return lib.symbols.wxGrid_GetNumberFrozenRows(this._ptr);
+  }
+
+  GetOrCreateCellAttr(row: number, col: number): wxGridCellAttr | null {
+    const rawPtr = lib.symbols.wxGrid_GetOrCreateCellAttr(this._ptr, row, col);
+    if (rawPtr === null) return null;
+    return new wxGridCellAttr(rawPtr, true);
+  }
+
+  GetRowHeight(row: number): number {
+    return lib.symbols.wxGrid_GetRowHeight(this._ptr, row);
+  }
+
+  GetRowLabelMinimalSize(): number {
+    return lib.symbols.wxGrid_GetRowLabelMinimalSize(this._ptr);
+  }
+
+  GetRowMinimalAcceptableHeight(): number {
+    return lib.symbols.wxGrid_GetRowMinimalAcceptableHeight(this._ptr);
+  }
+
+  GetRowSizes(): wxGridSizesInfo | null {
+    const rawPtr = lib.symbols.wxGrid_GetRowSizes(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxGridSizesInfo(rawPtr);
+  }
+
+  GetScrollLineX(): number {
+    return lib.symbols.wxGrid_GetScrollLineX(this._ptr);
+  }
+
+  GetScrollLineY(): number {
+    return lib.symbols.wxGrid_GetScrollLineY(this._ptr);
+  }
+
+  GetSelectedColBlocks(): wxGridBlockCoordsArray | null {
+    const rawPtr = lib.symbols.wxGrid_GetSelectedColBlocks(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxGridBlockCoordsArray(rawPtr, true);
+  }
+
+  GetSelectedRowBlocks(): wxGridBlockCoordsArray | null {
+    const rawPtr = lib.symbols.wxGrid_GetSelectedRowBlocks(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxGridBlockCoordsArray(rawPtr, true);
+  }
+
+  GoToCell(row: number, col: number): void {
+    lib.symbols.wxGrid_GoToCell(this._ptr, row, col);
+  }
+
+  HideColLabels(): void {
+    lib.symbols.wxGrid_HideColLabels(this._ptr);
+  }
+
+  InvalidateOverlaySelection(): void {
+    lib.symbols.wxGrid_InvalidateOverlaySelection(this._ptr);
+  }
+
+  IsColLabelHighlighted(col: number): boolean {
+    return (lib.symbols.wxGrid_IsColLabelHighlighted(this._ptr, col) as number) !== 0;
+  }
+
+  IsColShown(col: number): boolean {
+    return (lib.symbols.wxGrid_IsColShown(this._ptr, col) as number) !== 0;
+  }
+
+  IsRowLabelHighlighted(row: number): boolean {
+    return (lib.symbols.wxGrid_IsRowLabelHighlighted(this._ptr, row) as number) !== 0;
+  }
+
+  IsRowShown(row: number): boolean {
+    return (lib.symbols.wxGrid_IsRowShown(this._ptr, row) as number) !== 0;
+  }
+
+  IsUsingNativeHeader(): boolean {
+    return (lib.symbols.wxGrid_IsUsingNativeHeader(this._ptr) as number) !== 0;
+  }
+
+  RefreshArea(areas: number): void {
+    lib.symbols.wxGrid_RefreshArea(this._ptr, areas);
+  }
+
+  RefreshAttr(row: number, col: number): void {
+    lib.symbols.wxGrid_RefreshAttr(this._ptr, row, col);
+  }
+
+  RefreshBlock(topRow: number, leftCol: number, bottomRow: number, rightCol: number): void {
+    lib.symbols.wxGrid_RefreshBlock(this._ptr, topRow, leftCol, bottomRow, rightCol);
+  }
+
+  ResetRowPos(): void {
+    lib.symbols.wxGrid_ResetRowPos(this._ptr);
+  }
+
+  SetColLabelMinimalSize(height: number): void {
+    lib.symbols.wxGrid_SetColLabelMinimalSize(this._ptr, height);
+  }
+
+  SetColLabelTextOrientation(textOrientation: number): void {
+    lib.symbols.wxGrid_SetColLabelTextOrientation(this._ptr, textOrientation);
+  }
+
+  SetColMinimalAcceptableWidth(width: number): void {
+    lib.symbols.wxGrid_SetColMinimalAcceptableWidth(this._ptr, width);
+  }
+
+  SetCornerLabelValue(value: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof value === "string") __s0 = createWxString(value);
+      lib.symbols.wxGrid_SetCornerLabelValue(this._ptr, __s0 ? __s0.ptr : (value as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  SetGridFrozenBorderPenWidth(width: number): void {
+    lib.symbols.wxGrid_SetGridFrozenBorderPenWidth(this._ptr, width);
+  }
+
+  SetRowLabelMinimalSize(width: number): void {
+    lib.symbols.wxGrid_SetRowLabelMinimalSize(this._ptr, width);
+  }
+
+  SetRowMinimalAcceptableHeight(width: number): void {
+    lib.symbols.wxGrid_SetRowMinimalAcceptableHeight(this._ptr, width);
+  }
+
+  SetRowPos(idx: number, pos: number): void {
+    lib.symbols.wxGrid_SetRowPos(this._ptr, idx, pos);
+  }
+
+  SetScrollLineX(xPos: number): void {
+    lib.symbols.wxGrid_SetScrollLineX(this._ptr, xPos);
+  }
+
+  SetScrollLineY(yPos: number): void {
+    lib.symbols.wxGrid_SetScrollLineY(this._ptr, yPos);
+  }
+
+  UnsetSortingColumn(): void {
+    lib.symbols.wxGrid_UnsetSortingColumn(this._ptr);
+  }
+
+  UpdateGridWindows(): void {
+    lib.symbols.wxGrid_UpdateGridWindows(this._ptr);
+  }
+
+  UsesOverlaySelection(): boolean {
+    return (lib.symbols.wxGrid_UsesOverlaySelection(this._ptr) as number) !== 0;
+  }
+
+  GetColGridLinePen(col: number): wxPen | null {
+    const rawPtr = lib.symbols.wxGrid_GetColGridLinePen(this._ptr, col);
+    if (rawPtr === null) return null;
+    return new wxPen(rawPtr);
+  }
+
+  GetRowGridLinePen(row: number): wxPen | null {
+    const rawPtr = lib.symbols.wxGrid_GetRowGridLinePen(this._ptr, row);
+    if (rawPtr === null) return null;
+    return new wxPen(rawPtr);
+  }
+
+  GetDefaultGridLinePen(): wxPen | null {
+    const rawPtr = lib.symbols.wxGrid_GetDefaultGridLinePen(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxPen(rawPtr);
+  }
+
+  CellToGridWindow(row: number, col: number): wxWindow | null {
+    const rawPtr = lib.symbols.wxGrid_CellToGridWindow(this._ptr, row, col);
+    if (rawPtr === null) return null;
+    return new wxWindow(rawPtr, true);
+  }
+
+  DevicePosToGridWindow(xPos: number, yPos: number): wxWindow | null {
+    const rawPtr = lib.symbols.wxGrid_DevicePosToGridWindow(this._ptr, xPos, yPos);
+    if (rawPtr === null) return null;
+    return new wxWindow(rawPtr, true);
   }
 
   AppendCols(numCols: number, updateLabels: boolean): boolean {
@@ -25,8 +437,14 @@ export class wxGrid extends wxScrolledWindow {
     lib.symbols.wxGrid_HideRowLabels(this._ptr);
   }
 
-  SetColFormatDate(col: number, format: Pointer): void {
-    lib.symbols.wxGrid_SetColFormatDate(this._ptr, col, format);
+  SetColFormatDate(col: number, format: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof format === "string") __s0 = createWxString(format);
+      lib.symbols.wxGrid_SetColFormatDate(this._ptr, col, __s0 ? __s0.ptr : (format as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   AppendRows(numRows: number, updateLabels: boolean): boolean {
@@ -60,7 +478,7 @@ export class wxGrid extends wxScrolledWindow {
   BlockToDeviceRect(top: number, left: number, bottom: number, right: number): wxRect | null {
     const rawPtr = lib.symbols.wxGrid_BlockToDeviceRect(this._ptr, top, left, bottom, right);
     if (rawPtr === null) return null;
-    return new wxRect(rawPtr, true);
+    return new wxRect(rawPtr);
   }
 
   CanDragColSize(col: number): boolean {
@@ -82,7 +500,7 @@ export class wxGrid extends wxScrolledWindow {
   CellToRect(row: number, col: number): wxRect | null {
     const rawPtr = lib.symbols.wxGrid_CellToRect(this._ptr, row, col);
     if (rawPtr === null) return null;
-    return new wxRect(rawPtr, true);
+    return new wxRect(rawPtr);
   }
 
   ClearGrid(): void {
@@ -157,8 +575,14 @@ export class wxGrid extends wxScrolledWindow {
     lib.symbols.wxGrid_DrawRowLabels(this._ptr, dc);
   }
 
-  DrawTextRectangle(dc: Pointer, txt: Pointer, x: number, y: number, width: number, height: number, horizontalAlignment: number, verticalAlignment: number): void {
-    lib.symbols.wxGrid_DrawTextRectangle(this._ptr, dc, txt, x, y, width, height, horizontalAlignment, verticalAlignment);
+  DrawTextRectangle(dc: Pointer, txt: string | Pointer, x: number, y: number, width: number, height: number, horizontalAlignment: number, verticalAlignment: number): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof txt === "string") __s0 = createWxString(txt);
+      lib.symbols.wxGrid_DrawTextRectangle(this._ptr, dc, __s0 ? __s0.ptr : (txt as Pointer), x, y, width, height, horizontalAlignment, verticalAlignment);
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   EnableCellEditControl(enable: boolean): void {
@@ -228,7 +652,7 @@ export class wxGrid extends wxScrolledWindow {
   GetCellValue(row: number, col: number): wxString | null {
     const rawPtr = lib.symbols.wxGrid_GetCellValue(this._ptr, row, col);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   GetColLabelAlignment(horiz: Pointer, vert: Pointer): void {
@@ -242,7 +666,7 @@ export class wxGrid extends wxScrolledWindow {
   GetColLabelValue(col: number): wxString | null {
     const rawPtr = lib.symbols.wxGrid_GetColLabelValue(this._ptr, col);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   GetColSize(col: number): number {
@@ -285,10 +709,16 @@ export class wxGrid extends wxScrolledWindow {
     return new wxGridCellEditor(rawPtr, true);
   }
 
-  GetDefaultEditorForType(typeName: Pointer): wxGridCellEditor | null {
-    const rawPtr = lib.symbols.wxGrid_GetDefaultEditorForType(this._ptr, typeName);
-    if (rawPtr === null) return null;
-    return new wxGridCellEditor(rawPtr, true);
+  GetDefaultEditorForType(typeName: string | Pointer): wxGridCellEditor | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof typeName === "string") __s0 = createWxString(typeName);
+      const rawPtr = lib.symbols.wxGrid_GetDefaultEditorForType(this._ptr, __s0 ? __s0.ptr : (typeName as Pointer));
+      if (rawPtr === null) return null;
+      return new wxGridCellEditor(rawPtr, true);
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   GetDefaultRenderer(): wxGridCellRenderer | null {
@@ -303,10 +733,16 @@ export class wxGrid extends wxScrolledWindow {
     return new wxGridCellRenderer(rawPtr, true);
   }
 
-  GetDefaultRendererForType(typeName: Pointer): wxGridCellRenderer | null {
-    const rawPtr = lib.symbols.wxGrid_GetDefaultRendererForType(this._ptr, typeName);
-    if (rawPtr === null) return null;
-    return new wxGridCellRenderer(rawPtr, true);
+  GetDefaultRendererForType(typeName: string | Pointer): wxGridCellRenderer | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof typeName === "string") __s0 = createWxString(typeName);
+      const rawPtr = lib.symbols.wxGrid_GetDefaultRendererForType(this._ptr, __s0 ? __s0.ptr : (typeName as Pointer));
+      if (rawPtr === null) return null;
+      return new wxGridCellRenderer(rawPtr, true);
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   GetDefaultRowLabelSize(): number {
@@ -360,7 +796,7 @@ export class wxGrid extends wxScrolledWindow {
   GetRowLabelValue(row: number): wxString | null {
     const rawPtr = lib.symbols.wxGrid_GetRowLabelValue(this._ptr, row);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   GetRowSize(row: number): number {
@@ -481,8 +917,14 @@ export class wxGrid extends wxScrolledWindow {
     return (lib.symbols.wxGrid_ProcessTableMessage(this._ptr, evt) as number) !== 0;
   }
 
-  RegisterDataType(typeName: Pointer, renderer: Pointer, editor: Pointer): void {
-    lib.symbols.wxGrid_RegisterDataType(this._ptr, typeName, renderer, editor);
+  RegisterDataType(typeName: string | Pointer, renderer: Pointer, editor: Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof typeName === "string") __s0 = createWxString(typeName);
+      lib.symbols.wxGrid_RegisterDataType(this._ptr, __s0 ? __s0.ptr : (typeName as Pointer), renderer, editor);
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   SaveEditControlValue(): void {
@@ -533,8 +975,14 @@ export class wxGrid extends wxScrolledWindow {
     lib.symbols.wxGrid_SetCellTextColour(this._ptr, row, col, colour);
   }
 
-  SetCellValue(row: number, col: number, str: Pointer): void {
-    lib.symbols.wxGrid_SetCellValue(this._ptr, row, col, str);
+  SetCellValue(row: number, col: number, str: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof str === "string") __s0 = createWxString(str);
+      lib.symbols.wxGrid_SetCellValue(this._ptr, row, col, __s0 ? __s0.ptr : (str as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   SetColAttr(col: number, attr: Pointer): void {
@@ -545,8 +993,14 @@ export class wxGrid extends wxScrolledWindow {
     lib.symbols.wxGrid_SetColFormatBool(this._ptr, col);
   }
 
-  SetColFormatCustom(col: number, typeName: Pointer): void {
-    lib.symbols.wxGrid_SetColFormatCustom(this._ptr, col, typeName);
+  SetColFormatCustom(col: number, typeName: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof typeName === "string") __s0 = createWxString(typeName);
+      lib.symbols.wxGrid_SetColFormatCustom(this._ptr, col, __s0 ? __s0.ptr : (typeName as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   SetColFormatFloat(col: number, width: number, precision: number): void {
@@ -565,8 +1019,14 @@ export class wxGrid extends wxScrolledWindow {
     lib.symbols.wxGrid_SetColLabelSize(this._ptr, height);
   }
 
-  SetColLabelValue(col: number, label: Pointer): void {
-    lib.symbols.wxGrid_SetColLabelValue(this._ptr, col, label);
+  SetColLabelValue(col: number, label: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof label === "string") __s0 = createWxString(label);
+      lib.symbols.wxGrid_SetColLabelValue(this._ptr, col, __s0 ? __s0.ptr : (label as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   SetColMinimalWidth(col: number, width: number): void {
@@ -649,8 +1109,14 @@ export class wxGrid extends wxScrolledWindow {
     lib.symbols.wxGrid_SetRowLabelSize(this._ptr, width);
   }
 
-  SetRowLabelValue(row: number, label: Pointer): void {
-    lib.symbols.wxGrid_SetRowLabelValue(this._ptr, row, label);
+  SetRowLabelValue(row: number, label: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof label === "string") __s0 = createWxString(label);
+      lib.symbols.wxGrid_SetRowLabelValue(this._ptr, row, __s0 ? __s0.ptr : (label as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   SetRowMinimalHeight(row: number, width: number): void {
@@ -681,8 +1147,14 @@ export class wxGrid extends wxScrolledWindow {
     lib.symbols.wxGrid_ShowCellEditControl(this._ptr);
   }
 
-  StringToLines(value: Pointer, lines: Pointer): number {
-    return lib.symbols.wxGrid_StringToLines(this._ptr, value, lines);
+  StringToLines(value: string | Pointer, lines: Pointer): number {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof value === "string") __s0 = createWxString(value);
+      return lib.symbols.wxGrid_StringToLines(this._ptr, __s0 ? __s0.ptr : (value as Pointer), lines);
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   XToCol(x: number, clipToMinMax: boolean): number {

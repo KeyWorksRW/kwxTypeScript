@@ -97,6 +97,10 @@ export class wxPropertyGridPageState {
     lib.symbols.wxPropertyGridPageState_VirtualHeightChanged(this._ptr);
   }
 
+  EnsureVirtualHeight(): void {
+    lib.symbols.wxPropertyGridPageState_EnsureVirtualHeight(this._ptr);
+  }
+
 }
 
 export function createWxPropertyGridPageState(): wxPropertyGridPageState | null {

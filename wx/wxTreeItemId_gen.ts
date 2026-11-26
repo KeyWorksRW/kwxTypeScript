@@ -47,6 +47,10 @@ export class wxTreeItemId {
     return (lib.symbols.wxTreeItemId_IsOk(this._ptr) as number) !== 0;
   }
 
+  GetID(): Pointer {
+    return lib.symbols.wxTreeItemId_GetID(this._ptr);
+  }
+
 }
 
 export function createWxTreeItemIdFromValue(value: number): wxTreeItemId | null {

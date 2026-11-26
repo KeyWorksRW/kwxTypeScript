@@ -2,6 +2,7 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxHtmlTagHandler } from "./wxHtmlTagHandler_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
@@ -28,6 +29,28 @@ export class kwxHtmlTagHandler extends wxHtmlTagHandler {
 
   override SetOnHandleTag(pFunction: Pointer): void {
     lib.symbols.kwxHtmlTagHandler_SetOnHandleTag(this._ptr, pFunction);
+  }
+
+  SetSupportedTags(tags: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof tags === "string") __s0 = createWxString(tags);
+      lib.symbols.kwxHtmlTagHandler_SetSupportedTags(this._ptr, __s0 ? __s0.ptr : (tags as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  SetOnHandleTagWithData(pFunction: Pointer, data: Pointer): void {
+    lib.symbols.kwxHtmlTagHandler_SetOnHandleTagWithData(this._ptr, pFunction, data);
+  }
+
+  SetHandleTagResult(result: number): void {
+    lib.symbols.kwxHtmlTagHandler_SetHandleTagResult(this._ptr, result);
+  }
+
+  GetParser(): Pointer {
+    return lib.symbols.kwxHtmlTagHandler_GetParser(this._ptr);
   }
 
 }

@@ -27,10 +27,44 @@ export class wxSizerItem extends wxObject {
     this.Delete();
   }
 
+  DetachWindow(): void {
+    lib.symbols.wxSizerItem_DetachWindow(this._ptr);
+  }
+
+  GetId(): number {
+    return lib.symbols.wxSizerItem_GetId(this._ptr);
+  }
+
+  SetId(id: number): void {
+    lib.symbols.wxSizerItem_SetId(this._ptr, id);
+  }
+
+  GetMaxSize(): wxSize | null {
+    const rawPtr = lib.symbols.wxSizerItem_GetMaxSize(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxSize(rawPtr);
+  }
+
+  GetMaxSizeWithBorder(): wxSize | null {
+    const rawPtr = lib.symbols.wxSizerItem_GetMaxSizeWithBorder(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxSize(rawPtr);
+  }
+
+  GetMinSizeWithBorder(): wxSize | null {
+    const rawPtr = lib.symbols.wxSizerItem_GetMinSizeWithBorder(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxSize(rawPtr);
+  }
+
+  InformFirstDirection(direction: number, size: number, availableOtherDir: number): boolean {
+    return (lib.symbols.wxSizerItem_InformFirstDirection(this._ptr, direction, size, availableOtherDir) as number) !== 0;
+  }
+
   CalcMin(): wxSize | null {
     const rawPtr = lib.symbols.wxSizerItem_CalcMin(this._ptr);
     if (rawPtr === null) return null;
-    return new wxSize(rawPtr, true);
+    return new wxSize(rawPtr);
   }
 
   SetMinSize(size: Pointer): void {
@@ -48,13 +82,13 @@ export class wxSizerItem extends wxObject {
   GetMinSize(): wxSize | null {
     const rawPtr = lib.symbols.wxSizerItem_GetMinSize(this._ptr);
     if (rawPtr === null) return null;
-    return new wxSize(rawPtr, true);
+    return new wxSize(rawPtr);
   }
 
   GetPosition(): wxPoint | null {
     const rawPtr = lib.symbols.wxSizerItem_GetPosition(this._ptr);
     if (rawPtr === null) return null;
-    return new wxPoint(rawPtr, true);
+    return new wxPoint(rawPtr);
   }
 
   GetRatio(): number {
@@ -64,7 +98,7 @@ export class wxSizerItem extends wxObject {
   GetSize(): wxSize | null {
     const rawPtr = lib.symbols.wxSizerItem_GetSize(this._ptr);
     if (rawPtr === null) return null;
-    return new wxSize(rawPtr, true);
+    return new wxSize(rawPtr);
   }
 
   GetSizer(): wxSizer | null {
@@ -142,13 +176,13 @@ export class wxSizerItem extends wxObject {
   GetRect(): wxRect | null {
     const rawPtr = lib.symbols.wxSizerItem_GetRect(this._ptr);
     if (rawPtr === null) return null;
-    return new wxRect(rawPtr, true);
+    return new wxRect(rawPtr);
   }
 
   GetSpacer(): wxSize | null {
     const rawPtr = lib.symbols.wxSizerItem_GetSpacer(this._ptr);
     if (rawPtr === null) return null;
-    return new wxSize(rawPtr, true);
+    return new wxSize(rawPtr);
   }
 
   IsShown(): number {

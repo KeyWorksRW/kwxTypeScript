@@ -2,10 +2,15 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxRichTextCompositeObject } from "./wxRichTextCompositeObject_gen.ts";
 import { wxRichTextCtrl } from "./wxRichTextCtrl_gen.ts";
+import { wxRichTextObject } from "./wxRichTextObject_gen.ts";
+import { wxRichTextParagraph } from "./wxRichTextParagraph_gen.ts";
+import { wxRichTextRange } from "./wxRichTextRange_gen.ts";
 import { wxRichTextStyleSheet } from "./wxRichTextStyleSheet_gen.ts";
+import { wxSize } from "./wxSize_gen.ts";
 import { wxString } from "./wxString_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 import type { wxRichTextBuffer } from "./wxRichTextBuffer_gen.ts";
@@ -26,8 +31,10 @@ export class wxRichTextParagraphLayoutBox extends wxRichTextCompositeObject {
     this.Delete();
   }
 
-  GetLeafObjectAtPosition(position: bigint): Pointer {
-    return lib.symbols.wxRichTextParagraphLayoutBox_GetLeafObjectAtPosition(this._ptr, position);
+  GetLeafObjectAtPosition(position: bigint): wxRichTextObject | null {
+    const rawPtr = lib.symbols.wxRichTextParagraphLayoutBox_GetLeafObjectAtPosition(this._ptr, position);
+    if (rawPtr === null) return null;
+    return new wxRichTextObject(rawPtr, true);
   }
 
   Clear(): void {
@@ -38,12 +45,24 @@ export class wxRichTextParagraphLayoutBox extends wxRichTextCompositeObject {
     lib.symbols.wxRichTextParagraphLayoutBox_Reset(this._ptr);
   }
 
-  AddParagraph(text: Pointer, paraStyle: Pointer, start: Pointer, end: Pointer): void {
-    lib.symbols.wxRichTextParagraphLayoutBox_AddParagraph(this._ptr, text, paraStyle, start, end);
+  AddParagraph(text: string | Pointer, paraStyle: Pointer, start: Pointer, end: Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof text === "string") __s0 = createWxString(text);
+      lib.symbols.wxRichTextParagraphLayoutBox_AddParagraph(this._ptr, __s0 ? __s0.ptr : (text as Pointer), paraStyle, start, end);
+    } finally {
+      __s0?.Delete();
+    }
   }
 
-  AddParagraphs(text: Pointer, paraStyle: Pointer, start: Pointer, end: Pointer): void {
-    lib.symbols.wxRichTextParagraphLayoutBox_AddParagraphs(this._ptr, text, paraStyle, start, end);
+  AddParagraphs(text: string | Pointer, paraStyle: Pointer, start: Pointer, end: Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof text === "string") __s0 = createWxString(text);
+      lib.symbols.wxRichTextParagraphLayoutBox_AddParagraphs(this._ptr, __s0 ? __s0.ptr : (text as Pointer), paraStyle, start, end);
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   AddImage(image: Pointer, paraStyle: Pointer, start: Pointer, end: Pointer): void {
@@ -53,7 +72,7 @@ export class wxRichTextParagraphLayoutBox extends wxRichTextCompositeObject {
   GetText(): wxString | null {
     const rawPtr = lib.symbols.wxRichTextParagraphLayoutBox_GetText(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   DeleteRange(start: bigint, end: bigint): boolean {
@@ -79,7 +98,7 @@ export class wxRichTextParagraphLayoutBox extends wxRichTextCompositeObject {
   GetParagraphText(paragraphNumber: bigint): wxString | null {
     const rawPtr = lib.symbols.wxRichTextParagraphLayoutBox_GetParagraphText(this._ptr, paragraphNumber);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   GetParagraphLength(paragraphNumber: bigint): number {
@@ -138,11 +157,63 @@ export class wxRichTextParagraphLayoutBox extends wxRichTextCompositeObject {
     lib.symbols.wxRichTextParagraphLayoutBox_UpdateRanges(this._ptr);
   }
 
-  GetBuffer(): wxRichTextBuffer | null {
+  override GetBuffer(): wxRichTextBuffer | null {
     const rawPtr = lib.symbols.wxRichTextParagraphLayoutBox_GetBuffer(this._ptr);
     if (rawPtr === null) return null;
     const WrapperClass = getClass<wxRichTextBuffer>("wxRichTextBuffer");
     return new WrapperClass(rawPtr, true);
+  }
+
+  GetFloatingObjectCount(): number {
+    return lib.symbols.wxRichTextParagraphLayoutBox_GetFloatingObjectCount(this._ptr);
+  }
+
+  GetInvalidRange(wholeParagraphs: boolean): wxRichTextRange | null {
+    const rawPtr = lib.symbols.wxRichTextParagraphLayoutBox_GetInvalidRange(this._ptr, wholeParagraphs ? 1 : 0);
+    if (rawPtr === null) return null;
+    return new wxRichTextRange(rawPtr);
+  }
+
+  IsDirty(): boolean {
+    return (lib.symbols.wxRichTextParagraphLayoutBox_IsDirty(this._ptr) as number) !== 0;
+  }
+
+  GetLineAtPosition(pos: bigint, caretPosition: boolean): Pointer {
+    return lib.symbols.wxRichTextParagraphLayoutBox_GetLineAtPosition(this._ptr, pos, caretPosition ? 1 : 0);
+  }
+
+  GetLineAtYPosition(y: number): Pointer {
+    return lib.symbols.wxRichTextParagraphLayoutBox_GetLineAtYPosition(this._ptr, y);
+  }
+
+  GetLineCount(): number {
+    return lib.symbols.wxRichTextParagraphLayoutBox_GetLineCount(this._ptr);
+  }
+
+  GetLineForVisibleLineNumber(lineNumber: bigint): Pointer {
+    return lib.symbols.wxRichTextParagraphLayoutBox_GetLineForVisibleLineNumber(this._ptr, lineNumber);
+  }
+
+  GetLineSizeAtPosition(pos: bigint, caretPosition: boolean): wxSize | null {
+    const rawPtr = lib.symbols.wxRichTextParagraphLayoutBox_GetLineSizeAtPosition(this._ptr, pos, caretPosition ? 1 : 0);
+    if (rawPtr === null) return null;
+    return new wxSize(rawPtr);
+  }
+
+  GetParagraphAtLine(paragraphNumber: bigint): wxRichTextParagraph | null {
+    const rawPtr = lib.symbols.wxRichTextParagraphLayoutBox_GetParagraphAtLine(this._ptr, paragraphNumber);
+    if (rawPtr === null) return null;
+    return new wxRichTextParagraph(rawPtr, true);
+  }
+
+  GetParagraphAtPosition(pos: bigint, caretPosition: boolean): wxRichTextParagraph | null {
+    const rawPtr = lib.symbols.wxRichTextParagraphLayoutBox_GetParagraphAtPosition(this._ptr, pos, caretPosition ? 1 : 0);
+    if (rawPtr === null) return null;
+    return new wxRichTextParagraph(rawPtr, true);
+  }
+
+  GetVisibleLineNumber(pos: bigint, caretPosition: boolean, startOfLine: boolean): bigint {
+    return lib.symbols.wxRichTextParagraphLayoutBox_GetVisibleLineNumber(this._ptr, pos, caretPosition ? 1 : 0, startOfLine ? 1 : 0) as bigint;
   }
 
 }

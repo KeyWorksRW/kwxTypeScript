@@ -40,6 +40,24 @@ export class wxNavigationKeyEvent extends wxEvent {
     return lib.symbols.wxNavigationKeyEvent_ShouldPropagate(this._ptr);
   }
 
+  IsFromTab(): boolean {
+    return (lib.symbols.wxNavigationKeyEvent_IsFromTab(this._ptr) as number) !== 0;
+  }
+
+  SetFlags(flags: bigint): void {
+    lib.symbols.wxNavigationKeyEvent_SetFlags(this._ptr, flags);
+  }
+
+  SetFromTab(bIs: boolean): void {
+    lib.symbols.wxNavigationKeyEvent_SetFromTab(this._ptr, bIs ? 1 : 0);
+  }
+
+}
+
+export function createWxNavigationKeyEventDefault(): wxNavigationKeyEvent | null {
+    const rawPtr = lib.symbols.wxNavigationKeyEvent_CreateDefault();
+    if (rawPtr === null) return null;
+    return new wxNavigationKeyEvent(rawPtr);
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

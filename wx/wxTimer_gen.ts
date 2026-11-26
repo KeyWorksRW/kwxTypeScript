@@ -22,6 +22,16 @@ export class wxTimer extends wxEvtHandler {
     this.Delete();
   }
 
+  GetId(): number {
+    return lib.symbols.wxTimer_GetId(this._ptr);
+  }
+
+  GetOwner(): wxEvtHandler | null {
+    const rawPtr = lib.symbols.wxTimer_GetOwner(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxEvtHandler(rawPtr, true);
+  }
+
   SetOwner(owner: Pointer, timerid: number): void {
     lib.symbols.wxTimer_SetOwner(this._ptr, owner, timerid);
   }

@@ -5,6 +5,7 @@ import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxCommandEvent } from "./wxCommandEvent_gen.ts";
 import { wxRibbonGallery } from "./wxRibbonGallery_gen.ts";
+import { wxRibbonGalleryItem } from "./wxRibbonGalleryItem_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
 export class wxRibbonGalleryEvent extends wxCommandEvent {
@@ -19,8 +20,10 @@ export class wxRibbonGalleryEvent extends wxCommandEvent {
     return new wxRibbonGallery(rawPtr, true);
   }
 
-  GetGalleryItem(): Pointer {
-    return lib.symbols.wxRibbonGalleryEvent_GetGalleryItem(this._ptr);
+  GetGalleryItem(): wxRibbonGalleryItem | null {
+    const rawPtr = lib.symbols.wxRibbonGalleryEvent_GetGalleryItem(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxRibbonGalleryItem(rawPtr, true);
   }
 
   SetGallery(gallery: Pointer): void {

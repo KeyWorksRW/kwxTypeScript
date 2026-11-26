@@ -16,6 +16,10 @@ export class wxActivateEvent extends wxEvent {
     return (lib.symbols.wxActivateEvent_GetActive(this._ptr) as number) !== 0;
   }
 
+  GetActivationReason(): number {
+    return lib.symbols.wxActivateEvent_GetActivationReason(this._ptr);
+  }
+
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

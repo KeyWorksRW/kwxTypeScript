@@ -4,6 +4,8 @@ import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxNotifyEvent } from "./wxNotifyEvent_gen.ts";
+import { wxEvtHandler } from "./wxEvtHandler_gen.ts";
+import { wxObject } from "./wxObject_gen.ts";
 import { wxRichTextParagraphLayoutBox } from "./wxRichTextParagraphLayoutBox_gen.ts";
 import { wxRichTextStyleSheet } from "./wxRichTextStyleSheet_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
@@ -84,6 +86,28 @@ export class wxRichTextEvent extends wxNotifyEvent {
 
   SetOldContainer(container: Pointer): void {
     lib.symbols.wxRichTextEvent_SetOldContainer(this._ptr, container);
+  }
+
+  Clone(): wxRichTextEvent | null {
+    const rawPtr = lib.symbols.wxRichTextEvent_Clone(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxRichTextEvent(rawPtr);
+  }
+
+  GetEventUserData(): wxObject | null {
+    const rawPtr = lib.symbols.wxRichTextEvent_GetEventUserData(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxObject(rawPtr, true);
+  }
+
+  GetPropagatedFrom(): wxEvtHandler | null {
+    const rawPtr = lib.symbols.wxRichTextEvent_GetPropagatedFrom(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxEvtHandler(rawPtr, true);
+  }
+
+  GetEventCategory(): number {
+    return lib.symbols.wxRichTextEvent_GetEventCategory(this._ptr);
   }
 
 }

@@ -2,6 +2,7 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 
 export class wxTextCompleterSimple {
@@ -21,6 +22,20 @@ export class wxTextCompleterSimple {
 
   SetOnGetCompletions(pFunction: Pointer): void {
     lib.symbols.wxTextCompleterSimple_SetOnGetCompletions(this._ptr, pFunction);
+  }
+
+  Start(prefix: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof prefix === "string") __s0 = createWxString(prefix);
+      return (lib.symbols.wxTextCompleterSimple_Start(this._ptr, __s0 ? __s0.ptr : (prefix as Pointer)) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  GetNext(): Pointer {
+    return lib.symbols.wxTextCompleterSimple_GetNext(this._ptr);
   }
 
 }

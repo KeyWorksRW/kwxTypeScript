@@ -10,16 +10,14 @@
 declare const __dirname: string;
 
 import {
-    BITMAP_TYPE_XPM,
     BOTTOM,
     CONFIG_USE_GLOBAL_FILE,
     CONFIG_USE_LOCAL_FILE,
     createWxBoxSizer,
     createWxCheckBox,
     createWxClosure,
-    createWxFileConfigFor,
+    createWxConfig,
     createWxFrame,
-    createWxIconLoad,
     createWxMenu,
     createWxMenuBar,
     createWxPanel,
@@ -36,14 +34,12 @@ import {
     ID_ANY,
     ID_DELETE,
     ID_EXIT,
-    initAllImageHandlers,
     initialize,
     kwxMessageBox,
     LEFT,
-    lib,
     LogError,
     LogMessage,
-    LogStatus,
+    LogStatusWindow,
     OK,
     readAndDeleteWxString,
     readWxString,
@@ -59,17 +55,17 @@ import {
     TOP,
     VERTICAL,
     wrapWxConfigBase,
+    wxBitmapBundle_FromSVGFile,
     wxBoxSizer,
     wxCheckBox,
     wxClosure,
     wxConfigBase,
+    wxConfigBase_DetachCurrent,
     wxConfigBase_DontCreateOnDemand,
     wxConfigBase_Get,
     wxFrame,
     wxMenu,
     wxMenuBar,
-    wxPoint,
-    wxSize,
     wxSizerFlags,
     wxTextCtrl,
     wxGetEnv,
@@ -95,7 +91,7 @@ function withString(text: string, fn: (ptr: Pointer) => void): void
 
 function samplePath(name: string): string
 {
-    return __dirname + "/" + name;
+    return __dirname.replace(/\\/g, "/") + "/" + name;
 }
 
 /** wxConfigBase::Get() as a borrowed wrapper (never call Delete() on it). */
@@ -179,9 +175,9 @@ function writeConfigLong(
     }
 }
 
-function logStatus(message: string): void
+function logStatus(frame: wxFrame, message: string): void
 {
-    withString(message, (ptr) => { LogStatus(ptr); });
+    withString(message, (ptr) => { LogStatusWindow(frame.ptr, ptr); });
 }
 
 function logMessage(message: string): void
@@ -323,21 +319,21 @@ function createConfigFrame(): FrameState | null
         return null;
     }
 
-    // wxLogStatus(this, ...) is not bound with a window argument; the bound
-    // LogStatus() uses the application's top window, so register it now.
+    // wxLogStatus(this, ...) routes the message to this frame's status bar.
     setTopWindow(frame.ptr);
 
-    // SetIcon(wxICON(sample)): the XPM artwork is loaded at run time.
-    const iconPath = createWxString(samplePath("sample.xpm"));
-    const icon = createWxIconLoad(iconPath.ptr, BigInt(BITMAP_TYPE_XPM), -1, -1);
-    iconPath.Delete();
-    if (icon)
+    // SetIcon(wxICON(sample)): the original XPM artwork is loaded from the
+    // converted SVG at its native 32x32 size.
+    const bundle = wxBitmapBundle_FromSVGFile(samplePath("sample.svg"), 32, 32);
+    if (bundle)
     {
-        if (icon.IsOk())
+        const icon = bundle.GetIcon(32, 32);
+        if (icon)
         {
             frame.SetIcon(icon.ptr);
+            icon.Delete();
         }
-        icon.Delete();
+        bundle.Delete();
     }
 
     const menuBar = buildMenuBar();
@@ -451,11 +447,11 @@ function createConfigFrame(): FrameState | null
         const testValue = readConfigString(config, "TestValue");
         if (testValue.found)
         {
-            logStatus(`TestValue from config is '${testValue.value}'`);
+            logStatus(frame, `TestValue from config is '${testValue.value}'`);
         }
         else
         {
-            logStatus("TestValue not found in the config");
+            logStatus(frame, "TestValue not found in the config");
         }
     }
     else
@@ -464,7 +460,7 @@ function createConfigFrame(): FrameState | null
         check.SetValue(true);
         frame.Move(50, 50, SIZE_USE_EXISTING);
         frame.SetClientSize(350, 200);
-        logStatus("TestValue not found in the config");
+        logStatus(frame, "TestValue not found in the config");
     }
 
     return {
@@ -489,8 +485,8 @@ function saveFrameConfig(state: FrameState): void
     }
 
     // pConfig->Write("/Controls/Text", m_text->GetValue());
-    const textPointer = state.text.GetValue();
-    const textValue = readAndDeleteWxString(textPointer);
+    const textString = state.text.GetValue();
+    const textValue = textString ? readAndDeleteWxString(textString.ptr) : "";
     writeConfigString(config, "/Controls/Text", textValue);
 
     // pConfig->Write("/Controls/Check", m_check->GetValue());
@@ -505,26 +501,24 @@ function saveFrameConfig(state: FrameState): void
     }
 
     // pConfig->Write("/MainFrame/x", (long) x); ...
-    const sizePointer = state.frame.GetClientSize();
+    const clientSize = state.frame.GetClientSize();
     let width = 0;
     let height = 0;
-    if (sizePointer)
+    if (clientSize)
     {
-        const size = new wxSize(sizePointer);
-        width = size.GetWidth();
-        height = size.GetHeight();
-        size.Delete();
+        width = clientSize.GetWidth();
+        height = clientSize.GetHeight();
+        clientSize.Delete();
     }
 
-    const positionPointer = state.frame.GetPosition();
+    const framePosition = state.frame.GetPosition();
     let x = 0;
     let y = 0;
-    if (positionPointer)
+    if (framePosition)
     {
-        const position = new wxPoint(positionPointer);
-        x = position.GetX();
-        y = position.GetY();
-        position.Delete();
+        x = framePosition.GetX();
+        y = framePosition.GetY();
+        framePosition.Delete();
     }
 
     writeConfigLong(config, "/MainFrame/x", x);
@@ -554,10 +548,13 @@ function onDelete(): void
     {
         logMessage("Config file/registry key successfully deleted.");
 
-        // delete wxConfigBase::Set(nullptr): clear the global pointer first,
-        // then delete the object it returned.
-        lib.symbols.wxConfigBase_Set(null);
-        lib.symbols.wxConfigBase_Delete(configPointer);
+        // delete wxConfigBase::Set(nullptr): detach the global config, then
+        // release the object wxWidgets handed back.
+        const detached = wxConfigBase_DetachCurrent();
+        if (detached)
+        {
+            detached.Delete();
+        }
         wxConfigBase_DontCreateOnDemand();
     }
     else
@@ -595,9 +592,7 @@ function connectMenuEvent(
         },
     );
     const closure = createWxClosure(callback.pointer, null)!;
-    lib.symbols.wxEvtHandler_Connect(
-        state.frame.ptr, id, id, EVT_MENU, closure.ptr,
-    );
+    state.frame.Bind(id, id, EVT_MENU, closure.ptr);
     state.callbacks.push(callback);
     state.closures.push(closure);
 }
@@ -628,9 +623,7 @@ function connectEvents(state: FrameState): void
         },
     );
     const closeClosure = createWxClosure(closeCallback.pointer, null)!;
-    lib.symbols.wxEvtHandler_Connect(
-        state.frame.ptr, ID_ANY, ID_ANY, EVT_CLOSE_WINDOW, closeClosure.ptr,
-    );
+    state.frame.Bind(ID_ANY, ID_ANY, EVT_CLOSE_WINDOW, closeClosure.ptr);
     state.callbacks.push(closeCallback);
     state.closures.push(closeClosure);
 }
@@ -652,9 +645,6 @@ export function main(): number
     // call to Get().
     setVendorName("wxWidgets");
     setAppName("conftest");
-
-    // Needed before createWxIconLoad() reads sample.xpm.
-    initAllImageHandlers();
 
     let config: wxConfigBase | null = null;
 
@@ -679,33 +669,17 @@ export function main(): number
     }
     else
     {
-        // The C++ code calls new wxConfig(GetAppName(), GetVendorName(), "",
-        // "", wxCONFIG_USE_LOCAL_FILE | wxCONFIG_USE_GLOBAL_FILE). The only
-        // constructor binding with those arguments is wxFileConfig's, so the
-        // same arguments and flags are used here. On Unix/macOS wxConfig is
-        // wxFileConfig, so this is identical. On Windows it uses a config file
-        // where the C++ original uses wxRegConfig (the registry).
-        const appName = createWxString("conftest");
-        const vendorName = createWxString("wxWidgets");
-        const localFile = createWxString("");
-        const globalFile = createWxString("");
-        try
-        {
-            config = createWxFileConfigFor(
-                appName.ptr,
-                vendorName.ptr,
-                localFile.ptr,
-                globalFile.ptr,
-                BigInt(CONFIG_USE_LOCAL_FILE | CONFIG_USE_GLOBAL_FILE),
-            );
-        }
-        finally
-        {
-            globalFile.Delete();
-            localFile.Delete();
-            vendorName.Delete();
-            appName.Delete();
-        }
+        // new wxConfig(GetAppName(), GetVendorName(), "", "",
+        //              wxCONFIG_USE_LOCAL_FILE | wxCONFIG_USE_GLOBAL_FILE)
+        // createWxConfig() is the first-class binding of the platform wxConfig
+        // constructor: the registry on Windows, wxFileConfig elsewhere.
+        config = createWxConfig(
+            "conftest",
+            "wxWidgets",
+            "",
+            "",
+            BigInt(CONFIG_USE_LOCAL_FILE | CONFIG_USE_GLOBAL_FILE),
+        );
 
         if (config)
         {

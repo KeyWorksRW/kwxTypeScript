@@ -36,6 +36,14 @@ export class wxPopupTransientWindow extends wxPopupWindow {
     lib.symbols.wxPopupTransientWindow_SetOnOnDismiss(this._ptr, pFunction);
   }
 
+  ProcessLeftDown(event: Pointer): boolean {
+    return (lib.symbols.wxPopupTransientWindow_ProcessLeftDown(this._ptr, event) as number) !== 0;
+  }
+
+  CanDismiss(): boolean {
+    return (lib.symbols.wxPopupTransientWindow_CanDismiss(this._ptr) as number) !== 0;
+  }
+
 }
 
 export function createWxPopupTransientWindow(parent: Pointer, flags: number): Pointer {

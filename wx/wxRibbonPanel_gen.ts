@@ -2,8 +2,11 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxRibbonControl } from "./wxRibbonControl_gen.ts";
+import { wxBitmap } from "./wxBitmap_gen.ts";
+import { wxBitmapBundle } from "./wxBitmapBundle_gen.ts";
 import { wxRibbonArtProvider } from "./wxRibbonArtProvider_gen.ts";
 import { wxSize } from "./wxSize_gen.ts";
 import { wxString } from "./wxString_gen.ts";
@@ -16,14 +19,98 @@ export class wxRibbonPanel extends wxRibbonControl {
     return this._ptr;
   }
 
-  SetExtButtonKeyTip(keytip: Pointer): void {
-    lib.symbols.wxRibbonPanel_SetExtButtonKeyTip(this._ptr, keytip);
+  GetExpandedDummy(): wxRibbonPanel | null {
+    const rawPtr = lib.symbols.wxRibbonPanel_GetExpandedDummy(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxRibbonPanel(rawPtr, true);
+  }
+
+  GetExpandedPanel(): wxRibbonPanel | null {
+    const rawPtr = lib.symbols.wxRibbonPanel_GetExpandedPanel(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxRibbonPanel(rawPtr, true);
+  }
+
+  GetFlags(): bigint {
+    return lib.symbols.wxRibbonPanel_GetFlags(this._ptr) as bigint;
+  }
+
+  HideIfExpanded(): void {
+    lib.symbols.wxRibbonPanel_HideIfExpanded(this._ptr);
+  }
+
+  HasExtButton(): boolean {
+    return (lib.symbols.wxRibbonPanel_HasExtButton(this._ptr) as number) !== 0;
+  }
+
+  SetKeyTip(keytip: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof keytip === "string") __s0 = createWxString(keytip);
+      lib.symbols.wxRibbonPanel_SetKeyTip(this._ptr, __s0 ? __s0.ptr : (keytip as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  GetKeyTip(): Pointer {
+    return lib.symbols.wxRibbonPanel_GetKeyTip(this._ptr);
+  }
+
+  GetExtButtonKeyTip(): Pointer {
+    return lib.symbols.wxRibbonPanel_GetExtButtonKeyTip(this._ptr);
+  }
+
+  GetExtButtonRect(x: Pointer, y: Pointer, width: Pointer, height: Pointer): void {
+    lib.symbols.wxRibbonPanel_GetExtButtonRect(this._ptr, x, y, width, height);
+  }
+
+  GetMinimisedIcon(): wxBitmap | null {
+    const rawPtr = lib.symbols.wxRibbonPanel_GetMinimisedIcon(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxBitmap(rawPtr);
+  }
+
+  GetMinimisedIconBundle(): wxBitmapBundle | null {
+    const rawPtr = lib.symbols.wxRibbonPanel_GetMinimisedIconBundle(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxBitmapBundle(rawPtr);
+  }
+
+  HasFocusableItems(): boolean {
+    return (lib.symbols.wxRibbonPanel_HasFocusableItems(this._ptr) as number) !== 0;
+  }
+
+  FocusFirstItem(): boolean {
+    return (lib.symbols.wxRibbonPanel_FocusFirstItem(this._ptr) as number) !== 0;
+  }
+
+  FocusLastItem(): boolean {
+    return (lib.symbols.wxRibbonPanel_FocusLastItem(this._ptr) as number) !== 0;
+  }
+
+  ClearFocusedItem(): void {
+    lib.symbols.wxRibbonPanel_ClearFocusedItem(this._ptr);
+  }
+
+  ActivateFocusedItem(dropdown: boolean): void {
+    lib.symbols.wxRibbonPanel_ActivateFocusedItem(this._ptr, dropdown ? 1 : 0);
+  }
+
+  SetExtButtonKeyTip(keytip: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof keytip === "string") __s0 = createWxString(keytip);
+      lib.symbols.wxRibbonPanel_SetExtButtonKeyTip(this._ptr, __s0 ? __s0.ptr : (keytip as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   override GetLabel(): wxString | null {
     const rawPtr = lib.symbols.wxRibbonPanel_GetLabel(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   IsMinimised(): boolean {
@@ -61,7 +148,7 @@ export class wxRibbonPanel extends wxRibbonControl {
   override GetMinSize(): wxSize | null {
     const rawPtr = lib.symbols.wxRibbonPanel_GetMinSize(this._ptr);
     if (rawPtr === null) return null;
-    return new wxSize(rawPtr, true);
+    return new wxSize(rawPtr);
   }
 
   override SetArtProvider(art: Pointer): void {
@@ -76,10 +163,16 @@ export class wxRibbonPanel extends wxRibbonControl {
 
 }
 
-export function createWxRibbonPanel(parent: Pointer, id: number, label: Pointer, icon: Pointer, x: number, y: number, width: number, height: number, style: number): wxRibbonPanel | null {
-    const rawPtr = lib.symbols.wxRibbonPanel_Create(parent, id, label, icon, x, y, width, height, style);
-    if (rawPtr === null) return null;
-    return new wxRibbonPanel(rawPtr);
+export function createWxRibbonPanel(parent: Pointer, id: number, label: string | Pointer, icon: Pointer, x: number, y: number, width: number, height: number, style: number): wxRibbonPanel | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof label === "string") __s0 = createWxString(label);
+      const rawPtr = lib.symbols.wxRibbonPanel_Create(parent, id, __s0 ? __s0.ptr : (label as Pointer), icon, x, y, width, height, style);
+      if (rawPtr === null) return null;
+      return new wxRibbonPanel(rawPtr);
+    } finally {
+      __s0?.Delete();
+    }
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

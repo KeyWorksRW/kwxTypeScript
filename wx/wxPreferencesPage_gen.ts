@@ -3,6 +3,8 @@
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
+import { wxBitmap } from "./wxBitmap_gen.ts";
+import { wxBitmapBundle } from "./wxBitmapBundle_gen.ts";
 
 export class wxPreferencesPage {
   protected readonly _ptr: Pointer;
@@ -51,6 +53,18 @@ export class wxPreferencesPage {
 
   SetOnGetIconResult(bundle: Pointer): void {
     lib.symbols.wxPreferencesPage_SetOnGetIconResult(this._ptr, bundle);
+  }
+
+  GetIcon(): wxBitmapBundle | null {
+    const rawPtr = lib.symbols.wxPreferencesPage_GetIcon(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxBitmapBundle(rawPtr);
+  }
+
+  GetLargeIcon(): wxBitmap | null {
+    const rawPtr = lib.symbols.wxPreferencesPage_GetLargeIcon(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxBitmap(rawPtr);
   }
 
 }

@@ -3,10 +3,11 @@
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
-import { wxObject } from "./wxObject_gen.ts";
+import { wxGDIObject } from "./wxGDIObject_gen.ts";
+import { wxBitmap } from "./wxBitmap_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
-export class wxRegion extends wxObject {
+export class wxRegion extends wxGDIObject {
   /** Returns the underlying native pointer. */
   override get ptr(): Pointer {
     return this._ptr;
@@ -40,6 +41,10 @@ export class wxRegion extends wxObject {
 
   IsEmpty(): boolean {
     return (lib.symbols.wxRegion_IsEmpty(this._ptr) as number) !== 0;
+  }
+
+  Offset(x: number, y: number): boolean {
+    return (lib.symbols.wxRegion_Offset(this._ptr, x, y) as number) !== 0;
   }
 
   GetBox(x: Pointer, y: Pointer, width: Pointer, height: Pointer): void {
@@ -78,6 +83,16 @@ export class wxRegion extends wxObject {
     return (lib.symbols.wxRegion_XorRegion(this._ptr, region) as number) !== 0;
   }
 
+  ConvertToBitmap(): wxBitmap | null {
+    const rawPtr = lib.symbols.wxRegion_ConvertToBitmap(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxBitmap(rawPtr);
+  }
+
+  Empty(): boolean {
+    return (lib.symbols.wxRegion_Empty(this._ptr) as number) !== 0;
+  }
+
 }
 
 export function createWxRegionDefault(): wxRegion | null {
@@ -88,6 +103,18 @@ export function createWxRegionDefault(): wxRegion | null {
 
 export function createWxRegionFromRect(x: number, y: number, width: number, height: number): wxRegion | null {
     const rawPtr = lib.symbols.wxRegion_CreateFromRect(x, y, width, height);
+    if (rawPtr === null) return null;
+    return new wxRegion(rawPtr);
+}
+
+export function createWxRegionFromBitmap(bmp: Pointer, transColour: Pointer, tolerance: number): wxRegion | null {
+    const rawPtr = lib.symbols.wxRegion_CreateFromBitmap(bmp, transColour, tolerance);
+    if (rawPtr === null) return null;
+    return new wxRegion(rawPtr);
+}
+
+export function createWxRegionFromBitmapMask(bmp: Pointer): wxRegion | null {
+    const rawPtr = lib.symbols.wxRegion_CreateFromBitmapMask(bmp);
     if (rawPtr === null) return null;
     return new wxRegion(rawPtr);
 }

@@ -12,6 +12,26 @@ export class wxSpinButton extends wxControl {
     return this._ptr;
   }
 
+  GetRange(minVal: Pointer, maxVal: Pointer): void {
+    lib.symbols.wxSpinButton_GetRange(this._ptr, minVal, maxVal);
+  }
+
+  IsVertical(): boolean {
+    return (lib.symbols.wxSpinButton_IsVertical(this._ptr) as number) !== 0;
+  }
+
+  GetIncrement(): number {
+    return lib.symbols.wxSpinButton_GetIncrement(this._ptr);
+  }
+
+  SetMin(minVal: number): void {
+    lib.symbols.wxSpinButton_SetMin(this._ptr, minVal);
+  }
+
+  SetMax(maxVal: number): void {
+    lib.symbols.wxSpinButton_SetMax(this._ptr, maxVal);
+  }
+
   SetIncrement(value: number): void {
     lib.symbols.wxSpinButton_SetIncrement(this._ptr, value);
   }

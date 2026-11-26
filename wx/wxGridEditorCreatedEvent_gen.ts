@@ -5,12 +5,26 @@ import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxCommandEvent } from "./wxCommandEvent_gen.ts";
 import { wxControl } from "./wxControl_gen.ts";
+import { wxEvent } from "./wxEvent_gen.ts";
+import { wxWindow } from "./wxWindow_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
 export class wxGridEditorCreatedEvent extends wxCommandEvent {
   /** Returns the underlying native pointer. */
   override get ptr(): Pointer {
     return this._ptr;
+  }
+
+  Clone(): wxEvent | null {
+    const rawPtr = lib.symbols.wxGridEditorCreatedEvent_Clone(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxEvent(rawPtr, true);
+  }
+
+  GetWindow(): wxWindow | null {
+    const rawPtr = lib.symbols.wxGridEditorCreatedEvent_GetWindow(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxWindow(rawPtr, true);
   }
 
   GetCol(): number {

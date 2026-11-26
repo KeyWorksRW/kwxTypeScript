@@ -2,6 +2,7 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 
 export class wxString {
@@ -37,6 +38,413 @@ export class wxString {
     return lib.symbols.wxString_Length(this._ptr) as bigint;
   }
 
+  ToLong(value: Pointer): boolean {
+    return (lib.symbols.wxString_ToLong(this._ptr, value) as number) !== 0;
+  }
+
+  ToLongLong(value: Pointer): boolean {
+    return (lib.symbols.wxString_ToLongLong(this._ptr, value) as number) !== 0;
+  }
+
+  ToDouble(value: Pointer): boolean {
+    return (lib.symbols.wxString_ToDouble(this._ptr, value) as number) !== 0;
+  }
+
+  Len(): bigint {
+    return lib.symbols.wxString_Len(this._ptr) as bigint;
+  }
+
+  IsEmpty(): boolean {
+    return (lib.symbols.wxString_IsEmpty(this._ptr) as number) !== 0;
+  }
+
+  IsNull(): boolean {
+    return (lib.symbols.wxString_IsNull(this._ptr) as number) !== 0;
+  }
+
+  IsAscii(): boolean {
+    return (lib.symbols.wxString_IsAscii(this._ptr) as number) !== 0;
+  }
+
+  IsNumber(): boolean {
+    return (lib.symbols.wxString_IsNumber(this._ptr) as number) !== 0;
+  }
+
+  IsWord(): boolean {
+    return (lib.symbols.wxString_IsWord(this._ptr) as number) !== 0;
+  }
+
+  Clear(): void {
+    lib.symbols.wxString_Clear(this._ptr);
+  }
+
+  Empty(): void {
+    lib.symbols.wxString_Empty(this._ptr);
+  }
+
+  Alloc(len: number): boolean {
+    return (lib.symbols.wxString_Alloc(this._ptr, len) as number) !== 0;
+  }
+
+  Shrink(): boolean {
+    return (lib.symbols.wxString_Shrink(this._ptr) as number) !== 0;
+  }
+
+  Truncate(len: number): void {
+    lib.symbols.wxString_Truncate(this._ptr, len);
+  }
+
+  Mid(first: number, count: number): Pointer {
+    return lib.symbols.wxString_Mid(this._ptr, first, count);
+  }
+
+  Left(count: number): Pointer {
+    return lib.symbols.wxString_Left(this._ptr, count);
+  }
+
+  Right(count: number): Pointer {
+    return lib.symbols.wxString_Right(this._ptr, count);
+  }
+
+  SubString(from_: number, to: number): Pointer {
+    return lib.symbols.wxString_SubString(this._ptr, from_, to);
+  }
+
+  Strip(where: number): Pointer {
+    return lib.symbols.wxString_Strip(this._ptr, where);
+  }
+
+  Clone(): wxString | null {
+    const rawPtr = lib.symbols.wxString_Clone(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxString(rawPtr);
+  }
+
+  Find(other: string | Pointer): number {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof other === "string") __s0 = createWxString(other);
+      return lib.symbols.wxString_Find(this._ptr, __s0 ? __s0.ptr : (other as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  FindStr(pattern: Pointer): number {
+    return lib.symbols.wxString_FindStr(this._ptr, pattern);
+  }
+
+  FindChar(ch: number, from_end: boolean): number {
+    return lib.symbols.wxString_FindChar(this._ptr, ch, from_end ? 1 : 0);
+  }
+
+  First(ch: number): number {
+    return lib.symbols.wxString_First(this._ptr, ch);
+  }
+
+  FirstStr(str: string | Pointer): number {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof str === "string") __s0 = createWxString(str);
+      return lib.symbols.wxString_FirstStr(this._ptr, __s0 ? __s0.ptr : (str as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  Last(ch: number): number {
+    return lib.symbols.wxString_Last(this._ptr, ch);
+  }
+
+  LastChar(): number {
+    return lib.symbols.wxString_LastChar(this._ptr);
+  }
+
+  Index(ch: number): number {
+    return lib.symbols.wxString_Index(this._ptr, ch);
+  }
+
+  Freq(ch: number): number {
+    return lib.symbols.wxString_Freq(this._ptr, ch);
+  }
+
+  Contains(str: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof str === "string") __s0 = createWxString(str);
+      return (lib.symbols.wxString_Contains(this._ptr, __s0 ? __s0.ptr : (str as Pointer)) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  StartsWith(prefix: string | Pointer, rest: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof prefix === "string") __s0 = createWxString(prefix);
+      if (typeof rest === "string") __s1 = createWxString(rest);
+      return (lib.symbols.wxString_StartsWith(this._ptr, __s0 ? __s0.ptr : (prefix as Pointer), __s1 ? __s1.ptr : (rest as Pointer)) as number) !== 0;
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
+  }
+
+  EndsWith(suffix: string | Pointer, rest: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof suffix === "string") __s0 = createWxString(suffix);
+      if (typeof rest === "string") __s1 = createWxString(rest);
+      return (lib.symbols.wxString_EndsWith(this._ptr, __s0 ? __s0.ptr : (suffix as Pointer), __s1 ? __s1.ptr : (rest as Pointer)) as number) !== 0;
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
+  }
+
+  Matches(mask: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof mask === "string") __s0 = createWxString(mask);
+      return (lib.symbols.wxString_Matches(this._ptr, __s0 ? __s0.ptr : (mask as Pointer)) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  After(ch: number): Pointer {
+    return lib.symbols.wxString_After(this._ptr, ch);
+  }
+
+  AfterFirst(ch: number): Pointer {
+    return lib.symbols.wxString_AfterFirst(this._ptr, ch);
+  }
+
+  AfterLast(ch: number): Pointer {
+    return lib.symbols.wxString_AfterLast(this._ptr, ch);
+  }
+
+  Before(ch: number): Pointer {
+    return lib.symbols.wxString_Before(this._ptr, ch);
+  }
+
+  BeforeFirst(ch: number, rest: string | Pointer): Pointer {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof rest === "string") __s0 = createWxString(rest);
+      return lib.symbols.wxString_BeforeFirst(this._ptr, ch, __s0 ? __s0.ptr : (rest as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  BeforeLast(ch: number, rest: string | Pointer): Pointer {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof rest === "string") __s0 = createWxString(rest);
+      return lib.symbols.wxString_BeforeLast(this._ptr, ch, __s0 ? __s0.ptr : (rest as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  GetChar(index: number): number {
+    return lib.symbols.wxString_GetChar(this._ptr, index);
+  }
+
+  SetChar(index: number, ch: number): void {
+    lib.symbols.wxString_SetChar(this._ptr, index, ch);
+  }
+
+  Cmp(other: string | Pointer): number {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof other === "string") __s0 = createWxString(other);
+      return lib.symbols.wxString_Cmp(this._ptr, __s0 ? __s0.ptr : (other as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  CmpStr(text: Pointer): number {
+    return lib.symbols.wxString_CmpStr(this._ptr, text);
+  }
+
+  CmpNoCase(other: string | Pointer): number {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof other === "string") __s0 = createWxString(other);
+      return lib.symbols.wxString_CmpNoCase(this._ptr, __s0 ? __s0.ptr : (other as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  IsSameAs(str: string | Pointer, compare_with_case: boolean): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof str === "string") __s0 = createWxString(str);
+      return (lib.symbols.wxString_IsSameAs(this._ptr, __s0 ? __s0.ptr : (str as Pointer), compare_with_case ? 1 : 0) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  IsSameAsStr(str: Pointer, compare_with_case: boolean): boolean {
+    return (lib.symbols.wxString_IsSameAsStr(this._ptr, str, compare_with_case ? 1 : 0) as number) !== 0;
+  }
+
+  IsSameAsChar(ch: number, compare_with_case: boolean): boolean {
+    return (lib.symbols.wxString_IsSameAsChar(this._ptr, ch, compare_with_case ? 1 : 0) as number) !== 0;
+  }
+
+  Upper(): Pointer {
+    return lib.symbols.wxString_Upper(this._ptr);
+  }
+
+  Lower(): Pointer {
+    return lib.symbols.wxString_Lower(this._ptr);
+  }
+
+  Capitalize(): Pointer {
+    return lib.symbols.wxString_Capitalize(this._ptr);
+  }
+
+  MakeUpper(): void {
+    lib.symbols.wxString_MakeUpper(this._ptr);
+  }
+
+  MakeLower(): void {
+    lib.symbols.wxString_MakeLower(this._ptr);
+  }
+
+  MakeCapitalized(): void {
+    lib.symbols.wxString_MakeCapitalized(this._ptr);
+  }
+
+  UpperCase(): void {
+    lib.symbols.wxString_UpperCase(this._ptr);
+  }
+
+  LowerCase(): void {
+    lib.symbols.wxString_LowerCase(this._ptr);
+  }
+
+  Trim(from_right: boolean): void {
+    lib.symbols.wxString_Trim(this._ptr, from_right ? 1 : 0);
+  }
+
+  Pad(count: number, ch_pad: number, from_right: boolean): void {
+    lib.symbols.wxString_Pad(this._ptr, count, ch_pad, from_right ? 1 : 0);
+  }
+
+  Append(str: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof str === "string") __s0 = createWxString(str);
+      lib.symbols.wxString_Append(this._ptr, __s0 ? __s0.ptr : (str as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  AppendStr(text: Pointer): void {
+    lib.symbols.wxString_AppendStr(this._ptr, text);
+  }
+
+  AppendStrLen(text: Pointer, len: number): void {
+    lib.symbols.wxString_AppendStrLen(this._ptr, text, len);
+  }
+
+  AppendChar(ch: number, count: number): void {
+    lib.symbols.wxString_AppendChar(this._ptr, ch, count);
+  }
+
+  Prepend(str: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof str === "string") __s0 = createWxString(str);
+      lib.symbols.wxString_Prepend(this._ptr, __s0 ? __s0.ptr : (str as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  Replace(old_text: string | Pointer, new_text: string | Pointer, replace_all: boolean): number {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof old_text === "string") __s0 = createWxString(old_text);
+      if (typeof new_text === "string") __s1 = createWxString(new_text);
+      return lib.symbols.wxString_Replace(this._ptr, __s0 ? __s0.ptr : (old_text as Pointer), __s1 ? __s1.ptr : (new_text as Pointer), replace_all ? 1 : 0);
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
+  }
+
+  Remove(pos: number): void {
+    lib.symbols.wxString_Remove(this._ptr, pos);
+  }
+
+  RemoveRange(start: number, len: number): void {
+    lib.symbols.wxString_RemoveRange(this._ptr, start, len);
+  }
+
+  RemoveLast(count: number): void {
+    lib.symbols.wxString_RemoveLast(this._ptr, count);
+  }
+
+  AssignFromUTF8(utf8: Pointer, len: number): void {
+    lib.symbols.wxString_AssignFromUTF8(this._ptr, utf8, len);
+  }
+
+  AssignFromUTF8Unchecked(utf8: Pointer, len: number): void {
+    lib.symbols.wxString_AssignFromUTF8Unchecked(this._ptr, utf8, len);
+  }
+
+  ToInt(value: Pointer): boolean {
+    return (lib.symbols.wxString_ToInt(this._ptr, value) as number) !== 0;
+  }
+
+  ToUInt(value: Pointer): boolean {
+    return (lib.symbols.wxString_ToUInt(this._ptr, value) as number) !== 0;
+  }
+
+  ToULong(value: Pointer): boolean {
+    return (lib.symbols.wxString_ToULong(this._ptr, value) as number) !== 0;
+  }
+
+  ToULongLong(value: Pointer): boolean {
+    return (lib.symbols.wxString_ToULongLong(this._ptr, value) as number) !== 0;
+  }
+
+  ToCLong(value: Pointer): boolean {
+    return (lib.symbols.wxString_ToCLong(this._ptr, value) as number) !== 0;
+  }
+
+  ToCULong(value: Pointer): boolean {
+    return (lib.symbols.wxString_ToCULong(this._ptr, value) as number) !== 0;
+  }
+
+  ToCDouble(value: Pointer): boolean {
+    return (lib.symbols.wxString_ToCDouble(this._ptr, value) as number) !== 0;
+  }
+
+  ToAscii(replace_with: number): Pointer {
+    return lib.symbols.wxString_ToAscii(this._ptr, replace_with);
+  }
+
+  To8BitData(): Pointer {
+    return lib.symbols.wxString_To8BitData(this._ptr);
+  }
+
+  ToUTF8(): Pointer {
+    return lib.symbols.wxString_ToUTF8(this._ptr);
+  }
+
 }
 
 export function createWxStringFromBuffer(buffer: Pointer): wxString | null {
@@ -53,6 +461,66 @@ export function createWxStringUTF8(buffer: Pointer): wxString | null {
 
 export function createWxStringLen(buffer: Pointer, len: number): wxString | null {
     const rawPtr = lib.symbols.wxString_CreateLen(buffer, len);
+    if (rawPtr === null) return null;
+    return new wxString(rawPtr);
+}
+
+export function createWxStringDefault(): wxString | null {
+    const rawPtr = lib.symbols.wxString_CreateDefault();
+    if (rawPtr === null) return null;
+    return new wxString(rawPtr);
+}
+
+export function createWxStringFromChar(ch: number, count: number): wxString | null {
+    const rawPtr = lib.symbols.wxString_CreateFromChar(ch, count);
+    if (rawPtr === null) return null;
+    return new wxString(rawPtr);
+}
+
+export function createWxStringCopy(str: string | Pointer): wxString | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof str === "string") __s0 = createWxString(str);
+      const rawPtr = lib.symbols.wxString_CreateCopy(__s0 ? __s0.ptr : (str as Pointer));
+      if (rawPtr === null) return null;
+      return new wxString(rawPtr);
+    } finally {
+      __s0?.Delete();
+    }
+}
+
+export function createWxStringCopyLen(str: string | Pointer, len: number): wxString | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof str === "string") __s0 = createWxString(str);
+      const rawPtr = lib.symbols.wxString_CreateCopyLen(__s0 ? __s0.ptr : (str as Pointer), len);
+      if (rawPtr === null) return null;
+      return new wxString(rawPtr);
+    } finally {
+      __s0?.Delete();
+    }
+}
+
+export function createWxStringCopySub(str: string | Pointer, pos: number, len: number): wxString | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof str === "string") __s0 = createWxString(str);
+      const rawPtr = lib.symbols.wxString_CreateCopySub(__s0 ? __s0.ptr : (str as Pointer), pos, len);
+      if (rawPtr === null) return null;
+      return new wxString(rawPtr);
+    } finally {
+      __s0?.Delete();
+    }
+}
+
+export function createWxStringRange(first: Pointer, last: Pointer): wxString | null {
+    const rawPtr = lib.symbols.wxString_CreateRange(first, last);
+    if (rawPtr === null) return null;
+    return new wxString(rawPtr);
+}
+
+export function createWxStringRepeat(count: number, ch: number): wxString | null {
+    const rawPtr = lib.symbols.wxString_CreateRepeat(count, ch);
     if (rawPtr === null) return null;
     return new wxString(rawPtr);
 }

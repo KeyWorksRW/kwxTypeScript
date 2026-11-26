@@ -22,6 +22,14 @@ export class wxContextHelp extends wxObject {
     this.Delete();
   }
 
+  EventLoop(): boolean {
+    return (lib.symbols.wxContextHelp_EventLoop(this._ptr) as number) !== 0;
+  }
+
+  SetStatus(status: boolean): void {
+    lib.symbols.wxContextHelp_SetStatus(this._ptr, status ? 1 : 0);
+  }
+
   BeginContextHelp(win: Pointer): boolean {
     return (lib.symbols.wxContextHelp_BeginContextHelp(this._ptr, win) as number) !== 0;
   }

@@ -3,19 +3,11 @@
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
+import { wxAuiSerializer } from "./wxAuiSerializer_gen.ts";
 
-export class kwxAuiSerializer {
-  protected readonly _ptr: Pointer;
-  protected _borrowed: boolean = false;
-  protected _disposed: boolean = false;
-
-  constructor(ptr: Pointer, borrowed: boolean = false) {
-    this._ptr = ptr;
-    this._borrowed = borrowed;
-  }
-
+export class kwxAuiSerializer extends wxAuiSerializer {
   /** Returns the underlying native pointer. */
-  get ptr(): Pointer {
+  override get ptr(): Pointer {
     return this._ptr;
   }
 
@@ -69,27 +61,27 @@ export class kwxAuiSerializer {
     lib.symbols.kwxAuiSerializer_SetOnAfterSaveNotebook(this._ptr, pFunction);
   }
 
-  BeforeSave(): void {
+  override BeforeSave(): void {
     lib.symbols.kwxAuiSerializer_BeforeSave(this._ptr);
   }
 
-  BeforeSavePanes(): void {
+  override BeforeSavePanes(): void {
     lib.symbols.kwxAuiSerializer_BeforeSavePanes(this._ptr);
   }
 
-  AfterSavePanes(): void {
+  override AfterSavePanes(): void {
     lib.symbols.kwxAuiSerializer_AfterSavePanes(this._ptr);
   }
 
-  BeforeSaveNotebooks(): void {
+  override BeforeSaveNotebooks(): void {
     lib.symbols.kwxAuiSerializer_BeforeSaveNotebooks(this._ptr);
   }
 
-  AfterSaveNotebooks(): void {
+  override AfterSaveNotebooks(): void {
     lib.symbols.kwxAuiSerializer_AfterSaveNotebooks(this._ptr);
   }
 
-  AfterSave(): void {
+  override AfterSave(): void {
     lib.symbols.kwxAuiSerializer_AfterSave(this._ptr);
   }
 

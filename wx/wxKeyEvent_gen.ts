@@ -48,7 +48,7 @@ export class wxKeyEvent extends wxEvent {
   GetPosition(): wxPoint | null {
     const rawPtr = lib.symbols.wxKeyEvent_GetPosition(this._ptr);
     if (rawPtr === null) return null;
-    return new wxPoint(rawPtr, true);
+    return new wxPoint(rawPtr);
   }
 
   GetX(): number {
@@ -77,6 +77,46 @@ export class wxKeyEvent extends wxEvent {
 
   ShiftDown(): boolean {
     return (lib.symbols.wxKeyEvent_ShiftDown(this._ptr) as number) !== 0;
+  }
+
+  GetPositionLong(x: Pointer, y: Pointer): void {
+    lib.symbols.wxKeyEvent_GetPositionLong(this._ptr, x, y);
+  }
+
+  CmdDown(): boolean {
+    return (lib.symbols.wxKeyEvent_CmdDown(this._ptr) as number) !== 0;
+  }
+
+  HasAnyModifiers(): boolean {
+    return (lib.symbols.wxKeyEvent_HasAnyModifiers(this._ptr) as number) !== 0;
+  }
+
+  RawControlDown(): boolean {
+    return (lib.symbols.wxKeyEvent_RawControlDown(this._ptr) as number) !== 0;
+  }
+
+  SetAltDown(down: boolean): void {
+    lib.symbols.wxKeyEvent_SetAltDown(this._ptr, down ? 1 : 0);
+  }
+
+  SetControlDown(down: boolean): void {
+    lib.symbols.wxKeyEvent_SetControlDown(this._ptr, down ? 1 : 0);
+  }
+
+  SetMetaDown(down: boolean): void {
+    lib.symbols.wxKeyEvent_SetMetaDown(this._ptr, down ? 1 : 0);
+  }
+
+  SetRawControlDown(down: boolean): void {
+    lib.symbols.wxKeyEvent_SetRawControlDown(this._ptr, down ? 1 : 0);
+  }
+
+  SetShiftDown(down: boolean): void {
+    lib.symbols.wxKeyEvent_SetShiftDown(this._ptr, down ? 1 : 0);
+  }
+
+  SetUnicodeChar(uc: number): void {
+    lib.symbols.wxKeyEvent_SetUnicodeChar(this._ptr, uc);
   }
 
 }

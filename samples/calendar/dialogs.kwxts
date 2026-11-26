@@ -184,10 +184,9 @@ export function showTimeDialog(parent: Pointer): wxDateTime | null
         return null;
     }
 
-    // wxTimePickerCtrl(this, wxID_ANY): the default style is 0. kwxFFI's
-    // wxTimePickerCtrl_Create takes the style as a plain number, not a bigint.
+    // wxTimePickerCtrl(this, wxID_ANY): the default style is 0.
     const picker = createWxTimePickerCtrl(
-        dialog.ptr, ID_ANY, null, -1, -1, -1, -1, 0,
+        dialog.ptr, ID_ANY, null, -1, -1, -1, -1, 0n,
     );
     if (!picker)
     {

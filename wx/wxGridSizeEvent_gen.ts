@@ -4,6 +4,7 @@ import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxNotifyEvent } from "./wxNotifyEvent_gen.ts";
+import { wxEvent } from "./wxEvent_gen.ts";
 import { wxPoint } from "./wxPoint_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
@@ -13,6 +14,52 @@ export class wxGridSizeEvent extends wxNotifyEvent {
     return this._ptr;
   }
 
+  Clone(): wxEvent | null {
+    const rawPtr = lib.symbols.wxGridSizeEvent_Clone(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxEvent(rawPtr, true);
+  }
+
+  CmdDown(): boolean {
+    return (lib.symbols.wxGridSizeEvent_CmdDown(this._ptr) as number) !== 0;
+  }
+
+  GetModifiers(): number {
+    return lib.symbols.wxGridSizeEvent_GetModifiers(this._ptr);
+  }
+
+  HasAnyModifiers(): boolean {
+    return (lib.symbols.wxGridSizeEvent_HasAnyModifiers(this._ptr) as number) !== 0;
+  }
+
+  HasModifiers(): boolean {
+    return (lib.symbols.wxGridSizeEvent_HasModifiers(this._ptr) as number) !== 0;
+  }
+
+  RawControlDown(): boolean {
+    return (lib.symbols.wxGridSizeEvent_RawControlDown(this._ptr) as number) !== 0;
+  }
+
+  SetAltDown(down: boolean): void {
+    lib.symbols.wxGridSizeEvent_SetAltDown(this._ptr, down ? 1 : 0);
+  }
+
+  SetControlDown(down: boolean): void {
+    lib.symbols.wxGridSizeEvent_SetControlDown(this._ptr, down ? 1 : 0);
+  }
+
+  SetMetaDown(down: boolean): void {
+    lib.symbols.wxGridSizeEvent_SetMetaDown(this._ptr, down ? 1 : 0);
+  }
+
+  SetRawControlDown(down: boolean): void {
+    lib.symbols.wxGridSizeEvent_SetRawControlDown(this._ptr, down ? 1 : 0);
+  }
+
+  SetShiftDown(down: boolean): void {
+    lib.symbols.wxGridSizeEvent_SetShiftDown(this._ptr, down ? 1 : 0);
+  }
+
   GetRowOrCol(): number {
     return lib.symbols.wxGridSizeEvent_GetRowOrCol(this._ptr);
   }
@@ -20,7 +67,7 @@ export class wxGridSizeEvent extends wxNotifyEvent {
   GetPosition(): wxPoint | null {
     const rawPtr = lib.symbols.wxGridSizeEvent_GetPosition(this._ptr);
     if (rawPtr === null) return null;
-    return new wxPoint(rawPtr, true);
+    return new wxPoint(rawPtr);
   }
 
   ControlDown(): boolean {

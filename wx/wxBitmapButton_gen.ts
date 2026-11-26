@@ -4,6 +4,7 @@ import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxButton } from "./wxButton_gen.ts";
+import { wxBitmap } from "./wxBitmap_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
 export class wxBitmapButton extends wxButton {
@@ -12,20 +13,48 @@ export class wxBitmapButton extends wxButton {
     return this._ptr;
   }
 
-  GetBitmapDisabled(ref: Pointer): void {
-    lib.symbols.wxBitmapButton_GetBitmapDisabled(this._ptr, ref);
+  override GetBitmapDisabled(ref: Pointer): void;
+  override GetBitmapDisabled(): wxBitmap | null;
+  override GetBitmapDisabled(ref?: Pointer): void | wxBitmap | null {
+    if (arguments.length === 1) {
+      lib.symbols.wxBitmapButton_GetBitmapDisabled(this._ptr, ref as Pointer);
+    }
+    else {
+      return super.GetBitmapDisabled();
+    }
   }
 
-  GetBitmapFocus(ref: Pointer): void {
-    lib.symbols.wxBitmapButton_GetBitmapFocus(this._ptr, ref);
+  override GetBitmapFocus(ref: Pointer): void;
+  override GetBitmapFocus(): wxBitmap | null;
+  override GetBitmapFocus(ref?: Pointer): void | wxBitmap | null {
+    if (arguments.length === 1) {
+      lib.symbols.wxBitmapButton_GetBitmapFocus(this._ptr, ref as Pointer);
+    }
+    else {
+      return super.GetBitmapFocus();
+    }
   }
 
-  GetBitmapLabel(ref: Pointer): void {
-    lib.symbols.wxBitmapButton_GetBitmapLabel(this._ptr, ref);
+  override GetBitmapLabel(ref: Pointer): void;
+  override GetBitmapLabel(): wxBitmap | null;
+  override GetBitmapLabel(ref?: Pointer): void | wxBitmap | null {
+    if (arguments.length === 1) {
+      lib.symbols.wxBitmapButton_GetBitmapLabel(this._ptr, ref as Pointer);
+    }
+    else {
+      return super.GetBitmapLabel();
+    }
   }
 
-  GetBitmapSelected(ref: Pointer): void {
-    lib.symbols.wxBitmapButton_GetBitmapSelected(this._ptr, ref);
+  override GetBitmapSelected(ref: Pointer): void;
+  override GetBitmapSelected(): wxBitmap | null;
+  override GetBitmapSelected(ref?: Pointer): void | wxBitmap | null {
+    if (arguments.length === 1) {
+      lib.symbols.wxBitmapButton_GetBitmapSelected(this._ptr, ref as Pointer);
+    }
+    else {
+      return super.GetBitmapSelected();
+    }
   }
 
   GetMarginX(): number {
@@ -36,20 +65,36 @@ export class wxBitmapButton extends wxButton {
     return lib.symbols.wxBitmapButton_GetMarginY(this._ptr);
   }
 
-  SetBitmapDisabled(disabled: Pointer): void {
+  override SetBitmapDisabled(disabled: Pointer): void {
     lib.symbols.wxBitmapButton_SetBitmapDisabled(this._ptr, disabled);
   }
 
-  SetBitmapFocus(focus: Pointer): void {
+  override SetBitmapFocus(focus: Pointer): void {
     lib.symbols.wxBitmapButton_SetBitmapFocus(this._ptr, focus);
   }
 
-  SetBitmapLabel(bitmap: Pointer): void {
+  override SetBitmapLabel(bitmap: Pointer): void {
     lib.symbols.wxBitmapButton_SetBitmapLabel(this._ptr, bitmap);
   }
 
-  SetBitmapSelected(sel: Pointer): void {
+  override SetBitmapSelected(sel: Pointer): void {
     lib.symbols.wxBitmapButton_SetBitmapSelected(this._ptr, sel);
+  }
+
+  SetBitmapDisabledBundle(disabled: Pointer): void {
+    lib.symbols.wxBitmapButton_SetBitmapDisabledBundle(this._ptr, disabled);
+  }
+
+  SetBitmapFocusBundle(focus: Pointer): void {
+    lib.symbols.wxBitmapButton_SetBitmapFocusBundle(this._ptr, focus);
+  }
+
+  SetBitmapLabelBundle(bitmap: Pointer): void {
+    lib.symbols.wxBitmapButton_SetBitmapLabelBundle(this._ptr, bitmap);
+  }
+
+  SetBitmapSelectedBundle(sel: Pointer): void {
+    lib.symbols.wxBitmapButton_SetBitmapSelectedBundle(this._ptr, sel);
   }
 
   SetMargins(x: number, y: number): void {
@@ -60,6 +105,12 @@ export class wxBitmapButton extends wxButton {
 
 export function createWxBitmapButton(parent: Pointer, id: number, bitmap: Pointer, left: number, top: number, width: number, height: number, style: number): wxBitmapButton | null {
     const rawPtr = lib.symbols.wxBitmapButton_Create(parent, id, bitmap, left, top, width, height, style);
+    if (rawPtr === null) return null;
+    return new wxBitmapButton(rawPtr);
+}
+
+export function createWxBitmapButtonWithBundle(parent: Pointer, id: number, bitmap: Pointer, left: number, top: number, width: number, height: number, style: number): wxBitmapButton | null {
+    const rawPtr = lib.symbols.wxBitmapButton_CreateWithBundle(parent, id, bitmap, left, top, width, height, style);
     if (rawPtr === null) return null;
     return new wxBitmapButton(rawPtr);
 }

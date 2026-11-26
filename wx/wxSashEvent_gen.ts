@@ -3,11 +3,11 @@
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
-import { wxEvent } from "./wxEvent_gen.ts";
+import { wxCommandEvent } from "./wxCommandEvent_gen.ts";
 import { wxRect } from "./wxRect_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
-export class wxSashEvent extends wxEvent {
+export class wxSashEvent extends wxCommandEvent {
   /** Returns the underlying native pointer. */
   override get ptr(): Pointer {
     return this._ptr;
@@ -16,7 +16,7 @@ export class wxSashEvent extends wxEvent {
   GetDragRect(): wxRect | null {
     const rawPtr = lib.symbols.wxSashEvent_GetDragRect(this._ptr);
     if (rawPtr === null) return null;
-    return new wxRect(rawPtr, true);
+    return new wxRect(rawPtr);
   }
 
   GetDragStatus(): number {

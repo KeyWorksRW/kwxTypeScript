@@ -42,8 +42,8 @@ export class wxListEvent extends wxNotifyEvent {
     return lib.symbols.wxListEvent_GetColumn(this._ptr);
   }
 
-  GetData(): number {
-    return lib.symbols.wxListEvent_GetData(this._ptr);
+  GetData(): bigint {
+    return lib.symbols.wxListEvent_GetData(this._ptr) as bigint;
   }
 
   GetImage(): number {
@@ -61,7 +61,7 @@ export class wxListEvent extends wxNotifyEvent {
   GetLabel(): wxString | null {
     const rawPtr = lib.symbols.wxListEvent_GetLabel(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   GetMask(): number {
@@ -71,13 +71,37 @@ export class wxListEvent extends wxNotifyEvent {
   GetPoint(): wxPoint | null {
     const rawPtr = lib.symbols.wxListEvent_GetPoint(this._ptr);
     if (rawPtr === null) return null;
-    return new wxPoint(rawPtr, true);
+    return new wxPoint(rawPtr);
   }
 
   GetText(): wxString | null {
     const rawPtr = lib.symbols.wxListEvent_GetText(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
+  }
+
+  SetCacheFrom(cacheFrom: bigint): void {
+    lib.symbols.wxListEvent_SetCacheFrom(this._ptr, cacheFrom);
+  }
+
+  SetCacheTo(cacheTo: bigint): void {
+    lib.symbols.wxListEvent_SetCacheTo(this._ptr, cacheTo);
+  }
+
+  SetColumn(col: number): void {
+    lib.symbols.wxListEvent_SetColumn(this._ptr, col);
+  }
+
+  SetEditCanceled(editCancelled: boolean): void {
+    lib.symbols.wxListEvent_SetEditCanceled(this._ptr, editCancelled ? 1 : 0);
+  }
+
+  SetIndex(index: bigint): void {
+    lib.symbols.wxListEvent_SetIndex(this._ptr, index);
+  }
+
+  SetKeyCode(code: number): void {
+    lib.symbols.wxListEvent_SetKeyCode(this._ptr, code);
   }
 
 }

@@ -38,7 +38,6 @@ import {
     createWxXmlNode,
     kwxAuiDeserializer,
     kwxAuiSerializer,
-    lib,
     LogError,
     LogWarning,
     readAndDeleteWxString,
@@ -48,11 +47,13 @@ import {
     wrapWxAuiPaneInfo,
     wrapWxAuiPaneLayoutInfo,
     wrapWxAuiTabLayoutInfo,
-    wrapWxArrayInt,
     wrapWxkwxAuiCallbackResult,
     wrapWxkwxAuiOrphanedPage,
+    wxArrayInt,
     wxAuiPaneLayoutInfo,
     wxAuiTabLayoutInfo,
+    wxPoint,
+    wxSize,
     wxString,
     wxXmlDocument,
     wxXmlNode,
@@ -196,9 +197,7 @@ function addRectChild(
 }
 
 /** Reads wxAuiPaneLayoutInfo::GetFloatingPos() and releases the allocation. */
-function pointOf(
-    point: { GetX(): number; GetY(): number; ptr: Pointer } | null,
-): { x: number; y: number }
+function pointOf(point: wxPoint | null): { x: number; y: number }
 {
     if (!point)
     {
@@ -207,14 +206,12 @@ function pointOf(
 
     const x = point.GetX();
     const y = point.GetY();
-    lib.symbols.wxPoint_Delete(point.ptr);
+    point.Delete();
     return { x, y };
 }
 
 /** Reads a size getter and releases the allocation. */
-function sizeOf(
-    size: { GetWidth(): number; GetHeight(): number; ptr: Pointer } | null,
-): { w: number; h: number }
+function sizeOf(size: wxSize | null): { w: number; h: number }
 {
     if (!size)
     {
@@ -223,32 +220,27 @@ function sizeOf(
 
     const w = size.GetWidth();
     const h = size.GetHeight();
-    lib.symbols.wxSize_Delete(size.ptr);
+    size.Delete();
     return { w, h };
 }
 
 /**
- * Reads a wxArrayInt created by a native "Get..." accessor and deletes it.
- *
- * As with the string getters, the generated wrapper flags the array borrowed
- * while the native function allocates it, so the allocation is paired here with
- * wxArrayInt_Delete instead of being leaked.
+ * Reads a wxArrayInt returned by a native "Get..." accessor and deletes it.
  */
-function takeIntArray(ptr: Pointer): number[]
+function takeIntArray(array: wxArrayInt | null): number[]
 {
-    if (!ptr)
+    if (!array)
     {
         return [];
     }
 
-    const array = wrapWxArrayInt(ptr);
     const values: number[] = [];
     for (let index = 0; index < array.GetCount(); ++index)
     {
         values.push(array.Item(index));
     }
 
-    lib.symbols.wxArrayInt_Delete(ptr);
+    array.Delete();
     return values;
 }
 
@@ -396,10 +388,8 @@ export function createSerializerSession(): SerializerSession | null
 
         addDockLayout(node, tab);
 
-        addPagesList(node, "pages",
-            takeIntArray(lib.symbols.wxAuiTabLayoutInfo_GetPages(tab.ptr)));
-        addPagesList(node, "pinned",
-            takeIntArray(lib.symbols.wxAuiTabLayoutInfo_GetPinned(tab.ptr)));
+        addPagesList(node, "pages", takeIntArray(tab.GetPages()));
+        addPagesList(node, "pinned", takeIntArray(tab.GetPinned()));
 
         addIntChild(node, "active", tab.GetActive());
 

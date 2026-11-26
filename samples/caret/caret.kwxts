@@ -1,32 +1,33 @@
 // caret.kwxts — kwxTypeScript port of wxSamples/src/caret/caret.cpp
 //
-// The wxCaret wxWidgets sample: a frame titled "Caret wxWidgets sample" holding a
-// wxScrolledWindow canvas on which you can type. A blinking caret marks the
-// insertion point; arrow keys / Home / End move it, printable characters are
-// stored in a text grid and drawn on the next paint. The File menu can change the
-// caret blink time, resize the font (and therefore the caret), move the caret to
-// (10, 10) and show an About box. A two-pane status bar shows a welcome message
-// and the panel size in characters.
+// The wxCaret sample: a frame titled "Caret wxWidgets sample" holding a
+// wxScrolledWindow canvas you can type on. A blinking caret marks the insertion
+// point; the arrow keys, Home, End and Return move it, and printable characters
+// are stored in a text grid that the paint handler redraws. The File menu
+// changes the caret blink time, resizes the font (and with it the caret), moves
+// the caret to (10, 10) and shows the About box. A two-pane status bar shows a
+// welcome message and the panel size in characters.
 //
 // Run from the repository root:
 //   bin\Release\kwxts.exe samples\caret\caret.kwxts
 //
-// Direct binding correspondence (no workarounds left):
-//   * wxCaretSuspend cs(this) at caret.cpp:411 → createWxCaretSuspend(canvas.ptr)
-//     in paintCanvas(), released with Delete() after the wxPaintDC, which mirrors
-//     the C++ declaration order (dc destroyed before cs).
-//   * CallAfter(...) at caret.cpp:500 → MyCanvas::OnScroll builds a fresh
-//     wxClosure over the canvas callback and calls wxEvtHandler::CallAfter on the
-//     canvas. kwxFFI's implementation IncRef()s the closure before queueing and
-//     Invoke()s + DecRef()s it inside the queued callable, so the native side owns
-//     that closure: the wrapper is never Delete()d from here.
-//   * EVT_SCROLLWIN is a macro that expands to eight connections (TOP, BOTTOM,
-//     LINEUP, LINEDOWN, PAGEUP, PAGEDOWN, THUMBTRACK, THUMBRELEASE); all eight are
-//     connected to the same handler, as in the original.
+// Binding correspondence (first class everywhere; no raw FFI, no substitutions):
+//   * Every event-table entry becomes an explicit Bind() on the same object with
+//     the same id range and event type. EVT_SCROLLWIN expands to the eight
+//     wxEVT_SCROLLWIN_* events, exactly as the macro does in wx/event.h.
+//   * `wxCaretSuspend cs(this)` at caret.cpp:411 -> createWxCaretSuspend(),
+//     released with Delete() after the wxPaintDC so the destruction order matches
+//     the C++ scope (dc first, then cs).
+//   * `CallAfter(lambda)` at caret.cpp:500 -> canvas.CallAfter(closure). kwxFFI
+//     IncRef()s the closure before queueing and Invoke()s + DecRef()s it inside
+//     the queued callable (src/kwx_wrapper.cpp:346-362), and a wxClosure starts
+//     with m_refcount == 0, so DecRef() frees it once it has run. One closure is
+//     built per scroll event and is never Delete()d here.
+//   * `wxICON(sample)` -> sample.svg, converted from ../sample.xpm, loaded
+//     through wxBitmapBundle_FromSVGFile() at its original 32x32 size.
 
 import {
     BORDER_SUNKEN,
-    BITMAP_TYPE_XPM,
     createWxCaret,
     createWxCaretSuspend,
     createWxClientDC,
@@ -35,12 +36,10 @@ import {
     createWxFontFromInfo,
     createWxFontInfo,
     createWxFrame,
-    createWxIconLoad,
     createWxMenu,
     createWxMenuBar,
     createWxPaintDC,
     createWxScrolledWindow,
-    createWxString,
     DEFAULT_FRAME_STYLE,
     EVT_CHAR,
     EVT_CLOSE_WINDOW,
@@ -59,7 +58,6 @@ import {
     FONTFAMILY_TELETYPE,
     ICON_INFORMATION,
     ID_ANY,
-    initAllImageHandlers,
     initialize,
     K_DOWN,
     K_END,
@@ -69,7 +67,6 @@ import {
     K_RIGHT,
     K_UP,
     kwxMessageBox,
-    lib,
     LogStatus,
     LogStatusWindow,
     OK,
@@ -81,28 +78,30 @@ import {
     SYS_COLOUR_WINDOW,
     wxCaret_GetBlinkTime,
     wxCaret_SetBlinkTime,
-    wxFrame,
+    wxBitmapBundle_FromSVGFile,
+    wxEvent,
+    wxEvtHandler,
     wxGetNumberFromUser,
     wxIsprint,
     wxKeyEvent,
-    wxFont,
-    wxMenu,
-    wxScrolledWindow,
     wxSystemSettings_GetColour,
 } from "kwx";
-import { Callback, exit, platform, Pointer } from "kwx/platform";
+import type { wxClosure, wxFont, wxFrame, wxScrolledWindow } from "kwx";
+import { Callback, exit, platform } from "kwx/platform";
+import type { Pointer } from "kwx/platform";
 
 declare const __dirname: string;
 
+// The application icon, ../sample.xpm, converted to sample.svg: 32x32 pixels.
+const SVG_ICON_SIZE = 32;
+
 // ---------------------------------------------------------------------------
-// IDs
+// IDs — caret.cpp:136-147
 //
-// enum
-// {
-//     Caret_Quit = 1, Caret_About, Caret_SetBlinkTime, Caret_SetFontSize,
-//     Caret_Move,
-//     Caret_Text = 1000     // no control uses it in this sample
-// };
+//     enum { Caret_Quit = 1, Caret_About, Caret_SetBlinkTime, Caret_SetFontSize,
+//            Caret_Move, Caret_Text = 1000 };
+//
+// Caret_Text is unused: no control in this sample takes it.
 // ---------------------------------------------------------------------------
 
 const CARET_QUIT = 1;
@@ -115,75 +114,22 @@ const CARET_MOVE = 5;
 // Helpers
 // ---------------------------------------------------------------------------
 
+/** Absolute path to a file that ships beside this module. */
 function samplePath(name: string): string
 {
     return __dirname.replace(/\\/g, "/") + "/" + name;
 }
 
-/** Call fn with a temporary wxString and release it on every path. */
-function withString(text: string, fn: (ptr: Pointer) => void): void
-{
-    const value = createWxString(text);
-    try
-    {
-        fn(value.ptr);
-    }
-    finally
-    {
-        value.Delete();
-    }
-}
-
-/** Compose several temporary wxStrings and run fn with their pointers. */
-function withStrings<T>(texts: string[], fn: (ptrs: Pointer[]) => T): T
-{
-    const values = texts.map((text) => createWxString(text));
-    try
-    {
-        return fn(values.map((value) => value.ptr));
-    }
-    finally
-    {
-        for (const value of values)
-        {
-            value.Delete();
-        }
-    }
-}
-
-/**
- * kwxFFI's LogStatus() passes the whole wxString as the printf-style format
- * (wxLogStatus(*message)), so a literal '%' would be reinterpreted. Doubling it
- * keeps the visible text identical. Neither message in this sample contains a
- * '%', so the emitted text is unchanged either way.
- */
-function escapeFormat(text: string): string
-{
-    return text.replace(/%/g, "%%");
-}
-
-/** wxLogStatus(message) */
-function logStatus(text: string): void
-{
-    withString(escapeFormat(text), (ptr) => LogStatus(ptr));
-}
-
-/** wxLogStatus(frame, message) */
-function logStatusWindow(frame: wxFrame, text: string): void
-{
-    withString(escapeFormat(text), (ptr) => LogStatusWindow(frame.ptr, ptr));
-}
-
 // ---------------------------------------------------------------------------
-// MyCanvas state (the C++ member fields)
+// MyCanvas state — the C++ member fields of the class at caret.cpp:51-107
 // ---------------------------------------------------------------------------
 
-interface CanvasState
+interface CaretState
 {
     readonly frame: wxFrame;
     readonly canvas: wxScrolledWindow;
 
-    /** wxFont m_font — replaced by SetFontSize() (the old font is released). */
+    /** wxFont m_font — replaced (and released) by setFontSize(). */
     font: wxFont | null;
 
     /** the margin around the text (looks nicer) */
@@ -202,54 +148,53 @@ interface CanvasState
     xChars: number;
     yChars: number;
 
-    /** the text (wxChar *m_text, calloc'd as m_xChars * m_yChars cells) */
-    text: string[];
+    /** m_text: one entry per character cell, "" being the calloc'd NUL. */
+    cells: string[];
 
-    /**
-     * Handler body of the lambda passed to CallAfter() in OnScroll. One fixed
-     * native callback backs every deferred closure, since CallAfter() takes a
-     * fresh wxClosure per call.
-     */
+    /** Handler body of the lambda passed to CallAfter() in onScroll. */
     afterCallback: Callback | null;
 
+    /** Every callback and closure installed on the frame or the canvas. */
     readonly callbacks: Callback[];
+    readonly closures: wxClosure[];
 }
 
 /** CharAt(x, y) — one cell of the text grid. */
-function charAt(state: CanvasState, x: number, y: number): string
+function charAt(state: CaretState, x: number, y: number): string
 {
-    return state.text[x + state.xChars * y] ?? "";
+    return state.cells[x + state.xChars * y] ?? "";
 }
 
-function setCharAt(state: CanvasState, x: number, y: number, ch: string): void
+/** CharAt(x, y) = ch */
+function setCharAt(state: CaretState, x: number, y: number, ch: string): void
 {
-    state.text[x + state.xChars * y] = ch;
+    state.cells[x + state.xChars * y] = ch;
 }
 
-// --- caret movement (the inline MyCanvas methods) --------------------------
+// --- caret movement (the inline MyCanvas methods at caret.cpp:65-73) -------
 
-function home(state: CanvasState): void
+function home(state: CaretState): void
 {
     state.xCaret = 0;
 }
 
-function end(state: CanvasState): void
+function end(state: CaretState): void
 {
     state.xCaret = state.xChars - 1;
 }
 
-function firstLine(state: CanvasState): void
+function firstLine(state: CaretState): void
 {
     state.yCaret = 0;
 }
 
-function lastLine(state: CanvasState): void
+function lastLine(state: CaretState): void
 {
     state.yCaret = state.yChars - 1;
 }
 
-/** if ( !m_xCaret-- ) { End(); PrevLine(); } */
-function prevChar(state: CanvasState): void
+/** void PrevChar() { if ( !m_xCaret-- ) { End(); PrevLine(); } } */
+function prevChar(state: CaretState): void
 {
     if (state.xCaret-- === 0)
     {
@@ -258,8 +203,8 @@ function prevChar(state: CanvasState): void
     }
 }
 
-/** if ( ++m_xCaret == m_xChars ) { Home(); NextLine(); } */
-function nextChar(state: CanvasState): void
+/** void NextChar() { if ( ++m_xCaret == m_xChars ) { Home(); NextLine(); } } */
+function nextChar(state: CaretState): void
 {
     if (++state.xCaret === state.xChars)
     {
@@ -268,8 +213,8 @@ function nextChar(state: CanvasState): void
     }
 }
 
-/** if ( !m_yCaret-- ) LastLine(); */
-function prevLine(state: CanvasState): void
+/** void PrevLine() { if ( !m_yCaret-- ) LastLine(); } */
+function prevLine(state: CaretState): void
 {
     if (state.yCaret-- === 0)
     {
@@ -277,8 +222,8 @@ function prevLine(state: CanvasState): void
     }
 }
 
-/** if ( ++m_yCaret == m_yChars ) FirstLine(); */
-function nextLine(state: CanvasState): void
+/** void NextLine() { if ( ++m_yCaret == m_yChars ) FirstLine(); } */
+function nextLine(state: CaretState): void
 {
     if (++state.yCaret === state.yChars)
     {
@@ -287,11 +232,10 @@ function nextLine(state: CanvasState): void
 }
 
 // ---------------------------------------------------------------------------
-// MyCanvas::CreateCaret / SetFontSize / MoveCaret / DoMoveCaret / ChangeSize
+// MyCanvas::CreateCaret — caret.cpp:327-334
 // ---------------------------------------------------------------------------
 
-/** wxCaret *caret = new wxCaret(this, m_widthChar, m_heightChar); SetCaret(caret); */
-function createCaret(state: CanvasState): void
+function createCaret(state: CaretState): void
 {
     const caret = createWxCaret(state.canvas.ptr, state.widthChar, state.heightChar);
     if (!caret)
@@ -299,16 +243,19 @@ function createCaret(state: CanvasState): void
         return;
     }
 
-    // wxWindowBase::SetCaret() takes ownership (and deletes the previous caret),
-    // so this program never calls Delete() on the caret wrapper.
+    // wxWindowBase::SetCaret() takes ownership and deletes the previous caret,
+    // so this program never Delete()s the caret wrapper.
     state.canvas.SetCaret(caret.ptr);
 
     caret.Move(state.xMargin, state.yMargin);
     caret.Show();
 }
 
-/** MyCanvas::SetFontSize(int fontSize) */
-function setFontSize(state: CanvasState, fontSize: number): void
+// ---------------------------------------------------------------------------
+// MyCanvas::SetFontSize — caret.cpp:336-352
+// ---------------------------------------------------------------------------
+
+function setFontSize(state: CaretState, fontSize: number): void
 {
     // m_font = wxFont(wxFontInfo(fontSize).Family(wxFONTFAMILY_TELETYPE));
     const info = createWxFontInfo(fontSize);
@@ -324,6 +271,7 @@ function setFontSize(state: CanvasState, fontSize: number): void
         return;
     }
 
+    // Assigning to m_font releases the font this program held before.
     state.font?.Delete();
     state.font = font;
 
@@ -332,7 +280,6 @@ function setFontSize(state: CanvasState, fontSize: number): void
     const dc = createWxClientDC(state.canvas.ptr);
     if (!dc)
     {
-        // No DC means no metrics; the C++ code always has a valid one here.
         return;
     }
     dc.SetFont(font.ptr);
@@ -349,8 +296,11 @@ function setFontSize(state: CanvasState, fontSize: number): void
     }
 }
 
-/** MyCanvas::MoveCaret(int x, int y) */
-function moveCaret(state: CanvasState, x: number, y: number): void
+// ---------------------------------------------------------------------------
+// MyCanvas::MoveCaret / DoMoveCaret — caret.cpp:354-368
+// ---------------------------------------------------------------------------
+
+function moveCaret(state: CaretState, x: number, y: number): void
 {
     state.xCaret = x;
     state.yCaret = y;
@@ -358,10 +308,10 @@ function moveCaret(state: CanvasState, x: number, y: number): void
     doMoveCaret(state);
 }
 
-/** MyCanvas::DoMoveCaret() */
-function doMoveCaret(state: CanvasState): void
+function doMoveCaret(state: CaretState): void
 {
-    logStatus(`Caret is at (${state.xCaret}, ${state.yCaret})`);
+    // wxLogStatus("Caret is at (%d, %d)", ...) — pane 0 of the active frame.
+    LogStatus(`Caret is at (${state.xCaret}, ${state.yCaret})`);
 
     const caret = state.canvas.GetCaret();
     if (!caret)
@@ -375,12 +325,23 @@ function doMoveCaret(state: CanvasState): void
     );
 }
 
-/** MyCanvas::ChangeSize() */
-function changeSize(state: CanvasState): void
+// ---------------------------------------------------------------------------
+// MyCanvas::ChangeSize — caret.cpp:377-403
+// ---------------------------------------------------------------------------
+
+function changeSize(state: CaretState): void
 {
+    // The C++ code divides by the character metrics; a DC failure would divide
+    // by zero there, so this port keeps the existing grid instead of crashing.
+    if (state.widthChar <= 0 || state.heightChar <= 0)
+    {
+        return;
+    }
+
     const size = state.canvas.GetClientSize();
     const clientWidth = size ? size.GetWidth() : 0;
     const clientHeight = size ? size.GetHeight() : 0;
+    size?.Delete();
 
     // C++ integer division; every operand is positive here.
     state.xChars = Math.trunc((clientWidth - 2 * state.xMargin) / state.widthChar);
@@ -394,8 +355,8 @@ function changeSize(state: CanvasState): void
         state.yChars = 1;
     }
 
-    // free(m_text); m_text = calloc(m_xChars * m_yChars, sizeof(wxChar));
-    state.text = new Array<string>(state.xChars * state.yChars).fill("");
+    // free(m_text); m_text = (wxChar *)calloc(m_xChars * m_yChars, sizeof(wxChar));
+    state.cells = new Array<string>(state.xChars * state.yChars).fill("");
 
     // Make the client area scrollable.
     state.canvas.SetScrollbars(
@@ -409,17 +370,16 @@ function changeSize(state: CanvasState): void
     );
 
     // wxFrame *frame = wxDynamicCast(GetParent(), wxFrame);
-    // if ( frame && frame->GetStatusBar() )
+    // if (frame && frame->GetStatusBar())
     //     frame->SetStatusText(msg.Printf("Panel size is (%d, %d)", ...), 1);
     if (state.frame.GetStatusBar())
     {
-        const message = `Panel size is (${state.xChars}, ${state.yChars})`;
-        withString(message, (ptr) => state.frame.SetStatusText(ptr, 1));
+        state.frame.SetStatusText(`Panel size is (${state.xChars}, ${state.yChars})`, 1);
     }
 }
 
 // ---------------------------------------------------------------------------
-// MyCanvas::OnPaint
+// MyCanvas::OnPaint — caret.cpp:409-438
 //
 //     wxCaretSuspend cs(this);
 //     wxPaintDC dc( this );
@@ -429,7 +389,7 @@ function changeSize(state: CanvasState): void
 //     ... draw the text grid ...
 // ---------------------------------------------------------------------------
 
-function paintCanvas(state: CanvasState): void
+function paintCanvas(state: CaretState): void
 {
     // wxCaretSuspend cs(this): hides the caret if it is visible and restores it
     // when the object is deleted, exactly like the C++ RAII object.
@@ -447,7 +407,8 @@ function paintCanvas(state: CanvasState): void
         }
 
         // #if defined(__WXOSX__) || defined(__WXQT__) draws every character
-        // separately; the other platforms accumulate one string per row.
+        // separately; every other platform accumulates one string per row. This
+        // binding has no Qt port, so darwin is the whole macOS/Qt branch.
         const drawPerChar = platform === "darwin";
 
         for (let y = 0; y < state.yChars; y++)
@@ -464,12 +425,11 @@ function paintCanvas(state: CanvasState): void
 
                 if (drawPerChar)
                 {
-                    withString(ch, (ptr) =>
-                        dc.DrawText(
-                            ptr,
-                            state.xMargin + x * state.widthChar,
-                            state.yMargin + y * state.heightChar,
-                        ));
+                    dc.DrawText(
+                        ch,
+                        state.xMargin + x * state.widthChar,
+                        state.yMargin + y * state.heightChar,
+                    );
                 }
                 else
                 {
@@ -479,8 +439,7 @@ function paintCanvas(state: CanvasState): void
 
             if (line.length > 0)
             {
-                withString(line, (ptr) =>
-                    dc.DrawText(ptr, state.xMargin, state.yMargin + y * state.heightChar));
+                dc.DrawText(line, state.xMargin, state.yMargin + y * state.heightChar);
             }
         }
 
@@ -492,28 +451,18 @@ function paintCanvas(state: CanvasState): void
 }
 
 // ---------------------------------------------------------------------------
-// MyCanvas::OnSize / OnChar / OnScroll
+// MyCanvas::OnSize / OnChar / OnScroll — caret.cpp:370-375, 440-509
 // ---------------------------------------------------------------------------
 
-function onCanvasSize(state: CanvasState, eventPtr: Pointer): void
+function onCanvasSize(state: CaretState, eventPtr: Pointer): void
 {
-    if (!eventPtr)
-    {
-        return;
-    }
-
     changeSize(state);
 
-    lib.symbols.wxEvent_Skip(eventPtr, 1);
+    new wxEvent(eventPtr).Skip(true);
 }
 
-function onCanvasChar(state: CanvasState, eventPtr: Pointer): void
+function onCanvasChar(state: CaretState, eventPtr: Pointer): void
 {
-    if (!eventPtr)
-    {
-        return;
-    }
-
     const event = new wxKeyEvent(eventPtr);
 
     switch (event.GetKeyCode())
@@ -548,9 +497,11 @@ function onCanvasChar(state: CanvasState, eventPtr: Pointer): void
             break;
 
         default:
-            if (!event.AltDown() && wxIsprint(event.GetKeyCode()))
+        {
+            const keyCode = event.GetKeyCode();
+            if (!event.AltDown() && wxIsprint(keyCode))
             {
-                const ch = String.fromCharCode(event.GetKeyCode());
+                const ch = String.fromCharCode(keyCode);
                 setCharAt(state, state.xCaret, state.yCaret, ch);
 
                 // wxRect rect(x, y, m_widthChar, m_heightChar);
@@ -569,26 +520,26 @@ function onCanvasChar(state: CanvasState, eventPtr: Pointer): void
             {
                 event.Skip(true);
             }
+            break;
+        }
     }
 
     doMoveCaret(state);
 }
 
 /**
- * MyCanvas::OnScroll — the caret position is refreshed after the scroll has been
- * applied, using wxEvtHandler::CallAfter() with a wxClosure.
+ * MyCanvas::OnScroll — the caret position is refreshed once the scroll has been
+ * applied, through wxEvtHandler::CallAfter().
  */
-function onCanvasScroll(state: CanvasState, eventPtr: Pointer): void
+function onCanvasScroll(state: CaretState, eventPtr: Pointer): void
 {
-    if (!eventPtr)
-    {
-        return;
-    }
-
-    // CallAfter(lambda) — kwxFFI's CallAfter() takes ownership of the closure:
-    // it IncRef()s before queueing and Invoke()s + DecRef()s inside the queued
-    // callable, so a fresh closure is required per event and must not be
-    // Delete()d here.
+    // CallAfter(lambda). kwxFFI/src/kwx_wrapper.cpp:346-362 IncRef()s the closure
+    // before queueing and Invoke()s + DecRef()s it inside the queued callable; a
+    // wxClosure starts life with m_refcount == 0 (kwx_wrapper.cpp:19-24), so the
+    // DecRef() after Invoke() drops the last reference and deletes the object.
+    // A fresh closure is therefore required per event, and it must not be
+    // Delete()d here: the native side owns the final release, and a second free
+    // would be a double delete.
     const body = state.afterCallback;
     if (body)
     {
@@ -599,12 +550,17 @@ function onCanvasScroll(state: CanvasState, eventPtr: Pointer): void
         }
     }
 
-    lib.symbols.wxEvent_Skip(eventPtr, 1);
+    new wxEvent(eventPtr).Skip(true);
 }
 
 /** The body of the CallAfter() lambda in OnScroll. */
-function trackCaretAfterScroll(state: CanvasState): void
+function trackCaretAfterScroll(state: CaretState): void
 {
+    if (state.widthChar <= 0 || state.heightChar <= 0)
+    {
+        return;
+    }
+
     const caret = state.canvas.GetCaret();
     if (!caret)
     {
@@ -619,97 +575,102 @@ function trackCaretAfterScroll(state: CanvasState): void
 
     state.xCaret = Math.trunc((pos.GetX() - state.xMargin) / state.widthChar);
     state.yCaret = Math.trunc((pos.GetY() - state.yMargin) / state.heightChar);
-    logStatus(`Caret is at (${state.xCaret}, ${state.yCaret})`);
+    pos.Delete();
+
+    LogStatus(`Caret is at (${state.xCaret}, ${state.yCaret})`);
 }
 
 // ---------------------------------------------------------------------------
-// Frame
+// Frame construction — MyFrame::MyFrame at caret.cpp:202-233, plus the MyCanvas
+// constructor at caret.cpp:303-320
 // ---------------------------------------------------------------------------
 
-interface CaretFrameState
+/**
+ * SetIcon(wxICON(sample)) from the converted 32x32 sample.svg artwork.
+ * wxBitmapBundle::GetIcon() builds the wxIcon straight from the bundle, and
+ * wxTopLevelWindow::SetIcon() copies it, so both temporaries are freed.
+ */
+function setFrameIcon(frame: wxFrame): void
 {
-    readonly frame: wxFrame;
-    readonly canvas: CanvasState;
-    readonly callbacks: Callback[];
-}
-
-/** menu->Append(id, label, help) with the C++ empty help-string semantics. */
-function appendMenuItem(menu: wxMenu, id: number, label: string, help: string): void
-{
-    if (help.length === 0)
+    const bundle = wxBitmapBundle_FromSVGFile(samplePath("sample.svg"), SVG_ICON_SIZE, SVG_ICON_SIZE);
+    if (!bundle)
     {
-        withString(label, (labelPtr) => menu.Append(id, labelPtr, null, false));
         return;
     }
 
-    withString(label, (labelPtr) =>
+    const icon = bundle.GetIcon(SVG_ICON_SIZE, SVG_ICON_SIZE);
+    if (icon)
     {
-        withString(help, (helpPtr) => menu.Append(id, labelPtr, helpPtr, false));
-    });
+        frame.SetIcon(icon.ptr);
+        icon.Delete();
+    }
+    bundle.Delete();
 }
 
-/** MyFrame::MyFrame() plus the MyCanvas constructor. */
-function createCaretFrame(): CaretFrameState | null
+/** The File menu tree, in the C++ order including both separators. */
+function createFileMenu(): ReturnType<typeof createWxMenu>
 {
-    const title = createWxString("Caret wxWidgets sample");
-    const frame = createWxFrame(
-        null, ID_ANY, title.ptr, 50, 50, 450, 340, DEFAULT_FRAME_STYLE,
-    );
-    title.Delete();
+    // wxMenu *menuFile = new wxMenu;   (title defaults to the empty string)
+    const menuFile = createWxMenu("", 0n);
+    if (!menuFile)
+    {
+        return null;
+    }
 
+    menuFile.Append(CARET_SET_BLINK_TIME, "&Blink time...\tCtrl-B", "", false);
+    menuFile.Append(CARET_SET_FONT_SIZE, "&Font size...\tCtrl-S", "", false);
+    menuFile.Append(CARET_MOVE, "&Move caret\tCtrl-C", "", false);
+    menuFile.AppendSeparator();
+    menuFile.Append(CARET_ABOUT, "&About\tCtrl-A", "Show about dialog", false);
+    menuFile.AppendSeparator();
+    menuFile.Append(CARET_QUIT, "E&xit\tAlt-X", "Quit this program", false);
+
+    return menuFile;
+}
+
+function createCaretFrame(): CaretState | null
+{
+    const frame = createWxFrame(
+        null,
+        ID_ANY,
+        "Caret wxWidgets sample",
+        50,
+        50,
+        450,
+        340,
+        DEFAULT_FRAME_STYLE,
+    );
     if (!frame)
     {
         return null;
     }
 
-    // SetIcon(wxICON(sample)) — the icon ships as sample.xpm next to this file.
-    const iconPath = createWxString(samplePath("sample.xpm"));
-    const icon = createWxIconLoad(iconPath.ptr, BigInt(BITMAP_TYPE_XPM), -1, -1);
-    iconPath.Delete();
-    if (icon)
+    setFrameIcon(frame);
+
+    // wxMenuBar *menuBar = new wxMenuBar; menuBar->Append(menuFile, "&File");
+    const menuFile = createFileMenu();
+    if (!menuFile)
     {
-        if (icon.IsOk())
-        {
-            // wxTopLevelWindow::SetIcon copies the icon.
-            frame.SetIcon(icon.ptr);
-        }
-        icon.Delete();
+        return null;
     }
 
-    // wxMenu *menuFile = new wxMenu;
-    const menuTitle = createWxString("");
-    const menuFile = createWxMenu(menuTitle.ptr, 0n);
-    menuTitle.Delete();
-
-    if (menuFile)
+    const menuBar = createWxMenuBar(0);
+    if (!menuBar)
     {
-        appendMenuItem(menuFile, CARET_SET_BLINK_TIME, "&Blink time...\tCtrl-B", "");
-        appendMenuItem(menuFile, CARET_SET_FONT_SIZE, "&Font size...\tCtrl-S", "");
-        appendMenuItem(menuFile, CARET_MOVE, "&Move caret\tCtrl-C", "");
-        menuFile.AppendSeparator();
-        appendMenuItem(menuFile, CARET_ABOUT, "&About\tCtrl-A", "Show about dialog");
-        menuFile.AppendSeparator();
-        appendMenuItem(menuFile, CARET_QUIT, "E&xit\tAlt-X", "Quit this program");
-
-        const menuBar = createWxMenuBar(0);
-        if (menuBar)
-        {
-            withString("&File", (label) => menuBar.Append(menuFile.ptr, label));
-            frame.SetMenuBar(menuBar.ptr);
-        }
+        return null;
     }
+    menuBar.Append(menuFile.ptr, "&File");
+    frame.SetMenuBar(menuBar.ptr);
 
-    // MyCanvas(parent): wxScrolledWindow(parent, wxID_ANY, wxDefaultPosition,
-    //                                 wxDefaultSize, wxSUNKEN_BORDER)
-    const canvas = createWxScrolledWindow(
-        frame.ptr, ID_ANY, -1, -1, -1, -1, BORDER_SUNKEN,
-    );
+    // m_canvas = new MyCanvas(this): wxScrolledWindow(parent, wxID_ANY,
+    //     wxDefaultPosition, wxDefaultSize, wxSUNKEN_BORDER)
+    const canvas = createWxScrolledWindow(frame.ptr, ID_ANY, -1, -1, -1, -1, BORDER_SUNKEN);
     if (!canvas)
     {
         return null;
     }
 
-    const canvasState: CanvasState = {
+    const state: CaretState = {
         frame,
         canvas,
         font: null,
@@ -721,206 +682,181 @@ function createCaretFrame(): CaretFrameState | null
         yCaret: 0,
         xChars: 0,
         yChars: 0,
-        text: [],
+        cells: [],
         afterCallback: null,
         callbacks: [],
+        closures: [],
     };
 
     // SetBackgroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW));
-    const colour = createWxColourEmpty();
-    if (colour)
+    const background = createWxColourEmpty();
+    if (background)
     {
-        wxSystemSettings_GetColour(SYS_COLOUR_WINDOW, colour.ptr);
-        canvas.SetBackgroundColour(colour.ptr);
-        colour.Delete();
+        wxSystemSettings_GetColour(SYS_COLOUR_WINDOW, background.ptr);
+        canvas.SetBackgroundColour(background.ptr);
+        background.Delete();
     }
 
-    // SetFontSize(12);
-    setFontSize(canvasState, 12);
+    // SetFontSize(12); — GetCaret() is still null, so ChangeSize() is skipped.
+    setFontSize(state, 12);
 
-    // m_xCaret = m_yCaret = m_xChars = m_yChars = 0;
-    canvasState.xCaret = 0;
-    canvasState.yCaret = 0;
-    canvasState.xChars = 0;
-    canvasState.yChars = 0;
-
-    // m_xMargin = m_yMargin = 5;
-    canvasState.xMargin = 5;
-    canvasState.yMargin = 5;
+    // m_xCaret = m_yCaret = m_xChars = m_yChars = 0;  (already initialised)
 
     // CreateCaret();
-    createCaret(canvasState);
+    createCaret(state);
 
-    // CreateStatusBar(2); SetStatusText("Welcome to wxWidgets!");
+    // #if wxUSE_STATUSBAR — always taken in this binding.
+    // CreateStatusBar(2);  SetStatusText("Welcome to wxWidgets!");
     frame.CreateStatusBar(2, STB_DEFAULT_STYLE, ID_ANY);
-    withString("Welcome to wxWidgets!", (ptr) => frame.SetStatusText(ptr, 0));
+    frame.SetStatusText("Welcome to wxWidgets!", 0);
 
-    return { frame, canvas: canvasState, callbacks: [] };
+    return state;
 }
 
 // ---------------------------------------------------------------------------
-// Event tables
+// Event installation — every event-table entry becomes one Bind()
 // ---------------------------------------------------------------------------
 
-function connectFrameEvents(state: CaretFrameState): void
+/**
+ * Installs one single-use wxClosure on `target`, wrapping a handler that already
+ * expects a non-null event pointer.
+ */
+function bindEvent(
+    state: CaretState,
+    target: wxEvtHandler,
+    first: number,
+    last: number,
+    eventType: number,
+    handler: (eventPtr: Pointer) => void,
+): void
 {
-    /** MyFrame::OnQuit — Close(true) */
-    const onQuit = (): void =>
-    {
-        state.frame.Close(true);
-    };
-
-    /** MyFrame::OnAbout */
-    const onAbout = (): void =>
-    {
-        withStrings(
-            ["The caret wxWidgets sample.\n(c) 1999 Vadim Zeitlin", "About Caret"],
-            (ptrs) =>
-            {
-                kwxMessageBox(
-                    ptrs[0], ptrs[1], OK | ICON_INFORMATION, state.frame.ptr, -1, -1,
-                );
-            },
-        );
-    };
-
-    /** MyFrame::OnCaretMove */
-    const onCaretMove = (): void =>
-    {
-        moveCaret(state.canvas, 10, 10);
-    };
-
-    /** MyFrame::OnSetBlinkTime */
-    const onSetBlinkTime = (): void =>
-    {
-        const result = withStrings(
-            [
-                "The caret blink time is the time between two blinks",
-                "Time in milliseconds:",
-                "wxCaret sample",
-            ],
-            (ptrs) => wxGetNumberFromUser(
-                ptrs[0], ptrs[1], ptrs[2],
-                BigInt(wxCaret_GetBlinkTime()), 0n, 10000n, state.frame.ptr, -1, -1,
-            ));
-
-        if (result !== -1n)
+    const callback = new Callback(
+        { parameters: ["pointer", "pointer", "pointer"], result: "void" },
+        (_closureFun: Pointer, _data: Pointer, eventPtr: Pointer) =>
         {
-            wxCaret_SetBlinkTime(Number(result));
-            createCaret(state.canvas);
-            logStatusWindow(state.frame, `Blink time set to ${result} milliseconds.`);
-        }
-    };
-
-    /** MyFrame::OnSetFontSize */
-    const onSetFontSize = (): void =>
-    {
-        const result = withStrings(
-            [
-                "The font size also determines the caret size so\n" +
-                "this demonstrates resizing the caret.",
-                "Font size (in points):",
-                "wxCaret sample",
-            ],
-            (ptrs) => wxGetNumberFromUser(
-                ptrs[0], ptrs[1], ptrs[2], 12n, 1n, 100n, state.frame.ptr, -1, -1,
-            ));
-
-        if (result !== -1n)
-        {
-            setFontSize(state.canvas, Number(result));
-        }
-    };
-
-    const handlers: Array<[number, () => void]> = [
-        [CARET_QUIT, onQuit],
-        [CARET_ABOUT, onAbout],
-        [CARET_SET_BLINK_TIME, onSetBlinkTime],
-        [CARET_SET_FONT_SIZE, onSetFontSize],
-        [CARET_MOVE, onCaretMove],
-    ];
-
-    for (const [id, handler] of handlers)
-    {
-        const callback = new Callback(
-            { parameters: ["pointer", "pointer", "pointer"], result: "void" },
-            (_closureFun, _data, eventPtr) =>
+            // wxClosure sweeps every handler with a null event on teardown.
+            if (!eventPtr)
             {
-                if (!eventPtr)
-                {
-                    return;
-                }
-                handler();
-            },
-        );
-        const closure = createWxClosure(callback.pointer, null)!;
-        lib.symbols.wxEvtHandler_Connect(state.frame.ptr, id, id, EVT_MENU, closure.ptr);
-        state.callbacks.push(callback);
+                return;
+            }
+            handler(eventPtr);
+        },
+    );
+    state.callbacks.push(callback);
+
+    const closure = createWxClosure(callback.pointer, null);
+    if (!closure)
+    {
+        return;
     }
+    state.closures.push(closure);
+
+    // Bind() takes its own reference on the closure through wxCallback, so the
+    // wxClosure is never Delete()d from here; it dies with the connection.
+    target.Bind(first, last, eventType, closure.ptr);
+}
+
+/** MyFrame::OnSetBlinkTime — caret.cpp:255-271 */
+function setBlinkTime(state: CaretState): void
+{
+    // long blinkTime = wxGetNumberFromUser(..., wxCaret::GetBlinkTime(), 0, 10000, this);
+    const blinkTime = wxGetNumberFromUser(
+        "The caret blink time is the time between two blinks",
+        "Time in milliseconds:",
+        "wxCaret sample",
+        BigInt(wxCaret_GetBlinkTime()),
+        0n,
+        10000n,
+        state.frame.ptr,
+        -1,
+        -1,
+    );
+
+    if (blinkTime === -1n)
+    {
+        return;
+    }
+
+    wxCaret_SetBlinkTime(Number(blinkTime));
+    createCaret(state);
+    LogStatusWindow(state.frame.ptr, `Blink time set to ${blinkTime} milliseconds.`);
+}
+
+/** MyFrame::OnSetFontSize — caret.cpp:273-288 */
+function setFontSizeFromUser(state: CaretState): void
+{
+    const fontSize = wxGetNumberFromUser(
+        "The font size also determines the caret size so\n" +
+            "this demonstrates resizing the caret.",
+        "Font size (in points):",
+        "wxCaret sample",
+        12n,
+        1n,
+        100n,
+        state.frame.ptr,
+        -1,
+        -1,
+    );
+
+    if (fontSize === -1n)
+    {
+        return;
+    }
+
+    setFontSize(state, Number(fontSize));
+}
+
+/** MyFrame::OnAbout — caret.cpp:244-248 */
+function showAbout(state: CaretState): void
+{
+    kwxMessageBox(
+        "The caret wxWidgets sample.\n(c) 1999 Vadim Zeitlin",
+        "About Caret",
+        OK | ICON_INFORMATION,
+        state.frame.ptr,
+        -1,
+        -1,
+    );
+}
+
+function bindFrameEvents(state: CaretState): void
+{
+    // wxBEGIN_EVENT_TABLE(MyFrame, wxFrame) ... wxEND_EVENT_TABLE()
+    bindEvent(state, state.frame, CARET_QUIT, CARET_QUIT, EVT_MENU,
+        () => state.frame.Close(true));
+
+    bindEvent(state, state.frame, CARET_ABOUT, CARET_ABOUT, EVT_MENU,
+        () => showAbout(state));
+
+    bindEvent(state, state.frame, CARET_SET_BLINK_TIME, CARET_SET_BLINK_TIME, EVT_MENU,
+        () => setBlinkTime(state));
+
+    bindEvent(state, state.frame, CARET_SET_FONT_SIZE, CARET_SET_FONT_SIZE, EVT_MENU,
+        () => setFontSizeFromUser(state));
+
+    bindEvent(state, state.frame, CARET_MOVE, CARET_MOVE, EVT_MENU,
+        () => moveCaret(state, 10, 10));
 
     // Not in the C++ event table: the canonical bootstrap ends the main loop
     // rather than destroying the frame from inside a close handler.
-    const closeCallback = new Callback(
-        { parameters: ["pointer", "pointer", "pointer"], result: "void" },
-        (_closureFun, _data, eventPtr) =>
-        {
-            if (!eventPtr)
-            {
-                return;
-            }
-            exitMainLoop();
-        },
-    );
-    const closeClosure = createWxClosure(closeCallback.pointer, null)!;
-    lib.symbols.wxEvtHandler_Connect(
-        state.frame.ptr, ID_ANY, ID_ANY, EVT_CLOSE_WINDOW, closeClosure.ptr,
-    );
-    state.callbacks.push(closeCallback);
+    bindEvent(state, state.frame, ID_ANY, ID_ANY, EVT_CLOSE_WINDOW,
+        () => exitMainLoop());
 }
 
-function connectCanvasEvents(state: CaretFrameState): void
+function bindCanvasEvents(state: CaretState): void
 {
-    const canvas = state.canvas;
-    const target = canvas.canvas.ptr;
+    // wxBEGIN_EVENT_TABLE(MyCanvas, wxScrolledWindow)
+    bindEvent(state, state.canvas, ID_ANY, ID_ANY, EVT_PAINT,
+        () => paintCanvas(state));
 
-    // EVT_PAINT(MyCanvas::OnPaint)
-    const paintCallback = new Callback(
-        { parameters: ["pointer", "pointer", "pointer"], result: "void" },
-        (_closureFun, _data, eventPtr) =>
-        {
-            if (!eventPtr)
-            {
-                return;
-            }
-            paintCanvas(canvas);
-        },
-    );
-    const paintClosure = createWxClosure(paintCallback.pointer, null)!;
-    lib.symbols.wxEvtHandler_Connect(target, ID_ANY, ID_ANY, EVT_PAINT, paintClosure.ptr);
+    bindEvent(state, state.canvas, ID_ANY, ID_ANY, EVT_SIZE,
+        (eventPtr) => onCanvasSize(state, eventPtr));
 
-    // EVT_SIZE(MyCanvas::OnSize)
-    const sizeCallback = new Callback(
-        { parameters: ["pointer", "pointer", "pointer"], result: "void" },
-        (_closureFun, _data, eventPtr) => onCanvasSize(canvas, eventPtr),
-    );
-    const sizeClosure = createWxClosure(sizeCallback.pointer, null)!;
-    lib.symbols.wxEvtHandler_Connect(target, ID_ANY, ID_ANY, EVT_SIZE, sizeClosure.ptr);
+    bindEvent(state, state.canvas, ID_ANY, ID_ANY, EVT_CHAR,
+        (eventPtr) => onCanvasChar(state, eventPtr));
 
-    // EVT_CHAR(MyCanvas::OnChar)
-    const charCallback = new Callback(
-        { parameters: ["pointer", "pointer", "pointer"], result: "void" },
-        (_closureFun, _data, eventPtr) => onCanvasChar(canvas, eventPtr),
-    );
-    const charClosure = createWxClosure(charCallback.pointer, null)!;
-    lib.symbols.wxEvtHandler_Connect(target, ID_ANY, ID_ANY, EVT_CHAR, charClosure.ptr);
-
-    // EVT_SCROLLWIN(MyCanvas::OnScroll) — eight individual connections, matching
-    // the macro expansion in wx/event.h.
-    const scrollCallback = new Callback(
-        { parameters: ["pointer", "pointer", "pointer"], result: "void" },
-        (_closureFun, _data, eventPtr) => onCanvasScroll(canvas, eventPtr),
-    );
-
+    // EVT_SCROLLWIN(MyCanvas::OnScroll) — the macro connects all eight
+    // wxEVT_SCROLLWIN_* events to the same handler.
     const scrollEvents = [
         EVT_SCROLLWIN_TOP,
         EVT_SCROLLWIN_BOTTOM,
@@ -931,35 +867,31 @@ function connectCanvasEvents(state: CaretFrameState): void
         EVT_SCROLLWIN_THUMBTRACK,
         EVT_SCROLLWIN_THUMBRELEASE,
     ];
-
     for (const eventType of scrollEvents)
     {
-        const closure = createWxClosure(scrollCallback.pointer, null)!;
-        lib.symbols.wxEvtHandler_Connect(target, ID_ANY, ID_ANY, eventType, closure.ptr);
+        bindEvent(state, state.canvas, ID_ANY, ID_ANY, eventType,
+            (eventPtr) => onCanvasScroll(state, eventPtr));
     }
 
-    // The deferred body of OnScroll's CallAfter() lambda. Kept alive for the
-    // whole event loop because native closures may still reference it.
-    const afterCallback = new Callback(
+    // The deferred body of OnScroll's CallAfter() lambda. It is not bound to any
+    // event: each scroll builds a fresh closure over it, which the native side
+    // frees after running.
+    state.afterCallback = new Callback(
         { parameters: ["pointer", "pointer", "pointer"], result: "void" },
-        (_closureFun, _data, eventPtr) =>
+        (_closureFun: Pointer, _data: Pointer, eventPtr: Pointer) =>
         {
             if (!eventPtr)
             {
                 return;
             }
-            trackCaretAfterScroll(canvas);
+            trackCaretAfterScroll(state);
         },
     );
-    canvas.afterCallback = afterCallback;
-
-    canvas.callbacks.push(
-        paintCallback, sizeCallback, charCallback, scrollCallback, afterCallback,
-    );
+    state.callbacks.push(state.afterCallback);
 }
 
 // ---------------------------------------------------------------------------
-// Bootstrap (MyApp::OnInit)
+// MyApp::OnInit — caret.cpp:180-195
 // ---------------------------------------------------------------------------
 
 export function main(): number
@@ -972,9 +904,6 @@ export function main(): number
 
     setAppName("caret");
 
-    // Needed before createWxIconLoad() reads sample.xpm.
-    initAllImageHandlers();
-
     const state = createCaretFrame();
     if (!state)
     {
@@ -983,22 +912,18 @@ export function main(): number
         return 1;
     }
 
-    connectFrameEvents(state);
-    connectCanvasEvents(state);
+    bindFrameEvents(state);
+    bindCanvasEvents(state);
 
     state.frame.Show();
     setTopWindow(state.frame.ptr);
 
     const exitCode = run();
 
-    // MyCanvas::~MyCanvas() — the canvas (and its caret) belong to the frame;
-    // the font is the only object this program owns directly.
-    state.canvas.font?.Delete();
+    // MyCanvas::~MyCanvas(): the canvas, its caret and its scrollbars belong to
+    // the frame. Only the font and the JS callback slots are owned here.
+    state.font?.Delete();
     for (const callback of state.callbacks)
-    {
-        callback.close();
-    }
-    for (const callback of state.canvas.callbacks)
     {
         callback.close();
     }

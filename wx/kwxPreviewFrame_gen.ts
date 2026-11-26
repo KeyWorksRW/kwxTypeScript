@@ -5,6 +5,7 @@ import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxPreviewFrame } from "./wxPreviewFrame_gen.ts";
 import { wxPreviewCanvas } from "./wxPreviewCanvas_gen.ts";
+import { wxPreviewControlBar } from "./wxPreviewControlBar_gen.ts";
 import { wxPrintPreview } from "./wxPrintPreview_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
@@ -14,8 +15,10 @@ export class kwxPreviewFrame extends wxPreviewFrame {
     return this._ptr;
   }
 
-  GetControlBar(): Pointer {
-    return lib.symbols.kwxPreviewFrame_GetControlBar(this._ptr);
+  override GetControlBar(): wxPreviewControlBar | null {
+    const rawPtr = lib.symbols.kwxPreviewFrame_GetControlBar(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxPreviewControlBar(rawPtr, true);
   }
 
   GetPreviewCanvas(): wxPreviewCanvas | null {

@@ -4,6 +4,8 @@ import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxVListBox } from "./wxVListBox_gen.ts";
+import { wxPoint } from "./wxPoint_gen.ts";
+import { wxWindow } from "./wxWindow_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
 export class wxHtmlListBox extends wxVListBox {
@@ -20,7 +22,7 @@ export class wxHtmlListBox extends wxVListBox {
     lib.symbols.wxHtmlListBox_RefreshRows(this._ptr, from_, toPos);
   }
 
-  RefreshAll(): void {
+  override RefreshAll(): void {
     lib.symbols.wxHtmlListBox_RefreshAll(this._ptr);
   }
 
@@ -38,6 +40,94 @@ export class wxHtmlListBox extends wxVListBox {
 
   SetOnGetSelectedTextColour(pFunction: Pointer): void {
     lib.symbols.wxHtmlListBox_SetOnGetSelectedTextColour(this._ptr, pFunction);
+  }
+
+  override CalcScrolledPosition(coord: number): number {
+    return lib.symbols.wxHtmlListBox_CalcScrolledPosition(this._ptr, coord);
+  }
+
+  override CalcUnscrolledPosition(coord: number): number {
+    return lib.symbols.wxHtmlListBox_CalcUnscrolledPosition(this._ptr, coord);
+  }
+
+  override DisableKeyboardScrolling(): void {
+    lib.symbols.wxHtmlListBox_DisableKeyboardScrolling(this._ptr);
+  }
+
+  override EnablePhysicalScrolling(scrolling: boolean): void {
+    lib.symbols.wxHtmlListBox_EnablePhysicalScrolling(this._ptr, scrolling ? 1 : 0);
+  }
+
+  override GetCurrent(): number {
+    return lib.symbols.wxHtmlListBox_GetCurrent(this._ptr);
+  }
+
+  override SetCurrent(current: number): void {
+    lib.symbols.wxHtmlListBox_SetCurrent(this._ptr, current);
+  }
+
+  override GetMargins(): wxPoint | null {
+    const rawPtr = lib.symbols.wxHtmlListBox_GetMargins(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxPoint(rawPtr);
+  }
+
+  override GetTargetWindow(): wxWindow | null {
+    const rawPtr = lib.symbols.wxHtmlListBox_GetTargetWindow(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxWindow(rawPtr, true);
+  }
+
+  override IsVisible(unit: bigint): boolean {
+    return (lib.symbols.wxHtmlListBox_IsVisible(this._ptr, unit) as number) !== 0;
+  }
+
+  override RefreshSelected(): void {
+    lib.symbols.wxHtmlListBox_RefreshSelected(this._ptr);
+  }
+
+  override RemoveScrollbar(): void {
+    lib.symbols.wxHtmlListBox_RemoveScrollbar(this._ptr);
+  }
+
+  override GetRowCount(): bigint {
+    return lib.symbols.wxHtmlListBox_GetRowCount(this._ptr) as bigint;
+  }
+
+  override SetRowCount(rowCount: bigint): void {
+    lib.symbols.wxHtmlListBox_SetRowCount(this._ptr, rowCount);
+  }
+
+  override GetVisibleBegin(): bigint {
+    return lib.symbols.wxHtmlListBox_GetVisibleBegin(this._ptr) as bigint;
+  }
+
+  override GetVisibleEnd(): bigint {
+    return lib.symbols.wxHtmlListBox_GetVisibleEnd(this._ptr) as bigint;
+  }
+
+  override GetVisibleRowsBegin(): bigint {
+    return lib.symbols.wxHtmlListBox_GetVisibleRowsBegin(this._ptr) as bigint;
+  }
+
+  override GetVisibleRowsEnd(): bigint {
+    return lib.symbols.wxHtmlListBox_GetVisibleRowsEnd(this._ptr) as bigint;
+  }
+
+  override IsRowVisible(row: bigint): boolean {
+    return (lib.symbols.wxHtmlListBox_IsRowVisible(this._ptr, row) as number) !== 0;
+  }
+
+  override ScrollToRow(row: bigint): boolean {
+    return (lib.symbols.wxHtmlListBox_ScrollToRow(this._ptr, row) as number) !== 0;
+  }
+
+  override ScrollRows(rows: number): boolean {
+    return (lib.symbols.wxHtmlListBox_ScrollRows(this._ptr, rows) as number) !== 0;
+  }
+
+  override ScrollRowPages(pages: number): boolean {
+    return (lib.symbols.wxHtmlListBox_ScrollRowPages(this._ptr, pages) as number) !== 0;
   }
 
 }

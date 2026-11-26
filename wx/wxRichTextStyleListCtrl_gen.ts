@@ -70,6 +70,10 @@ export class wxRichTextStyleListCtrl extends wxControl {
     return new wxChoice(rawPtr, true);
   }
 
+  StyleIndexToType(index: number): number {
+    return lib.symbols.wxRichTextStyleListCtrl_StyleIndexToType(this._ptr, index);
+  }
+
 }
 
 export function createWxRichTextStyleListCtrl(parent: Pointer, id: number, x: number, y: number, w: number, h: number, style: bigint): wxRichTextStyleListCtrl | null {

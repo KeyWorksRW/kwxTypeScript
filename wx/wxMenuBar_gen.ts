@@ -2,15 +2,16 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
-import { wxEvtHandler } from "./wxEvtHandler_gen.ts";
+import { wxWindow } from "./wxWindow_gen.ts";
 import { wxFrame } from "./wxFrame_gen.ts";
 import { wxMenu } from "./wxMenu_gen.ts";
 import { wxMenuItem } from "./wxMenuItem_gen.ts";
 import { wxString } from "./wxString_gen.ts";
 import type { wxClosure } from "./wxClosure_gen.ts";
 
-export class wxMenuBar extends wxEvtHandler {
+export class wxMenuBar extends wxWindow {
   /** Returns the underlying native pointer. */
   override get ptr(): Pointer {
     return this._ptr;
@@ -34,8 +35,22 @@ export class wxMenuBar extends wxEvtHandler {
     lib.symbols.wxMenuBar_Detach(this._ptr);
   }
 
-  Append(menu: Pointer, title: Pointer): number {
-    return lib.symbols.wxMenuBar_Append(this._ptr, menu, title);
+  GetHMenu(): Pointer {
+    return lib.symbols.wxMenuBar_GetHMenu(this._ptr);
+  }
+
+  RebuildAccelTable(): void {
+    lib.symbols.wxMenuBar_RebuildAccelTable(this._ptr);
+  }
+
+  Append(menu: Pointer, title: string | Pointer): number {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof title === "string") __s0 = createWxString(title);
+      return lib.symbols.wxMenuBar_Append(this._ptr, menu, __s0 ? __s0.ptr : (title as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   Check(id: number, check: boolean): void {
@@ -46,8 +61,8 @@ export class wxMenuBar extends wxEvtHandler {
     lib.symbols.wxMenuBar_DeletePointer(this._ptr);
   }
 
-  Enable(enable: boolean): number {
-    return lib.symbols.wxMenuBar_Enable(this._ptr, enable ? 1 : 0);
+  override Enable(enable: boolean): boolean {
+    return (lib.symbols.wxMenuBar_Enable(this._ptr, enable ? 1 : 0) as number) !== 0;
   }
 
   EnableItem(id: number, enable: boolean): void {
@@ -64,30 +79,52 @@ export class wxMenuBar extends wxEvtHandler {
     return new wxMenuItem(rawPtr, true);
   }
 
-  FindMenu(title: Pointer): number {
-    return lib.symbols.wxMenuBar_FindMenu(this._ptr, title);
+  FindMenu(title: string | Pointer): number {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof title === "string") __s0 = createWxString(title);
+      return lib.symbols.wxMenuBar_FindMenu(this._ptr, __s0 ? __s0.ptr : (title as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
-  FindMenuItem(menuString: Pointer, itemString: Pointer): number {
-    return lib.symbols.wxMenuBar_FindMenuItem(this._ptr, menuString, itemString);
+  FindMenuItem(menuString: string | Pointer, itemString: string | Pointer): number {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof menuString === "string") __s0 = createWxString(menuString);
+      if (typeof itemString === "string") __s1 = createWxString(itemString);
+      return lib.symbols.wxMenuBar_FindMenuItem(this._ptr, __s0 ? __s0.ptr : (menuString as Pointer), __s1 ? __s1.ptr : (itemString as Pointer));
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
   }
 
   GetHelpString(id: number): wxString | null {
     const rawPtr = lib.symbols.wxMenuBar_GetHelpString(this._ptr, id);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
-  GetLabel(id: number): wxString | null {
-    const rawPtr = lib.symbols.wxMenuBar_GetLabel(this._ptr, id);
-    if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+  override GetLabel(id: number): wxString | null;
+  override GetLabel(): wxString | null;
+  override GetLabel(id?: number): wxString | null {
+    if (arguments.length === 1) {
+      const rawPtr = lib.symbols.wxMenuBar_GetLabel(this._ptr, id as number);
+      if (rawPtr === null) return null;
+      return new wxString(rawPtr);
+    }
+    else {
+      return super.GetLabel();
+    }
   }
 
   GetMenuLabel(pos: number): wxString | null {
     const rawPtr = lib.symbols.wxMenuBar_GetMenuLabel(this._ptr, pos);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   GetMenu(pos: number): wxMenu | null {
@@ -100,16 +137,29 @@ export class wxMenuBar extends wxEvtHandler {
     return lib.symbols.wxMenuBar_GetMenuCount(this._ptr);
   }
 
-  Insert(pos: number, menu: Pointer, title: Pointer): number {
-    return lib.symbols.wxMenuBar_Insert(this._ptr, pos, menu, title);
+  Insert(pos: number, menu: Pointer, title: string | Pointer): number {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof title === "string") __s0 = createWxString(title);
+      return lib.symbols.wxMenuBar_Insert(this._ptr, pos, menu, __s0 ? __s0.ptr : (title as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   IsChecked(id: number): boolean {
     return (lib.symbols.wxMenuBar_IsChecked(this._ptr, id) as number) !== 0;
   }
 
-  IsEnabled(id: number): boolean {
-    return (lib.symbols.wxMenuBar_IsEnabled(this._ptr, id) as number) !== 0;
+  override IsEnabled(id: number): boolean;
+  override IsEnabled(): boolean;
+  override IsEnabled(id?: number): boolean {
+    if (arguments.length === 1) {
+      return (lib.symbols.wxMenuBar_IsEnabled(this._ptr, id as number) as number) !== 0;
+    }
+    else {
+      return super.IsEnabled();
+    }
   }
 
   Remove(pos: number): wxMenu | null {
@@ -118,26 +168,56 @@ export class wxMenuBar extends wxEvtHandler {
     return new wxMenu(rawPtr, true);
   }
 
-  Replace(pos: number, menu: Pointer, title: Pointer): wxMenu | null {
-    const rawPtr = lib.symbols.wxMenuBar_Replace(this._ptr, pos, menu, title);
-    if (rawPtr === null) return null;
-    return new wxMenu(rawPtr, true);
+  Replace(pos: number, menu: Pointer, title: string | Pointer): wxMenu | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof title === "string") __s0 = createWxString(title);
+      const rawPtr = lib.symbols.wxMenuBar_Replace(this._ptr, pos, menu, __s0 ? __s0.ptr : (title as Pointer));
+      if (rawPtr === null) return null;
+      return new wxMenu(rawPtr, true);
+    } finally {
+      __s0?.Delete();
+    }
   }
 
-  SetHelpString(id: number, helpString: Pointer): void {
-    lib.symbols.wxMenuBar_SetHelpString(this._ptr, id, helpString);
+  SetHelpString(id: number, helpString: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof helpString === "string") __s0 = createWxString(helpString);
+      lib.symbols.wxMenuBar_SetHelpString(this._ptr, id, __s0 ? __s0.ptr : (helpString as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
-  SetItemLabel(id: number, label: Pointer): void {
-    lib.symbols.wxMenuBar_SetItemLabel(this._ptr, id, label);
+  SetItemLabel(id: number, label: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof label === "string") __s0 = createWxString(label);
+      lib.symbols.wxMenuBar_SetItemLabel(this._ptr, id, __s0 ? __s0.ptr : (label as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
-  SetLabel(str: Pointer): void {
-    lib.symbols.wxMenuBar_SetLabel(this._ptr, str);
+  override SetLabel(str: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof str === "string") __s0 = createWxString(str);
+      lib.symbols.wxMenuBar_SetLabel(this._ptr, __s0 ? __s0.ptr : (str as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
-  SetMenuLabel(pos: number, label: Pointer): void {
-    lib.symbols.wxMenuBar_SetMenuLabel(this._ptr, pos, label);
+  SetMenuLabel(pos: number, label: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof label === "string") __s0 = createWxString(label);
+      lib.symbols.wxMenuBar_SetMenuLabel(this._ptr, pos, __s0 ? __s0.ptr : (label as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   IsEnabledTop(pos: number): boolean {
@@ -147,7 +227,7 @@ export class wxMenuBar extends wxEvtHandler {
   GetMenuLabelText(pos: number): wxString | null {
     const rawPtr = lib.symbols.wxMenuBar_GetMenuLabelText(this._ptr, pos);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   UpdateMenus(): void {
