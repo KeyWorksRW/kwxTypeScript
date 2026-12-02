@@ -218,27 +218,27 @@ export class wxPlatformInfo {
   }
 
   GetLinuxDistributionInfoId(): Pointer {
-    return lib.symbols.wxPlatformInfo_GetLinuxDistributionInfoId(this._ptr);
+    return lib.symbols.wxPlatformInfo_GetLinuxDistributionInfoId(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetLinuxDistributionInfoRelease(): Pointer {
-    return lib.symbols.wxPlatformInfo_GetLinuxDistributionInfoRelease(this._ptr);
+    return lib.symbols.wxPlatformInfo_GetLinuxDistributionInfoRelease(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetLinuxDistributionInfoCodeName(): Pointer {
-    return lib.symbols.wxPlatformInfo_GetLinuxDistributionInfoCodeName(this._ptr);
+    return lib.symbols.wxPlatformInfo_GetLinuxDistributionInfoCodeName(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetLinuxDistributionInfoDescription(): Pointer {
-    return lib.symbols.wxPlatformInfo_GetLinuxDistributionInfoDescription(this._ptr);
+    return lib.symbols.wxPlatformInfo_GetLinuxDistributionInfoDescription(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetLinuxDistributionInfoParentName(): Pointer {
-    return lib.symbols.wxPlatformInfo_GetLinuxDistributionInfoParentName(this._ptr);
+    return lib.symbols.wxPlatformInfo_GetLinuxDistributionInfoParentName(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetLinuxDistributionInfoParentCodeName(): Pointer {
-    return lib.symbols.wxPlatformInfo_GetLinuxDistributionInfoParentCodeName(this._ptr);
+    return lib.symbols.wxPlatformInfo_GetLinuxDistributionInfoParentCodeName(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
 }

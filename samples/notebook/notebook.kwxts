@@ -10,8 +10,8 @@
 //
 // Differences from the C++ original, forced by the binding (see the final
 // report for details):
-//   * SetIcon(wxICON(sample)) loads the sample's sample.xpm file at run time
-//     instead of using the icon resource compiled into the C++ executable;
+//   * SetIcon(wxICON(sample)) loads the sample's artwork from sample.svg at run
+//     time instead of using the icon resource compiled into the C++ executable;
 //   * the GTK-only GTKAllowDiagnosticsControl() call is guarded by a run-time
 //     platform check instead of #ifdef __WXGTK__.
 
@@ -27,13 +27,12 @@ import {
     BK_HITTEST_ONITEM,
     BK_HITTEST_ONLABEL,
     BK_HITTEST_ONPAGE,
-    BITMAP_TYPE_XPM,
     createWxBitmapBundleArray,
+    createWxIconDefault,
     createWxBoxSizer,
     createWxClosure,
     createWxContextHelp,
     createWxFrame,
-    createWxIconLoad,
     createWxLogTextCtrl,
     createWxMenu,
     createWxMenuBar,
@@ -71,11 +70,9 @@ import {
     ID_ANY,
     ID_EXIT,
     ID_HIGHEST,
-    initAllImageHandlers,
     initialize,
     kwxGetMousePosition,
     kwxMessageBox,
-    lib,
     LogError,
     LogMessage,
     NB_FIXEDWIDTH,
@@ -90,19 +87,22 @@ import {
     TE_MULTILINE,
     TE_READONLY,
     VERTICAL,
+    wrapWxBookCtrlBase,
+    wrapWxWindow,
     wxArtProvider_GetBitmapBundle,
-    wxBitmapBundle,
+    wxBitmapBundle_FromSVGFile,
     wxBitmapBundleArray,
     wxBookCtrlEvent,
     wxBoxSizer,
     wxClosure,
     wxCommandEvent,
     wxFrame,
+    wxIcon,
+    wxLog,
     wxLogTextCtrl,
     wxMenu,
     wxMenuBar,
     wxPanel,
-    wxPoint,
     wxString,
     wxTextCtrl,
     wxLog_SetActiveTarget,
@@ -117,12 +117,7 @@ import {
     ADDED_SUB_PAGE_NAME,
     addPageWithLabel,
     Book,
-    BOOK_AUINOTEBOOK,
-    BOOK_CHOICEBOOK,
-    BOOK_LISTBOOK,
-    BOOK_MAX,
     BOOK_NOTEBOOK,
-    BOOK_SIMPLEBOOK,
     BOOK_TOOLBOOK,
     BOOK_TREEBOOK,
     createBook,
@@ -130,12 +125,12 @@ import {
     createNewPage,
     createPage,
     createUserPage,
-    fromDIP,
+    defaultBorder,
     insertPageWithLabel,
     insertSubPageWithLabel,
     INSERTED_PAGE_NAME,
+    sizeOf,
     VETO_PAGE_NAME,
-    windowSize,
 } from "./books.kwxts";
 
 declare const __dirname: string;
@@ -160,7 +155,9 @@ const ID_BOOK_AUINOTEBOOK = ID_BOOK_TOOLBOOK + 1;
 const ID_BOOK_SIMPLEBOOK = ID_BOOK_AUINOTEBOOK + 1;
 const ID_BOOK_MAX = ID_BOOK_SIMPLEBOOK + 1;
 
-const ID_ORIENT_DEFAULT = ID_BOOK_MAX;
+// ID_BOOK_MAX is the exclusive end of EVT_MENU_RANGE(ID_BOOK_NOTEBOOK,
+// ID_BOOK_MAX), so the orientation group starts one past it.
+const ID_ORIENT_DEFAULT = ID_BOOK_MAX + 1;
 const ID_ORIENT_TOP = ID_ORIENT_DEFAULT + 1;
 const ID_ORIENT_BOTTOM = ID_ORIENT_TOP + 1;
 const ID_ORIENT_LEFT = ID_ORIENT_BOTTOM + 1;
@@ -201,7 +198,7 @@ interface FrameState
     readonly sizerFrame: wxBoxSizer;
     readonly text: wxTextCtrl;
     readonly logTarget: wxLogTextCtrl;
-    readonly logOldTarget: Pointer;
+    readonly logOldTarget: wxLog | null;
     readonly images: wxBitmapBundleArray | null;
 
     book: Book | null;
@@ -265,6 +262,46 @@ function logError(message: string): void
 function setFrameTitle(state: FrameState, title: string): void
 {
     withString(title, (text) => state.frame.SetTitle(text));
+}
+
+// The sample's artwork is 32x32 in both the original XPM and sample.svg.
+const SAMPLE_ICON_SIZE = 32;
+
+/**
+ * SetIcon(wxICON(sample)) — builds the frame icon from sample.svg.
+ *
+ * wxBitmapBundle::FromSVGFile() only produces a usable bundle when wxWidgets
+ * was built with SVG support, so the result is checked with IsOk() and a null
+ * return only means the artwork is unavailable on this build.
+ */
+function createSampleIcon(): wxIcon | null
+{
+    const bundle = wxBitmapBundle_FromSVGFile(
+        samplePath("sample.svg"), SAMPLE_ICON_SIZE, SAMPLE_ICON_SIZE,
+    );
+    if (!bundle)
+    {
+        return null;
+    }
+
+    const bitmap = bundle.GetBitmap(SAMPLE_ICON_SIZE, SAMPLE_ICON_SIZE);
+    bundle.Delete();
+    if (!bitmap)
+    {
+        return null;
+    }
+
+    // wxBitmapBundle_GetBitmap() hands back a new bitmap, so it is ours.
+    const icon = createWxIconDefault();
+    if (!icon)
+    {
+        bitmap.Delete();
+        return null;
+    }
+
+    icon.CopyFromBitmap(bitmap.ptr);
+    bitmap.Delete();
+    return icon;
 }
 
 //-----------------------------------------------------------------------------
@@ -348,6 +385,15 @@ function createMenuBar(type: number, showImages: boolean): wxMenuBar | null
     if (!menuType || !menuOrient || !menuStyle || !menuPageOperations ||
             !menuOperations || !menuFile)
     {
+        // Nothing has been attached yet (AppendSub runs below), so all six
+        // menus are still independent and each one must be freed.
+        for (const menu of [
+            menuType, menuOrient, menuStyle,
+            menuPageOperations, menuOperations, menuFile,
+        ])
+        {
+            menu?.Delete();
+        }
         return null;
     }
 
@@ -423,6 +469,11 @@ function createMenuBar(type: number, showImages: boolean): wxMenuBar | null
     const menuBar = createWxMenuBar(0);
     if (!menuBar)
     {
+        // The bar would have owned the menus; free them instead.
+        for (const menu of [menuFile, menuPageOperations, menuOperations])
+        {
+            menu.Delete();
+        }
         return null;
     }
 
@@ -556,7 +607,7 @@ function recreateBook(state: FrameState): void
     state.book = book;
 
     state.sizerFrame.InsertWindow(
-        0, book.ptr, 5, EXPAND | ALL, fromDIP(state.panel.ptr, 5), null,
+        0, book.ptr, 5, EXPAND | ALL, defaultBorder(), null,
     );
 
     state.sizerFrame.ShowWindow(book.ptr, true, false);
@@ -572,19 +623,20 @@ function createBookImages(): wxBitmapBundleArray | null
         return null;
     }
 
-    const artIds: Pointer[] = [ART_INFORMATION, ART_QUESTION, ART_WARNING, ART_ERROR];
+    // The wxART_* constants are strings in this binding (see
+    // kwx_constants_gen.ts).
+    const artIds: string[] = [ART_INFORMATION, ART_QUESTION, ART_WARNING, ART_ERROR];
     for (const id of artIds)
     {
-        const bundlePtr = wxArtProvider_GetBitmapBundle(id, ART_OTHER, 32, 32);
-        if (!bundlePtr)
+        const bundle = wxArtProvider_GetBitmapBundle(id, ART_OTHER, 32, 32);
+        if (!bundle)
         {
             continue;
         }
 
-        // wxBitmapBundleArray::Add() copies the bundle into the vector.
-        images.Add(bundlePtr);
-
-        const bundle = new wxBitmapBundle(bundlePtr);
+        // wxBitmapBundleArray::Add() copies the bundle into the vector, so the
+        // temporary wrapper below owns and frees the original.
+        images.Add(bundle.ptr);
         bundle.Delete();
     }
 
@@ -622,25 +674,23 @@ function onHitTest(state: FrameState): void
         return;
     }
 
-    const pointPtr = kwxGetMousePosition();
-    if (!pointPtr)
+    const point = kwxGetMousePosition();
+    if (!point)
     {
         return;
     }
 
-    const point = new wxPoint(pointPtr);
     const screenX = point.GetX();
     const screenY = point.GetY();
     point.Delete();
 
     let clientX = screenX;
     let clientY = screenY;
-    const clientPtr = lib.symbols.wxWindow_ScreenToClient2(
-        book.ptr, screenX, screenY,
-    );
-    if (clientPtr)
+    // wxWindow::ScreenToClient(wxPoint&) is exposed as a member returning an
+    // owned wxPoint, so both axes are read from the wrapper.
+    const client = wrapWxWindow(book.ptr).ScreenToClient(screenX, screenY);
+    if (client)
     {
-        const client = new wxPoint(clientPtr);
         clientX = client.GetX();
         clientY = client.GetY();
         client.Delete();
@@ -862,13 +912,13 @@ function onGetPageSize(state: FrameState): void
         return;
     }
 
-    const pagePtr = book.getPage(0);
-    if (!pagePtr)
+    const page = book.getPage(0);
+    if (!page)
     {
         return;
     }
 
-    const sizePage = windowSize(pagePtr);
+    const sizePage = sizeOf(page);
     const sizeBook = book.getSize();
 
     logMessage(
@@ -1027,7 +1077,13 @@ function onBookCtrl(state: FrameState, event: wxBookCtrlEvent): void
     let nameControl = "";
     let veto = "";
     const eventType = event.GetEventType();
+    // NB: the C++ original cannot wxStaticCast here because wxBookCtrlBase is
+    // not in wxRTTI and just static_casts; every generated book wrapper derives
+    // from wxBookCtrlBase, so the borrowed wrapper is the same object.
     const eventObject = event.GetEventObject();
+    const book = eventObject
+        ? wrapWxBookCtrlBase(eventObject.ptr)
+        : null;
 
     for (const entry of BOOK_EVENT_INFO)
     {
@@ -1039,11 +1095,14 @@ function onBookCtrl(state: FrameState, event: wxBookCtrlEvent): void
         {
             const idx = event.GetOldSelection();
 
-            if (idx !== NOT_FOUND && eventObject)
+            if (idx !== NOT_FOUND && book)
             {
-                const oldPageText = readAndDeleteWxString(
-                    lib.symbols.wxBookCtrlBase_GetPageText(eventObject, idx),
-                );
+                // wxBookCtrlBase::GetPageText() returns a wxString* that the
+                // caller owns.
+                const pageText = book.GetPageText(idx);
+                const oldPageText = pageText
+                    ? readAndDeleteWxString(pageText.ptr)
+                    : "";
 
                 if (oldPageText === VETO_PAGE_NAME)
                 {
@@ -1069,9 +1128,7 @@ function onBookCtrl(state: FrameState, event: wxBookCtrlEvent): void
 
     state.num += 1;
 
-    const currentSel = eventObject
-        ? lib.symbols.wxBookCtrlBase_GetSelection(eventObject)
-        : NOT_FOUND;
+    const currentSel = book ? book.GetSelection() : NOT_FOUND;
 
     logMessage(
         "Event #" + state.num + ": " + nameControl + ": " + nameEvent +
@@ -1110,11 +1167,11 @@ function showVetoQuestion(state: FrameState): number
 //-----------------------------------------------------------------------------
 
 /**
- * Registers one menu handler for every menu command. The C++ table uses
- * EVT_MENU_RANGE / EVT_MENU; connecting each concrete ID with EVT_MENU is
- * equivalent because the sample's ranges contain only menu commands.
+ * Registers the EVT_MENU handlers. The C++ table uses EVT_MENU_RANGE / EVT_MENU;
+ * binding each concrete id with EVT_MENU is equivalent because the sample's
+ * ranges contain only menu commands.
  */
-function connectMenuEvents(state: FrameState, callback: Callback): void
+function bindMenuEvents(state: FrameState, callback: Callback): void
 {
     const closure = createWxClosure(callback.pointer, null);
     if (!closure)
@@ -1142,14 +1199,12 @@ function connectMenuEvents(state: FrameState, callback: Callback): void
 
     for (const id of ids)
     {
-        lib.symbols.wxEvtHandler_Connect(
-            state.frame.ptr, id, id, EVT_MENU, closure.ptr,
-        );
+        state.frame.Bind(id, id, EVT_MENU, closure.ptr);
     }
 }
 
 /** Registers the book-control events (EVT_*BOOK_PAGE_CHANGED/CHANGING). */
-function connectBookEvents(
+function bindBookEvents(
     state: FrameState,
     callback: Callback,
 ): void
@@ -1165,15 +1220,13 @@ function connectBookEvents(
     {
         for (const type of [entry.changed, entry.changing])
         {
-            lib.symbols.wxEvtHandler_Connect(
-                state.frame.ptr, ID_ANY, ID_ANY, type, closure.ptr,
-            );
+            state.frame.Bind(ID_ANY, ID_ANY, type, closure.ptr);
         }
     }
 }
 
-/** Connects the two EVT_UPDATE_UI items of EVT_UPDATE_UI_RANGE(). */
-function connectUpdateUIEvents(state: FrameState, callback: Callback): void
+/** Binds the two EVT_UPDATE_UI items of EVT_UPDATE_UI_RANGE(). */
+function bindUpdateUIEvents(state: FrameState, callback: Callback): void
 {
     const closure = createWxClosure(callback.pointer, null);
     if (!closure)
@@ -1184,13 +1237,11 @@ function connectUpdateUIEvents(state: FrameState, callback: Callback): void
 
     for (const id of [ID_ADD_PAGE_BEFORE, ID_ADD_SUB_PAGE])
     {
-        lib.symbols.wxEvtHandler_Connect(
-            state.frame.ptr, id, id, EVT_UPDATE_UI, closure.ptr,
-        );
+        state.frame.Bind(id, id, EVT_UPDATE_UI, closure.ptr);
     }
 }
 
-function connectNotebookEvents(state: FrameState): void
+function bindNotebookEvents(state: FrameState): void
 {
     // EVT_MENU_RANGE / EVT_MENU handlers
     const menuCallback = new Callback(
@@ -1304,7 +1355,7 @@ function connectNotebookEvents(state: FrameState): void
         },
     );
     state.callbacks.push(menuCallback);
-    connectMenuEvents(state, menuCallback);
+    bindMenuEvents(state, menuCallback);
 
     // EVT_NOTEBOOK_PAGE_* / EVT_LISTBOOK_PAGE_* / ... handlers
     const bookCallback = new Callback(
@@ -1319,7 +1370,7 @@ function connectNotebookEvents(state: FrameState): void
         },
     );
     state.callbacks.push(bookCallback);
-    connectBookEvents(state, bookCallback);
+    bindBookEvents(state, bookCallback);
 
     // EVT_UPDATE_UI_RANGE(ID_ADD_PAGE_BEFORE, ID_ADD_SUB_PAGE)
     const updateUICallback = new Callback(
@@ -1335,7 +1386,7 @@ function connectNotebookEvents(state: FrameState): void
         },
     );
     state.callbacks.push(updateUICallback);
-    connectUpdateUIEvents(state, updateUICallback);
+    bindUpdateUIEvents(state, updateUICallback);
 
     // EVT_IDLE
     const idleCallback = new Callback(
@@ -1354,9 +1405,7 @@ function connectNotebookEvents(state: FrameState): void
     if (idleClosure)
     {
         state.closures.push(idleClosure);
-        lib.symbols.wxEvtHandler_Connect(
-            state.frame.ptr, ID_ANY, ID_ANY, EVT_IDLE, idleClosure.ptr,
-        );
+        state.frame.Bind(ID_ANY, ID_ANY, EVT_IDLE, idleClosure.ptr);
     }
 }
 
@@ -1380,13 +1429,10 @@ function createNotebookFrame(): FrameState | null
     frame.SetExtraStyle(BigInt(FRAME_EX_CONTEXTHELP));
 
     // SetIcon(wxICON(sample)): the C++ sample compiles sample.ico (Windows) or
-    // ../sample.xpm (other platforms) into the executable; the same XPM artwork
-    // is loaded from disk here.
-    const iconPath = createWxString(samplePath("sample.xpm"));
-    const icon = createWxIconLoad(
-        iconPath.ptr, BigInt(BITMAP_TYPE_XPM), -1, -1,
-    );
-    iconPath.Delete();
+    // ../sample.xpm (other platforms) into the executable. This port ships that
+    // artwork as sample.svg (the mandatory XPM -> SVG conversion) and loads it
+    // through the SVG bitmap-bundle factory.
+    const icon = createSampleIcon();
     if (icon)
     {
         if (icon.IsOk())
@@ -1440,6 +1486,10 @@ function createNotebookFrame(): FrameState | null
     const sizerFrame = createWxBoxSizer(VERTICAL);
     if (!sizerFrame)
     {
+        // The active log target has already been replaced, so put the previous
+        // one back before failing.
+        wxLog_SetActiveTarget(logOldTarget ? logOldTarget.ptr : null);
+        logTarget.Delete();
         return null;
     }
 
@@ -1482,29 +1532,41 @@ function createNotebookFrame(): FrameState | null
     // sizerFrame->Add(m_text, wxSizerFlags(1).Expand())
     sizerFrame.AddWindow(text.ptr, 1, EXPAND, 0, null);
 
+    // The rest of the C++ constructor (RecreateBook() and the frame sizer) runs
+    // in finishNotebookFrame(), after the event handlers are bound: the C++
+    // event table is installed statically before construction, so the
+    // SetSelection(1) of CreateInitialPages() already reaches OnBookCtrl() and
+    // logs its "Event #1" line.
+    return state;
+}
+
+/** The tail of MyFrame::MyFrame(): RecreateBook(), then the frame sizer. */
+function finishNotebookFrame(state: FrameState): boolean
+{
     recreateBook(state);
 
-    panel.SetSizer(sizerFrame.ptr, true);
-    panel.Layout();
+    state.panel.SetSizer(state.sizerFrame.ptr, true);
+    state.panel.Layout();
 
     const sizer = createWxBoxSizer(VERTICAL);
     if (!sizer)
     {
-        return null;
+        return false;
     }
 
-    sizer.AddWindow(panel.ptr, 1, EXPAND, 0, null);
-    frame.SetSizerAndFit(sizer.ptr, true);
+    sizer.AddWindow(state.panel.ptr, 1, EXPAND, 0, null);
+    state.frame.SetSizerAndFit(sizer.ptr, true);
 
-    return state;
+    return true;
 }
 
 /** `delete wxLog::SetActiveTarget(m_logTargetOld)` from ~MyFrame(). */
 function restoreLogTarget(state: FrameState): void
 {
     // wxLog::SetActiveTarget() is static: it is exposed as a free function
-    // (wxLog_gen.ts itself has no SetActiveTarget method).
-    wxLog_SetActiveTarget(state.logOldTarget);
+    // (wxLog_gen.ts itself has no SetActiveTarget method). It returns the
+    // previous target, which must be handed back as the raw pointer.
+    wxLog_SetActiveTarget(state.logOldTarget ? state.logOldTarget.ptr : null);
 
     state.logTarget.Delete();
 }
@@ -1522,10 +1584,6 @@ export function main(): number
     }
 
     setAppName("notebook");
-
-    // The C++ sample gets its frame icon from compiled-in resources; this port
-    // loads sample.xpm, so the XPM image handler must be registered first.
-    initAllImageHandlers();
 
     // #ifdef __WXGTK__: lets wxWidgets suppress GTK diagnostics while it
     // destroys wxNotebook pages (a no-op on the other ports).
@@ -1549,23 +1607,37 @@ export function main(): number
         return 1;
     }
 
-    connectNotebookEvents(state);
+    // Bound before the initial pages exist, because the C++ event table is in
+    // place before the constructor runs (see finishNotebookFrame()).
+    bindNotebookEvents(state);
+
+    if (!finishNotebookFrame(state))
+    {
+        console.error("notebook: failed to lay out the main frame");
+        restoreLogTarget(state);
+        if (state.images)
+        {
+            state.images.Delete();
+        }
+        shutdown();
+        return 1;
+    }
 
     state.frame.Show();
     setTopWindow(state.frame.ptr);
 
     const exitCode = run();
 
-    restoreLogTarget(state);
-
-    shutdown();
-
-    // The books copy the bundles in SetImages(); the vector itself is owned by
-    // the frame object in the C++ original (m_images) and released here.
+    // wxBitmapBundles are refcounted wxObjects released before teardown; the
+    // books only copied them in SetImages(), so the vector is ours to free.
     if (state.images)
     {
         state.images.Delete();
     }
+
+    restoreLogTarget(state);
+
+    shutdown();
 
     for (const callback of state.callbacks)
     {

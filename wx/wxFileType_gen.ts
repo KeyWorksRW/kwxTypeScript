@@ -39,7 +39,7 @@ export class wxFileType {
       if (typeof verb === "string") __s0 = createWxString(verb);
       if (typeof filename === "string") __s1 = createWxString(filename);
       if (typeof mime_type === "string") __s2 = createWxString(mime_type);
-      return lib.symbols.wxFileType_GetExpandedCommand(this._ptr, __s0 ? __s0.ptr : (verb as Pointer), __s1 ? __s1.ptr : (filename as Pointer), __s2 ? __s2.ptr : (mime_type as Pointer));
+      return lib.symbols.wxFileType_GetExpandedCommand(this._ptr, __s0 ? __s0.ptr : (verb as Pointer), __s1 ? __s1.ptr : (filename as Pointer), __s2 ? __s2.ptr : (mime_type as Pointer));  // caller-owned buffer: free with wxCFree
     } finally {
       __s2?.Delete();
       __s1?.Delete();

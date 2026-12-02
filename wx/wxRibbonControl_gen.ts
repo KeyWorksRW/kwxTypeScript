@@ -6,7 +6,6 @@ import { Pointer } from "kwx/platform";
 import { wxControl } from "./wxControl_gen.ts";
 import { wxRibbonArtProvider } from "./wxRibbonArtProvider_gen.ts";
 import { wxSize } from "./wxSize_gen.ts";
-import type { wxClosure } from "./wxClosure_gen.ts";
 import type { wxRibbonBar } from "./wxRibbonBar_gen.ts";
 
 export class wxRibbonControl extends wxControl {

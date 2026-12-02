@@ -1,7 +1,4 @@
 // spinbtn.kwxts — port of wxSamples/src/widgets/spinbtn.cpp
-//
-// wxSP_VERTICAL / wxSP_HORIZONTAL are not exported by kwx_constants_gen.ts, but
-// wx/defs.h defines them as wxVERTICAL / wxHORIZONTAL, which are bound.
 
 import {
     ALIGN_CENTRE,
@@ -38,6 +35,8 @@ import {
     readAndDeleteWxString,
     RIGHT,
     SP_ARROW_KEYS,
+    SP_HORIZONTAL,
+    SP_VERTICAL,
     SP_WRAP,
     TE_PROCESS_ENTER,
     VERTICAL,
@@ -501,13 +500,11 @@ export class SpinBtnPage extends WidgetsPage
 
         if (this.chkVert?.GetValue())
         {
-            // wxSP_VERTICAL == wxVERTICAL (wx/defs.h).
-            flags |= VERTICAL;
+            flags |= SP_VERTICAL;
         }
         else
         {
-            // wxSP_HORIZONTAL == wxHORIZONTAL.
-            flags |= HORIZONTAL;
+            flags |= SP_HORIZONTAL;
         }
 
         if (this.chkArrowKeys?.GetValue())

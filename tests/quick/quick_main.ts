@@ -16,6 +16,7 @@ import {
     EVT_CLOSE_WINDOW,
     ID_ANY,
     createWxClosure,
+    exitMainLoop,
     initialize,
     initAllImageHandlers,
     run,
@@ -47,19 +48,29 @@ export function main(): number
     frame.Show();
     setTopWindow(frame.ptr);
 
-    // 4. Bind the frame close before running the modal dialog, mirroring the Go runner:
-    //    wxWidgets vetoes a frame close while an app-modal dialog is open, and this
-    //    project never clicks the dialog's OK button, so the close request has to end
-    //    the modal dialog itself. Bind after the generated handler so this one runs
-    //    first, then destroy the frame once the modal loop has unwound.
+    // 4. Bind the frame close before running the modal dialog, mirroring the Go runner and
+    //    tests/quick_port/quick_port_main.ts: wxWidgets vetoes a frame close while an
+    //    app-modal dialog is open, so a close request ends the modal dialog itself. Once the
+    //    dialog is gone -- the drive clicks OK first -- a close request stops the event loop,
+    //    which is what ends the process with code 0.
     const dialog = createQuickDialog(frame.ptr);
     let closeRequested = false;
+    let modalOpen = true;
     const frameCloseCallback = new Callback(
         { parameters: ["pointer", "pointer", "pointer"], result: "void" },
         (_closureFun: Pointer, _data: Pointer, _eventPtr: Pointer) =>
         {
-            closeRequested = true;
-            dialog.EndModal(0);
+            if (modalOpen)
+            {
+                closeRequested = true;
+                modalOpen = false;
+                dialog.EndModal(0);
+                return;
+            }
+            // Destroying the frame from inside its own close handler tears the native window
+            // down while the event is still being dispatched, so stop the loop instead and let
+            // shutdown() dispose of the remaining objects.
+            exitMainLoop();
         },
     );
     const frameCloseClosure = createWxClosure(frameCloseCallback.pointer, null)!;
@@ -67,12 +78,14 @@ export function main(): number
 
     // 5. Run the dialog modally
     dialog.ShowModal();
+    modalOpen = false;
 
     if (closeRequested)
     {
-        // The frame is destroyed before the event loop ever starts; returning here lets the
-        // process exit with 0. Do not call shutdown(): the pending close event would re-enter
-        // the handler after the JS context is gone.
+        // The modal loop unwound because the frame was closed: destroy the frame and leave
+        // without entering the main loop, so the process exits with 0. Do not call
+        // shutdown(): the pending close event would re-enter the handler after the JS
+        // context is gone.
         frame.Destroy();
         return 0;
     }

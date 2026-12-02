@@ -1,8 +1,4 @@
 // dirpicker.kwxts — port of wxSamples/src/widgets/dirpicker.cpp
-//
-// wxDirPickerCtrl does not derive from wxWindow in the bindings, so the
-// wrapper goes through wrapWxWindow() for GetWidget()/sizer insertion and the
-// owned window is destroyed through a plain wxWindow view.
 
 import {
     ALIGN_CENTRE_HORIZONTAL,
@@ -159,14 +155,20 @@ export class DirPickerPage extends WidgetsPage
                 const path = event.GetPath();
                 const dirName = this.dirPicker?.GetDirName();
 
+                // GetPath()/GetDirName() hand back owned wxStrings: consume each
+                // exactly once and reuse the text in both log lines.
+                const pathText = path ? readAndDeleteWxString(path.ptr) : "";
+                const dirText = dirName
+                    ? readAndDeleteWxString(dirName.ptr) : "";
+
                 logMessage("The directory changed to "
-                    + `'${path ? readAndDeleteWxString(path.ptr) : ""}' (the control has `
-                    + `'${dirName ? readAndDeleteWxString(dirName.ptr) : ""}').`
+                    + `'${pathText}' (the control has `
+                    + `'${dirText}').`
                     + `The current working directory is `
                     + `'${readAndDeleteWxString(wxGetCwd())}'`);
 
                 logMessage("The directory changed to "
-                    + `'${path ? readAndDeleteWxString(path.ptr) : ""}' ! `
+                    + `'${pathText}' ! `
                     + `The current working directory is `
                     + `'${readAndDeleteWxString(wxGetCwd())}'`);
             });

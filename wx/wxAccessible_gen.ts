@@ -226,7 +226,7 @@ export class wxAccessible {
   }
 
   GetNameOverride(): Pointer {
-    return lib.symbols.wxAccessible_GetNameOverride(this._ptr);
+    return lib.symbols.wxAccessible_GetNameOverride(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   SetNameOverride(name: string | Pointer): void {

@@ -30,7 +30,7 @@ export class wxItemContainerImmutable {
   }
 
   GetString(n: number): Pointer {
-    return lib.symbols.wxItemContainerImmutable_GetString(this._ptr, n);
+    return lib.symbols.wxItemContainerImmutable_GetString(this._ptr, n);  // caller-owned buffer: free with wxCFree
   }
 
   GetStrings(): wxArrayString | null {
@@ -78,7 +78,7 @@ export class wxItemContainerImmutable {
   }
 
   GetStringSelection(): Pointer {
-    return lib.symbols.wxItemContainerImmutable_GetStringSelection(this._ptr);
+    return lib.symbols.wxItemContainerImmutable_GetStringSelection(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   Select(n: number): void {

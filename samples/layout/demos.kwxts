@@ -39,7 +39,6 @@ import {
     LIGHT_GREY,
     LogStatusWindow,
     OK,
-    REMOVE_LEADING_SPACES,
     RESIZE_BORDER,
     RIGHT,
     SP_ARROW_KEYS,
@@ -47,6 +46,7 @@ import {
     TE_MULTILINE,
     TOP,
     VERTICAL,
+    WRAPSIZER_DEFAULT_FLAGS,
     createWxBoxSizer,
     createWxButton,
     createWxCheckBox,
@@ -65,7 +65,6 @@ import {
     createWxTextCtrl,
     createWxWrapSizer,
     kwxMessageBox,
-    wrapWxFlexGridSizer,
     wxButton,
     wxCommandEvent,
     wxFlexGridSizer,
@@ -570,18 +569,18 @@ export function createGridBagSizerFrame(
     // m_gbs->Add(10, 10, POS(14,0));
     gbs.AddSpacerAt(10, 10, 14, 0, 1, 1, 0, 0, null);
 
-    // C++: wxGridBagSizer derives from wxFlexGridSizer, but the generated
-    // binding flattens it onto wxGridSizer, so the growable row/column methods
-    // are reached through a non-owning wxFlexGridSizer view of the same object.
-    const flexView = wrapWxFlexGridSizer(gbs.ptr);
-    flexView.AddGrowableRow(3, 0);
-    flexView.AddGrowableCol(2, 0);
+    // wxGridBagSizer derives from wxFlexGridSizer (both in C++ and in the
+    // binding), so the growable row/column methods are members of gbs.
+    gbs.AddGrowableRow(3, 0);
+    gbs.AddGrowableCol(2, 0);
 
     p.SetSizerAndFit(gbs.ptr, true);
     const panelSize = p.GetSize();
     if (panelSize)
     {
         frame.SetClientSize(panelSize.GetWidth(), panelSize.GetHeight());
+        // GetSize() returns an owned wxSize.
+        panelSize.Delete();
     }
 
     // wxGBPosition m_lastPos; — default (0, 0)
@@ -872,12 +871,9 @@ export function createWrapSizerFrame(
         createWxStaticBox(frame.ptr, ID_ANY, ptr, -1, -1, -1, -1, 0));
     const topSizer = topBox ? createWxStaticBoxSizer(topBox.ptr, VERTICAL) : null;
 
-    const wrapSizer = createWxWrapSizer(
-        HORIZONTAL,
-        // wxWRAPSIZER_DEFAULT_FLAGS = wxEXTEND_LAST_ON_EACH_LINE (1) |
-        // wxREMOVE_LEADING_SPACES; only the latter is exported as a constant.
-        REMOVE_LEADING_SPACES | 1,
-    );
+    // C++: wxWrapSizer(wxHORIZONTAL) — the default flags argument is
+    // wxWRAPSIZER_DEFAULT_FLAGS, which the binding exports as a constant.
+    const wrapSizer = createWxWrapSizer(HORIZONTAL, WRAPSIZER_DEFAULT_FLAGS);
 
     if (topSizer && wrapSizer)
     {

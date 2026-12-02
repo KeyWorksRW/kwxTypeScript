@@ -1,37 +1,42 @@
-// native.kwxts — page shell for wxSamples/src/widgets/native.cpp
+// native.kwxts — port of wxSamples/src/widgets/native.cpp
 //
-// BLOCKING GAP: native.cpp is built around wxNativeWindow (wx/nativewin.h),
-// which this binding does not export — there is no wxNativeWindow_gen.ts and
-// no Create() accepting an HWND/GtkWidget/NSView pointer.  Raw platform calls
-// are therefore impossible here and must not be faked.
+// The page embeds a real Win32 split button (BS_SPLITBUTTON), created by
+// kwxNativeWindow_CreateWithSplitButton and wrapped by kwxNativeWindow, so the
+// control the C++ sample builds with ::CreateWindow is present here.
 //
-// What is implemented is everything that does not need the native window:
-//  * the wxNativeWindow page itself (this wxScrolledWindow),
-//  * the "&Expand to all available size" checkbox and its EVT_CHECKBOX
-//    handler, including the sizer re-layout it triggers,
-//  * the center/expand placement logic of RecreateWidget(), applied to a
-//    static text that states the integration is unavailable.
-//
-// GetWidget() returns null, exactly like a C++ page whose native window could
-// not be created (wxHAS_NATIVE_WINDOW builds report creation failures the same
-// way), so the attribute controls have no widget to act on for this page.
+// Remaining deviations from native.cpp (see the final report):
+//  * BCN_DROPDOWN is not exported as a kwx constant, so the notification code is
+//    matched against the two Win32 values in circulation: commctrl.h's
+//    BCN_FIRST - 5 (-1255) and native.cpp's MinGW fallback (-1248).
+//  * The native notification callback carries three pointers and returns void,
+//    so the LRESULT out-parameter and the "handled" return value of
+//    wxNativeWindow::MSWOnNotify() cannot be published: the menu is shown, but
+//    the wxWidgets base handler also runs afterwards.
+//  * No wxEVT_MENU handler is bound for wxID_NEW / wxID_OPEN / wxID_ABOUT,
+//    exactly like the original, so the menu items are inert.
 
 import {
-    ALIGN_CENTRE,
     ALL,
+    ALIGN_CENTRE,
+    createKwxNativeWindowWithSplitButton,
     createWxBoxSizer,
     createWxCheckBox,
-    createWxStaticText,
+    createWxMenu,
     EVT_CHECKBOX,
     EXPAND,
     HORIZONTAL,
+    ID_ABOUT,
     ID_ANY,
+    ID_NEW,
+    ID_OPEN,
+    kwxNativeWindow,
     VERTICAL,
     wxCheckBox,
+    wxMenu,
     wxSizer,
     wxWindow,
 } from "kwx";
-import { Pointer } from "kwx/platform";
+import { Callback, pointerOf, Pointer } from "kwx/platform";
 
 import {
     addSizer,
@@ -39,14 +44,100 @@ import {
     addWin,
     bindEvent,
     border,
+    keepCallback,
+    logError,
     WidgetsPage,
     withString,
 } from "./common.kwxts";
+
+/** commctrl.h: BCN_FIRST is -1250 and BCN_DROPDOWN is BCN_FIRST - 5. */
+const BCN_DROPDOWN_MSVC = -1255;
+/** native.cpp's fallback for headers that do not define BCN_DROPDOWN. */
+const BCN_DROPDOWN_FALLBACK = -1248;
+
+let notifyCallback: Callback | null = null;
+let activeWindow: kwxNativeWindow | null = null;
+
+/** NativeWindow::BuildTestMenu() */
+function buildTestMenu(): wxMenu | null
+{
+    const menu = withString("", (ptr) => createWxMenu(ptr, BigInt(0)));
+    if (!menu)
+    {
+        return null;
+    }
+
+    withString("Do it with a new file", (ptr) =>
+    {
+        menu.Append(ID_NEW, ptr, null, false);
+    });
+    withString("Do it with an existing file", (ptr) =>
+    {
+        menu.Append(ID_OPEN, ptr, null, false);
+    });
+    menu.AppendSeparator();
+    // Append(wxID_ABOUT) uses the stock label.
+    menu.AppendById(ID_ABOUT);
+
+    return menu;
+}
+
+/** NativeWindow::MSWOnNotify(): BCN_DROPDOWN -> menu at the button rect. */
+function onNativeNotify(lParam: Pointer): void
+{
+    const window = activeWindow;
+    if (!window || !lParam)
+    {
+        return;
+    }
+
+    const code = window.GetNotifyCode(lParam);
+    if (code !== BCN_DROPDOWN_MSVC && code !== BCN_DROPDOWN_FALLBACK)
+    {
+        return;
+    }
+
+    const left = new Int32Array(1);
+    const top = new Int32Array(1);
+    const width = new Int32Array(1);
+    const height = new Int32Array(1);
+    window.GetNotifyButtonRect(
+        lParam, pointerOf(left), pointerOf(top),
+        pointerOf(width), pointerOf(height));
+
+    const menu = buildTestMenu();
+    if (!menu)
+    {
+        return;
+    }
+
+    // rcButton.right / rcButton.bottom, passed through as in the original.
+    window.PopupMenu(menu.ptr, left[0] + width[0], top[0] + height[0]);
+    menu.Delete();
+}
+
+function notifyEntry(): Callback
+{
+    if (!notifyCallback)
+    {
+        // The native signature is (object, idCtrl, lParam, result*); the host
+        // callback forwards three pointers, so lParam arrives as the third
+        // argument.  idCtrl and the LRESULT out-parameter are not reachable.
+        notifyCallback = keepCallback(new Callback(
+            { parameters: ["pointer", "pointer", "pointer"], result: "void" },
+            (_objectPtr, _idCtrl, lParam) =>
+            {
+                onNativeNotify(lParam);
+            }));
+    }
+    return notifyCallback;
+}
 
 export class NativePage extends WidgetsPage
 {
     private chkExpand: wxCheckBox | null = null;
     private sizerCtrl: wxSizer | null = null;
+    private nativeWindow: kwxNativeWindow | null = null;
 
     constructor(parent: Pointer)
     {
@@ -55,8 +146,7 @@ export class NativePage extends WidgetsPage
 
     override getWidget(): wxWindow | null
     {
-        // wxNativeWindow is not bound, so there is no widget to hand out.
-        return null;
+        return this.nativeWindow;
     }
 
     override createContent(): void
@@ -87,6 +177,7 @@ export class NativePage extends WidgetsPage
         this.page.SetSizer(sizerTop.ptr, false);
     }
 
+    /** RecreateWidget(): rebuild the native window and relayout the sizer. */
     override recreateWidget(): void
     {
         const sizerCtrl = this.sizerCtrl;
@@ -95,24 +186,49 @@ export class NativePage extends WidgetsPage
             return;
         }
 
+        // The sizer owns the previous native window; drop the references before
+        // it deletes them so this port never touches a destroyed object.
+        this.nativeWindow = null;
+        activeWindow = null;
         sizerCtrl.Clear(true /* delete windows */);
 
-        // Stands in for the platform split/menu button created in the C++
-        // sample through wxNativeWindow.
-        const note = withString(
-            "wxNativeWindow is not available in this binding: the native "
-            + "split button shown by the C++ sample cannot be created here.",
-            (ptr) => createWxStaticText(this.page.ptr, ID_ANY, ptr,
-                -1, -1, -1, -1, 0))!;
+        // NativeWindow(): FromDIP(FromDIP(wxSize(140, 30))).  The binding applies
+        // FromDIP to its width/height arguments, so both DIPs are pre-scaled
+        // here and the control ends up at the same pixel size as the original.
+        const native = createKwxNativeWindowWithSplitButton(
+            null, this.page.ptr, ID_ANY, "Press me to do it",
+            this.dip(140), this.dip(30));
+
+        if (!native)
+        {
+            logError("Creating split button failed.");
+        }
+        else
+        {
+            native.SetOnMSWNotify(notifyEntry().pointer);
+            this.nativeWindow = native;
+            activeWindow = native;
+        }
+
+        if (this.nativeWindow)
+        {
+            this.notifyWidgetRecreation(this.nativeWindow);
+        }
 
         if (this.chkExpand && this.chkExpand.GetValue())
         {
-            addWin(sizerCtrl, note, 1, EXPAND, border());
+            if (this.nativeWindow)
+            {
+                addWin(sizerCtrl, this.nativeWindow, 1, EXPAND, border());
+            }
         }
         else
         {
             addStretchSpacer(sizerCtrl);
-            addWin(sizerCtrl, note, 0, ALIGN_CENTRE, 0);
+            if (this.nativeWindow)
+            {
+                addWin(sizerCtrl, this.nativeWindow, 0, ALIGN_CENTRE, 0);
+            }
             addStretchSpacer(sizerCtrl);
         }
 

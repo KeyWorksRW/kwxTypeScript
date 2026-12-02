@@ -14,32 +14,35 @@
 //     handler, and the callback reports wxEventFilter::Event_Skip with
 //     wxEventFilter_SetResult() (the thunk returns void). kwxEventFilter calls
 //     the callback as FilterFunc(pObject, event), so the event pointer is the
-//     callback's second argument.
+//     callback's second argument. The verdict is the bound constant
+//     EventFilter_Event_Skip.
 //   * ChessBoardEvent (a new wxEvent-derived class with file/rank fields) cannot
 //     be declared. wxNewEventType() supplies the two event types and a
 //     wxCommandEvent carries the payload in GetExtraLong() as four packed bytes
 //     (file, rank, fileTo, rankTo).
 //   * ChessBoard::DoGetBestClientSize() is a kwxPanel hook: the board is a
 //     kwxPanel and SetOnDoGetBestClientSize() reports the same pixel size, so
-//     the sizer result matches the C++ override exactly.
+//     the sizer result matches the C++ override exactly. The wxPanel alias of
+//     that setter cannot be used here because wxPanel_SetOnDoGetBestClientSize()
+//     downcasts its receiver to kwxPanel.
+//
+// Sizer flags use the bound wxSizerFlags builder together with
+// wxSizer::AddWindowFlags() / AddSizerFlags(), so Centre(), Border(),
+// TripleBorder() and Expand() are called exactly as in the original instead of
+// being composed from raw flag integers.
 //
 // Substitutions:
-//   * sample.xpm is loaded at run time instead of being compiled in by
-//     wxICON(sample) (same artwork, same icon).
-//   * gestures.cpp uses `#include "../image/horse.xpm"`; horse.xpm is loaded at
-//     run time from the sample folder (same artwork, same bitmap).
-//   * wxTwoFingerTapEvent, wxLongPressEvent and wxPressAndTapEvent add no members
-//     of their own, so kwxgen emits no wrapper for them; their handlers wrap the
-//     event as wxGestureEvent, which supplies every accessor they use.
+//   * sample.xpm is converted to sample.svg and loaded at run time instead of
+//     being compiled in by wxICON(sample); the SVG reproduces the source XPM
+//     pixel for pixel at 32x32, so the frame icon is the same artwork.
+//   * gestures.cpp uses `#include "../image/horse.xpm"`; horse.xpm is converted
+//     to horse.svg and loaded at run time at its original 200x200 pixels.
 
 declare const __dirname: string;
 
 import {
-    ALIGN_CENTER,
-    ALIGN_CENTER_HORIZONTAL,
     ALL,
     BG_STYLE_PAINT,
-    BITMAP_TYPE_XPM,
     BORDER_NONE,
     BORDER_RAISED,
     BLACK_BRUSH,
@@ -68,7 +71,7 @@ import {
     EVT_SET_CURSOR,
     EVT_TWO_FINGER_TAP,
     EVT_UPDATE_UI,
-    EXPAND,
+    EventFilter_Event_Skip,
     HORIZONTAL,
     ICON_INFORMATION,
     ID_ANY,
@@ -90,7 +93,6 @@ import {
     wxEvtHandler_RemoveFilter,
     createWxAffineMatrix2D,
     createWxAutoBufferedPaintDC,
-    createWxBitmapLoad,
     createWxBoxSizer,
     createWxButton,
     createWxClosure,
@@ -101,23 +103,22 @@ import {
     createWxEvtHandler,
     createWxFrame,
     createWxGCDC,
-    createWxIconLoad,
+    createWxIconDefault,
     createKwxPanel,
     createWxLogTextCtrl,
     createWxMenu,
     createWxMenuBar,
     createWxPaintDC,
     createWxPanel,
+    createWxSizerFlags,
     createWxStaticLine,
     createWxStaticText,
     createWxString,
     createWxTextCtrl,
     exitMainLoop,
-    initAllImageHandlers,
     initialize,
     kwxMessageBox,
     kwxPanel,
-    lib,
     run,
     setAppName,
     setTopWindow,
@@ -125,11 +126,14 @@ import {
     wxAffineMatrix2D,
     wxAutoBufferedPaintDC,
     wxBitmap,
+    wxBitmapBundle_FromSVGFile,
     wxBoxSizer,
     wxButton,
     wxClosure,
     wxCommandEvent,
+    wxCursor,
     wxDialog,
+    wxEvent,
     wxEventFilter,
     wxEvtHandler,
     wxFrame,
@@ -140,6 +144,7 @@ import {
     wxLogTextCtrl,
     wxLog_GetActiveTarget,
     wxLog_SetActiveTarget,
+    wxLongPressEvent,
     wxMenu,
     wxMenuBar,
     wxMouseEvent,
@@ -148,14 +153,17 @@ import {
     wxPanel,
     wxPanGestureEvent,
     wxPostEvent,
+    wxPressAndTapEvent,
     wxRotateGestureEvent,
     wxSetCursorEvent,
-    wxSize,
-    wxSizerFlags_GetDefaultBorderFractional,
+    wxSizer,
+    wxSizerFlags,
     wxStaticText,
     wxTextCtrl,
+    wxTwoFingerTapEvent,
     wxUpdateUIEvent,
     wxZoomGestureEvent,
+    wrapWxEvtHandler,
     wrapWxLog,
 } from "kwx";
 import {
@@ -218,18 +226,18 @@ function withString<T>(text: string, fn: (ptr: Pointer) => T): T
 }
 
 /**
- * wxLogMessage() — kwxFFI forwards the whole wxString as the printf-style
- * format, so a literal '%' must be doubled. The visible output is unchanged.
+ * wxLogMessage(): kwxFFI's LogMessage passes the wxString as "%s" data, so
+ * the text is forwarded unchanged and a literal '%' needs no escaping.
  */
 function logMessage(text: string): void
 {
-    withString(text.replace(/%/g, "%%"), (ptr) => LogMessage(ptr));
+    withString(text, (ptr) => LogMessage(ptr));
 }
 
 /** wxLogError() */
 function logError(text: string): void
 {
-    withString(text.replace(/%/g, "%%"), (ptr) => LogError(ptr));
+    withString(text, (ptr) => LogError(ptr));
 }
 
 /** wxStaticText(parent, wxID_ANY, text) with default position/size/style. */
@@ -251,13 +259,45 @@ function newBoxSizer(orient: number): wxBoxSizer
 }
 
 /**
- * wxSizerFlags::GetDefaultBorder(): the default border rounded to whole pixels.
- * The fractional getter is bound; GetDefaultBorder() is not, and it is simply
- * `static_cast<int>(GetDefaultBorderFractional())`, i.e. a truncation.
+ * sizer->Add(window, wxSizerFlags(proportion)....): the flags builder is
+ * configured exactly like the C++ temporary and released once the item has been
+ * added, because wxSizer copies every value out of it.
  */
-function defaultBorder(): number
+function addWindowWithFlags(
+    sizer: wxSizer, window: Pointer, proportion: number,
+    setup?: (flags: wxSizerFlags) => void,
+): void
 {
-    return Math.trunc(wxSizerFlags_GetDefaultBorderFractional());
+    const flags = createWxSizerFlags(proportion);
+    if (!flags)
+    {
+        return;
+    }
+    if (setup)
+    {
+        setup(flags);
+    }
+    sizer.AddWindowFlags(window, flags.ptr);
+    flags.Delete();
+}
+
+/** `sizer->Add(sizerItem, wxSizerFlags(proportion)....)` */
+function addSizerWithFlags(
+    sizer: wxSizer, item: Pointer, proportion: number,
+    setup?: (flags: wxSizerFlags) => void,
+): void
+{
+    const flags = createWxSizerFlags(proportion);
+    if (!flags)
+    {
+        return;
+    }
+    if (setup)
+    {
+        setup(flags);
+    }
+    sizer.AddSizerFlags(item, flags.ptr);
+    flags.Delete();
 }
 
 interface EventBinding
@@ -280,7 +320,7 @@ const bindings: EventBinding[] = [];
  * event type. Nothing ever posts it, so the connection can never fire.
  */
 let keeperEventType = 0;
-let keeperTarget: Pointer = null;
+let keeperTarget: wxEvtHandler | null = null;
 
 /** Creates a wxClosure for `handler` and registers it for the whole run. */
 function makeClosure(handler: (eventPtr: Pointer) => void): wxClosure
@@ -301,9 +341,7 @@ function makeClosure(handler: (eventPtr: Pointer) => void): wxClosure
 
     if (keeperTarget !== null)
     {
-        lib.symbols.wxEvtHandler_Connect(
-            keeperTarget, ID_ANY, ID_ANY, keeperEventType, closure.ptr,
-        );
+        keeperTarget.Bind(ID_ANY, ID_ANY, keeperEventType, closure.ptr);
     }
 
     return closure;
@@ -359,7 +397,7 @@ function routerConnect(
         closure = makeClosure(handler);
         router.closures.set(key, closure);
     }
-    lib.symbols.wxEvtHandler_Connect(target, first, last, eventType, closure.ptr);
+    wrapWxEvtHandler(target).Bind(first, last, eventType, closure.ptr);
 }
 
 // ---------------------------------------------------------------------------
@@ -481,14 +519,13 @@ function onBind(event: wxCommandEvent): void
     {
         // as we bind directly to the button, there is no need to use an id here:
         // the button will only ever get its own events
-        lib.symbols.wxEvtHandler_Bind(
-            state.dynamicButton.ptr, ID_ANY, ID_ANY, EVT_BUTTON,
-            state.onDynamicClosure.ptr,
+        state.dynamicButton.Bind(
+            ID_ANY, ID_ANY, EVT_BUTTON, state.onDynamicClosure.ptr,
         );
 
         // but we do need the id for the menu command, as the frame gets all of them
-        lib.symbols.wxEvtHandler_Bind(
-            state.frame.ptr, EVENT_DYNAMIC, EVENT_DYNAMIC, EVT_MENU,
+        state.frame.Bind(
+            EVENT_DYNAMIC, EVENT_DYNAMIC, EVT_MENU,
             state.onDynamicClosure.ptr,
         );
     }
@@ -496,12 +533,11 @@ function onBind(event: wxCommandEvent): void
     {
         // Unbind(wxEVT_BUTTON, &MyFrame::OnDynamic, this) — remove exactly the
         // connection Bind() installed for this closure, not every handler.
-        lib.symbols.wxEvtHandler_UnbindClosure(
-            state.dynamicButton.ptr, ID_ANY, ID_ANY, EVT_BUTTON,
-            state.onDynamicClosure.ptr,
+        state.dynamicButton.UnbindClosure(
+            ID_ANY, ID_ANY, EVT_BUTTON, state.onDynamicClosure.ptr,
         );
-        lib.symbols.wxEvtHandler_UnbindClosure(
-            state.frame.ptr, EVENT_DYNAMIC, EVENT_DYNAMIC, EVT_MENU,
+        state.frame.UnbindClosure(
+            EVENT_DYNAMIC, EVENT_DYNAMIC, EVT_MENU,
             state.onDynamicClosure.ptr,
         );
     }
@@ -525,12 +561,11 @@ function onConnect(event: wxCommandEvent): void
 
     if (event.IsChecked())
     {
-        lib.symbols.wxEvtHandler_Bind(
-            state.dynamicButton.ptr, ID_ANY, ID_ANY, EVT_BUTTON,
-            state.onDynamicClosure.ptr,
+        state.dynamicButton.Bind(
+            ID_ANY, ID_ANY, EVT_BUTTON, state.onDynamicClosure.ptr,
         );
-        lib.symbols.wxEvtHandler_Bind(
-            state.frame.ptr, EVENT_DYNAMIC, EVENT_DYNAMIC, EVT_MENU,
+        state.frame.Bind(
+            EVENT_DYNAMIC, EVENT_DYNAMIC, EVT_MENU,
             state.onDynamicClosure.ptr,
         );
     }
@@ -538,12 +573,11 @@ function onConnect(event: wxCommandEvent): void
     {
         // Unbind(wxEVT_BUTTON, &MyFrame::OnDynamic, this): remove exactly the
         // connection Bind() installed for this closure, not every handler.
-        lib.symbols.wxEvtHandler_UnbindClosure(
-            state.dynamicButton.ptr, ID_ANY, ID_ANY, EVT_BUTTON,
-            state.onDynamicClosure.ptr,
+        state.dynamicButton.UnbindClosure(
+            ID_ANY, ID_ANY, EVT_BUTTON, state.onDynamicClosure.ptr,
         );
-        lib.symbols.wxEvtHandler_UnbindClosure(
-            state.frame.ptr, EVENT_DYNAMIC, EVENT_DYNAMIC, EVT_MENU,
+        state.frame.UnbindClosure(
+            EVENT_DYNAMIC, EVENT_DYNAMIC, EVT_MENU,
             state.onDynamicClosure.ptr,
         );
     }
@@ -586,9 +620,7 @@ function onPushEventHandler(): void
         },
     );
     const closure = createWxClosure(callback.pointer, null)!;
-    lib.symbols.wxEvtHandler_Connect(
-        handler.ptr, EVENT_TEST, EVENT_TEST, EVT_MENU, closure.ptr,
-    );
+    handler.Bind(EVENT_TEST, EVENT_TEST, EVT_MENU, closure.ptr);
 
     state.frame.PushEventHandler(handler.ptr);
     state.pushed.push({ handler, callback });
@@ -825,8 +857,8 @@ function createMouseFrame(): wxFrame | null
     // sizer->Add(myPanel, wxSizerFlags().Expand());
     // sizer->Add(m_logText, wxSizerFlags(1).Expand());
     const sizer = newBoxSizer(VERTICAL);
-    sizer.AddWindow(panel.ptr, 0, EXPAND, 0, null);
-    sizer.AddWindow(logText.ptr, 1, EXPAND, 0, null);
+    addWindowWithFlags(sizer, panel.ptr, 0, (f) => f.Expand());
+    addWindowWithFlags(sizer, logText.ptr, 1, (f) => f.Expand());
     // frame.SetSizer(sizer) — deleteOld defaults to true
     frame.SetSizer(sizer.ptr, true);
 
@@ -1224,7 +1256,7 @@ function onGestureRotate(event: wxRotateGestureEvent): void
 }
 
 /** MyGesturePanel::OnTwoFingerTap */
-function onGestureTwoFingerTap(event: wxGestureEvent): void
+function onGestureTwoFingerTap(event: wxTwoFingerTapEvent): void
 {
     if (!gestureState)
     {
@@ -1250,7 +1282,7 @@ function onGestureTwoFingerTap(event: wxGestureEvent): void
 }
 
 /** MyGesturePanel::OnLongPress */
-function onGestureLongPress(event: wxGestureEvent): void
+function onGestureLongPress(event: wxLongPressEvent): void
 {
     if (!gestureState)
     {
@@ -1276,7 +1308,7 @@ function onGestureLongPress(event: wxGestureEvent): void
 }
 
 /** MyGesturePanel::OnPressAndTap */
-function onGesturePressAndTap(event: wxGestureEvent): void
+function onGesturePressAndTap(event: wxPressAndTapEvent): void
 {
     if (!gestureState)
     {
@@ -1374,18 +1406,17 @@ function createGestureFrame(): wxFrame | null
     // sizer->Add(myPanel, wxSizerFlags(1).Expand());
     // sizer->Add(m_logText, wxSizerFlags().Expand());
     const sizer = newBoxSizer(VERTICAL);
-    sizer.AddWindow(panel.ptr, 1, EXPAND, 0, null);
-    sizer.AddWindow(logText.ptr, 0, EXPAND, 0, null);
+    addWindowWithFlags(sizer, panel.ptr, 1, (f) => f.Expand());
+    addWindowWithFlags(sizer, logText.ptr, 0, (f) => f.Expand());
     frame.SetSizer(sizer.ptr, true);
 
     // Set a minimum size for the frame.
-    // wxGetDisplaySize() returns an owned wxSize.
+    // wxGetDisplaySize() returns an owned wxSize; read it and release it once.
     let minWidth = 800;
     let minHeight = 600;
-    const displayPtr = wxGetDisplaySize();
-    if (displayPtr)
+    const display = wxGetDisplaySize();
+    if (display)
     {
-        const display = new wxSize(displayPtr);
         minWidth = Math.min(800, display.GetWidth());
         minHeight = Math.min(600, display.GetHeight());
         display.Delete();
@@ -1399,10 +1430,18 @@ function createGestureFrame(): wxFrame | null
         : null;
     const oldTarget: Pointer = previousTarget ? previousTarget.ptr : null;
 
-    // MyGesturePanel::m_bitmap(horse_xpm), loaded at run time from the sample.
-    const bitmapPath = createWxString(samplePath("horse.xpm"));
-    const bitmap = createWxBitmapLoad(bitmapPath.ptr, BITMAP_TYPE_XPM);
-    bitmapPath.Delete();
+    // MyGesturePanel::m_bitmap(horse_xpm): the converted horse.svg, rasterised
+    // at the source XPM's 200x200 pixel size. GetBitmap() returns an independent
+    // copy, so the bundle is released right away and the bitmap lives with the
+    // panel (and is freed when the frame closes).
+    const horseBundle = wxBitmapBundle_FromSVGFile(
+        samplePath("horse.svg"), 200, 200,
+    );
+    const bitmap = horseBundle ? horseBundle.GetBitmap(200, 200) : null;
+    if (horseBundle)
+    {
+        horseBundle.Delete();
+    }
 
     const matrix = createWxAffineMatrix2D();
     if (!matrix)
@@ -1443,13 +1482,13 @@ function createGestureFrame(): wxFrame | null
         (eventPtr) => onGestureRotate(new wxRotateGestureEvent(eventPtr)));
     routerConnect(gestureRouter, panel.ptr, ID_ANY, ID_ANY, EVT_TWO_FINGER_TAP,
         "twoFingerTap",
-        (eventPtr) => onGestureTwoFingerTap(new wxGestureEvent(eventPtr)));
+        (eventPtr) => onGestureTwoFingerTap(new wxTwoFingerTapEvent(eventPtr)));
     routerConnect(gestureRouter, panel.ptr, ID_ANY, ID_ANY, EVT_LONG_PRESS,
         "longPress",
-        (eventPtr) => onGestureLongPress(new wxGestureEvent(eventPtr)));
+        (eventPtr) => onGestureLongPress(new wxLongPressEvent(eventPtr)));
     routerConnect(gestureRouter, panel.ptr, ID_ANY, ID_ANY, EVT_PRESS_AND_TAP,
         "pressAndTap",
-        (eventPtr) => onGesturePressAndTap(new wxGestureEvent(eventPtr)));
+        (eventPtr) => onGesturePressAndTap(new wxPressAndTapEvent(eventPtr)));
 
     // MyGestureFrame ctor: myPanel->Bind(wxEVT_GESTURE_*, &MyGestureFrame::OnGesture, this)
     routerConnect(gestureRouter, panel.ptr, ID_ANY, ID_ANY, EVT_GESTURE_PAN,
@@ -1528,8 +1567,8 @@ interface ChessState
 
 let chessState: ChessState | null = null;
 const chessRouter = newRouter();
-let chessHandCursor: Pointer = null;
-let chessQuestionCursor: Pointer = null;
+let chessHandCursor: wxCursor | null = null;
+let chessQuestionCursor: wxCursor | null = null;
 let bestSizeCallback: Callback | null = null;
 
 /**
@@ -1686,6 +1725,10 @@ function onChessBoardLeftUp(event: wxMouseEvent): void
     const position = event.GetPosition();
     if (!position)
     {
+        if (clientRect)
+        {
+            clientRect.DeleteItem(clientRect.ptr);
+        }
         state.board.ReleaseMouse();
         return;
     }
@@ -1696,7 +1739,13 @@ function onChessBoardLeftUp(event: wxMouseEvent): void
     state.board.ReleaseMouse();
 
     const cell = convertMousePosToFileAndRank(state.board, x, y);
-    if (!clientRect || !clientRect.Contains(x, y) || !cell)
+    // GetClientRect() returns an owned wxRect: release it after the hit test.
+    const inside = clientRect !== null && clientRect.Contains(x, y);
+    if (clientRect)
+    {
+        clientRect.DeleteItem(clientRect.ptr);
+    }
+    if (!inside || !cell)
     {
         return; // mouse cursor not on a square
     }
@@ -1803,7 +1852,6 @@ function showChessBoardDialog(parent: wxFrame): void
         return;
     }
 
-    const border = defaultBorder();
     const mainSizer = newBoxSizer(VERTICAL);
 
     // wxStaticText(this, wxID_ANY, "Click or drag the mouse over the chessboard")
@@ -1813,14 +1861,16 @@ function showChessBoardDialog(parent: wxFrame): void
     );
     if (label)
     {
-        mainSizer.AddWindow(
-            label.ptr, 0, ALL | ALIGN_CENTER_HORIZONTAL, border, null,
-        );
+        addWindowWithFlags(mainSizer, label.ptr, 0, (f) =>
+        {
+            f.Border(ALL);
+            f.CenterHorizontal();
+        });
     }
 
-    // new ChessBoard(this): a kwxPanel is required for the DoGetBestClientSize()
-    // hook; the original creates wxPanel(this, wxID_ANY, wxDefaultPosition,
-    // wxDefaultSize, wxBORDER_RAISED).
+    // new ChessBoard(this): wxPanel(this, wxID_ANY, wxDefaultPosition,
+    // wxDefaultSize, wxBORDER_RAISED). A kwxPanel is required because the
+    // DoGetBestClientSize() hook is installed through kwxPanel, not wxPanel.
     const board = createKwxPanel(
         null, dialog.ptr, ID_ANY, -1, -1, -1, -1, BigInt(BORDER_RAISED),
     );
@@ -1834,37 +1884,43 @@ function showChessBoardDialog(parent: wxFrame): void
 
     if (chessHandCursor === null)
     {
-        chessHandCursor = createWxCursorFromStock(CURSOR_HAND)?.ptr ?? null;
+        chessHandCursor = createWxCursorFromStock(CURSOR_HAND);
     }
     if (chessQuestionCursor === null)
     {
-        chessQuestionCursor = createWxCursorFromStock(CURSOR_QUESTION_ARROW)?.ptr ?? null;
+        chessQuestionCursor = createWxCursorFromStock(CURSOR_QUESTION_ARROW);
     }
 
     chessState = {
         board,
         fileLeftMDown: "a".charCodeAt(0),
         rankLeftMDown: 1,
-        questionCursor: chessQuestionCursor,
+        questionCursor: chessQuestionCursor ? chessQuestionCursor.ptr : null,
     };
 
     if (chessHandCursor)
     {
-        board.SetCursor(chessHandCursor);
+        board.SetCursor(chessHandCursor.ptr);
     }
     board.SetBackgroundColour(WHITE);
 
     // wxSizerFlags().TripleBorder().CenterHorizontal()
-    mainSizer.AddWindow(
-        board.ptr, 0, ALL | ALIGN_CENTER_HORIZONTAL, 3 * border, null,
-    );
+    addWindowWithFlags(mainSizer, board.ptr, 0, (f) =>
+    {
+        f.TripleBorder(ALL);
+        f.CenterHorizontal();
+    });
 
     // mainSizer->Add(CreateStdDialogButtonSizer(wxCLOSE),
     //                wxSizerFlags().Expand().Border());
     const buttons = dialog.CreateStdDialogButtonSizer(BigInt(CLOSE));
     if (buttons)
     {
-        mainSizer.AddSizer(buttons.ptr, 0, EXPAND | ALL, border, null);
+        addSizerWithFlags(mainSizer, buttons.ptr, 0, (f) =>
+        {
+            f.Expand();
+            f.Border(ALL);
+        });
     }
 
     // SetSizerAndFit(mainSizer) — deleteOld defaults to true
@@ -1925,8 +1981,9 @@ function installEventFilter(): void
         {
             if (eventPtr)
             {
-                const type = lib.symbols.wxEvent_GetEventType(eventPtr);
-                const id = lib.symbols.wxEvent_GetId(eventPtr);
+                const event = new wxEvent(eventPtr);
+                const type = event.GetEventType();
+                const id = event.GetId();
                 if (type === EVT_BUTTON && id === testButtonIdValue())
                 {
                     logMessage("Step 0 in \"How Events are Processed\":\n"
@@ -1934,9 +1991,8 @@ function installEventFilter(): void
                 }
             }
 
-            // wxApp::FilterEvent(event) returns wxEventFilter::Event_Skip (-1).
-            // That verdict is not exported as a constant.
-            wxEventFilter_SetResult(-1);
+            // wxApp::FilterEvent(event) returns wxEventFilter::Event_Skip.
+            wxEventFilter_SetResult(EventFilter_Event_Skip);
         },
     );
 
@@ -2076,37 +2132,35 @@ function installTestButtonChain(state: MainState): void
     const t = state.testBindings;
 
     // --- the button ---
-    lib.symbols.wxEvtHandler_Connect(
-        state.testButton.ptr, testButtonIdValue(), testButtonIdValue(),
-        EVT_BUTTON, t.buttonStatic.ptr,
+    state.testButton.Bind(
+        testButtonIdValue(), testButtonIdValue(), EVT_BUTTON, t.buttonStatic.ptr,
     );
-    lib.symbols.wxEvtHandler_Bind(
-        state.testButton.ptr, ID_ANY, ID_ANY, EVT_BUTTON, t.buttonDynamic.ptr,
+    state.testButton.Bind(
+        ID_ANY, ID_ANY, EVT_BUTTON, t.buttonDynamic.ptr,
     );
-    lib.symbols.wxEvtHandler_Bind(
-        state.testButton.ptr, ID_ANY, ID_ANY, EVT_BUTTON, t.frameOnButton.ptr,
+    state.testButton.Bind(
+        ID_ANY, ID_ANY, EVT_BUTTON, t.frameOnButton.ptr,
     );
 
     // --- the frame ---
-    lib.symbols.wxEvtHandler_Connect(
-        state.frame.ptr, testButtonIdValue(), testButtonIdValue(),
-        EVT_BUTTON, t.frameStatic.ptr,
+    state.frame.Bind(
+        testButtonIdValue(), testButtonIdValue(), EVT_BUTTON, t.frameStatic.ptr,
     );
-    lib.symbols.wxEvtHandler_Bind(
-        state.frame.ptr, testButtonIdValue(), testButtonIdValue(),
-        EVT_BUTTON, t.frameOnFrame.ptr,
+    state.frame.Bind(
+        testButtonIdValue(), testButtonIdValue(), EVT_BUTTON, t.frameOnFrame.ptr,
     );
 
     // --- the application ---
-    const app = wxGetApp();
-    if (app)
+    const application = wxGetApp();
+    if (application)
     {
-        lib.symbols.wxEvtHandler_Connect(
-            app, testButtonIdValue(), testButtonIdValue(), EVT_BUTTON,
+        const app = wrapWxEvtHandler(application);
+        app.Bind(
+            testButtonIdValue(), testButtonIdValue(), EVT_BUTTON,
             t.appStatic.ptr,
         );
-        lib.symbols.wxEvtHandler_Bind(
-            app, testButtonIdValue(), testButtonIdValue(), EVT_BUTTON,
+        app.Bind(
+            testButtonIdValue(), testButtonIdValue(), EVT_BUTTON,
             t.appDynamic.ptr,
         );
     }
@@ -2136,15 +2190,30 @@ function createMainFrame(): MainState | null
         return null;
     }
 
-    // SetIcon(wxICON(sample)) — the same artwork, loaded at run time.
+    // SetIcon(wxICON(sample)): the same artwork from the converted sample.svg,
+    // rasterised at the source XPM's 32x32 pixel size.
     {
-        const iconPath = createWxString(samplePath("sample.xpm"));
-        const icon = createWxIconLoad(iconPath.ptr, BigInt(BITMAP_TYPE_XPM), -1, -1);
-        iconPath.Delete();
+        const bundle = wxBitmapBundle_FromSVGFile(
+            samplePath("sample.svg"), 32, 32,
+        );
+        const bitmap = bundle ? bundle.GetBitmap(32, 32) : null;
+        const icon = createWxIconDefault();
+        if (bitmap && icon)
+        {
+            icon.CopyFromBitmap(bitmap.ptr);
+            frame.SetIcon(icon.ptr);
+        }
         if (icon)
         {
-            frame.SetIcon(icon.ptr);
             icon.Delete();
+        }
+        if (bitmap)
+        {
+            bitmap.Delete();
+        }
+        if (bundle)
+        {
+            bundle.Delete();
         }
     }
 
@@ -2210,7 +2279,6 @@ function createMainFrame(): MainState | null
         return null;
     }
 
-    const border = defaultBorder();
     const mainSizer = newBoxSizer(VERTICAL);
     const rowSizer = newBoxSizer(HORIZONTAL);
 
@@ -2221,7 +2289,11 @@ function createMainFrame(): MainState | null
     );
     if (label)
     {
-        rowSizer.AddWindow(label.ptr, 0, ALL | ALIGN_CENTER, border, null);
+        addWindowWithFlags(rowSizer, label.ptr, 0, (f) =>
+        {
+            f.Centre();
+            f.Border(ALL);
+        });
     }
 
     const dynamicButton = withString("&Dynamic button", (ptr) =>
@@ -2231,21 +2303,25 @@ function createMainFrame(): MainState | null
         frame.Destroy();
         return null;
     }
-    rowSizer.AddWindow(dynamicButton.ptr, 0, ALL | ALIGN_CENTER, border, null);
+    addWindowWithFlags(rowSizer, dynamicButton.ptr, 0, (f) =>
+    {
+        f.Centre();
+        f.Border(ALL);
+    });
 
     // mainSizer->Add(sizer, wxSizerFlags(1).Expand());
-    mainSizer.AddSizer(rowSizer.ptr, 1, EXPAND, 0, null);
+    addSizerWithFlags(mainSizer, rowSizer.ptr, 1, (f) => f.Expand());
 
     // mainSizer->Add(new wxStaticLine(panel), wxSizerFlags().Expand());
     const line1 = createWxStaticLine(panel.ptr, ID_ANY, -1, -1, -1, -1, 0);
     const line2 = createWxStaticLine(panel.ptr, ID_ANY, -1, -1, -1, -1, 0);
     if (line1)
     {
-        mainSizer.AddWindow(line1.ptr, 0, EXPAND, 0, null);
+        addWindowWithFlags(mainSizer, line1.ptr, 0, (f) => f.Expand());
     }
     if (line2)
     {
-        mainSizer.AddWindow(line2.ptr, 0, EXPAND, 0, null);
+        addWindowWithFlags(mainSizer, line2.ptr, 0, (f) => f.Expand());
     }
 
     // m_testBtn = new MyEvtTestButton(panel, "Test Event Handlers Execution Order");
@@ -2256,7 +2332,7 @@ function createMainFrame(): MainState | null
         frame.Destroy();
         return null;
     }
-    mainSizer.AddWindow(testButton.ptr, 0, 0, 0, null);
+    addWindowWithFlags(mainSizer, testButton.ptr, 0);
 
     // panel->SetSizer(mainSizer) — deleteOld defaults to true
     panel.SetSizer(mainSizer.ptr, true);
@@ -2296,56 +2372,56 @@ function createMainFrame(): MainState | null
 
 function connectFrameEvents(state: MainState): void
 {
-    const frame = state.frame.ptr;
+    const frame = state.frame;
 
     // EVT_MENU(Event_Quit, MyFrame::OnQuit)
-    lib.symbols.wxEvtHandler_Connect(frame, EVENT_QUIT, EVENT_QUIT, EVT_MENU,
+    frame.Bind(EVENT_QUIT, EVENT_QUIT, EVT_MENU,
         makeClosure(() => onQuit()).ptr);
     // EVT_MENU(Event_About, MyFrame::OnAbout)
-    lib.symbols.wxEvtHandler_Connect(frame, EVENT_ABOUT, EVENT_ABOUT, EVT_MENU,
+    frame.Bind(EVENT_ABOUT, EVENT_ABOUT, EVT_MENU,
         makeClosure(() => onAbout()).ptr);
     // EVT_MENU(Event_Bind, MyFrame::OnBind)
-    lib.symbols.wxEvtHandler_Connect(frame, EVENT_BIND, EVENT_BIND, EVT_MENU,
+    frame.Bind(EVENT_BIND, EVENT_BIND, EVT_MENU,
         makeClosure((eventPtr) => onBind(new wxCommandEvent(eventPtr))).ptr);
     // EVT_MENU(Event_Connect, MyFrame::OnConnect)
-    lib.symbols.wxEvtHandler_Connect(frame, EVENT_CONNECT, EVENT_CONNECT, EVT_MENU,
+    frame.Bind(EVENT_CONNECT, EVENT_CONNECT, EVT_MENU,
         makeClosure((eventPtr) => onConnect(new wxCommandEvent(eventPtr))).ptr);
     // EVT_MENU(Event_Custom, MyFrame::OnFireCustom)
-    lib.symbols.wxEvtHandler_Connect(frame, EVENT_CUSTOM, EVENT_CUSTOM, EVT_MENU,
+    frame.Bind(EVENT_CUSTOM, EVENT_CUSTOM, EVT_MENU,
         makeClosure(() => onFireCustom()).ptr);
     // EVT_MENU(Event_Test, MyFrame::OnTest)
-    lib.symbols.wxEvtHandler_Connect(frame, EVENT_TEST, EVENT_TEST, EVT_MENU,
+    frame.Bind(EVENT_TEST, EVENT_TEST, EVT_MENU,
         makeClosure(() => onTestFrame()).ptr);
     // EVT_MENU(Event_Push, MyFrame::OnPushEventHandler)
-    lib.symbols.wxEvtHandler_Connect(frame, EVENT_PUSH, EVENT_PUSH, EVT_MENU,
+    frame.Bind(EVENT_PUSH, EVENT_PUSH, EVT_MENU,
         makeClosure(() => onPushEventHandler()).ptr);
     // EVT_MENU(Event_Pop, MyFrame::OnPopEventHandler)
-    lib.symbols.wxEvtHandler_Connect(frame, EVENT_POP, EVENT_POP, EVT_MENU,
+    frame.Bind(EVENT_POP, EVENT_POP, EVT_MENU,
         makeClosure(() => onPopEventHandler()).ptr);
     // EVT_MENU(Event_Gesture, MyFrame::OnGesture)
-    lib.symbols.wxEvtHandler_Connect(frame, EVENT_GESTURE, EVENT_GESTURE, EVT_MENU,
+    frame.Bind(EVENT_GESTURE, EVENT_GESTURE, EVT_MENU,
         makeClosure(() => onGesture()).ptr);
     // EVT_MENU(Event_Mouse, MyFrame::OnMouseEvents)
-    lib.symbols.wxEvtHandler_Connect(frame, EVENT_MOUSE, EVENT_MOUSE, EVT_MENU,
+    frame.Bind(EVENT_MOUSE, EVENT_MOUSE, EVT_MENU,
         makeClosure(() => onMouseEvents()).ptr);
     // EVT_MENU(Event_NewEventClass, MyFrame::OnNewEventClass)
-    lib.symbols.wxEvtHandler_Connect(
-        frame, EVENT_NEW_EVENT_CLASS, EVENT_NEW_EVENT_CLASS, EVT_MENU,
+    frame.Bind(
+        EVENT_NEW_EVENT_CLASS, EVENT_NEW_EVENT_CLASS, EVT_MENU,
         makeClosure(() => onNewEventClass()).ptr,
     );
 
     // EVT_UPDATE_UI(Event_Pop, MyFrame::OnUpdateUIPop)
-    lib.symbols.wxEvtHandler_Connect(frame, EVENT_POP, EVENT_POP, EVT_UPDATE_UI,
+    frame.Bind(EVENT_POP, EVENT_POP, EVT_UPDATE_UI,
         makeClosure((eventPtr) => onUpdateUIPop(new wxUpdateUIEvent(eventPtr))).ptr);
 
     // EVT_MY_CUSTOM_COMMAND(wxID_ANY, MyFrame::OnProcessCustom)
-    lib.symbols.wxEvtHandler_Connect(
-        frame, ID_ANY, ID_ANY, state.customEventType,
+    frame.Bind(
+        ID_ANY, ID_ANY, state.customEventType,
         state.customHandlerClosure.ptr,
     );
 
     // Closing the frame ends the program: never call Close() from here.
-    lib.symbols.wxEvtHandler_Connect(frame, ID_ANY, ID_ANY, EVT_CLOSE_WINDOW,
+    frame.Bind(ID_ANY, ID_ANY, EVT_CLOSE_WINDOW,
         makeClosure(() => exitMainLoop()).ptr);
 }
 
@@ -2388,8 +2464,6 @@ export function main(): number
     }
 
     setAppName("event");
-    // Needed before createWxIconLoad() reads sample.xpm.
-    initAllImageHandlers();
 
     // wxDEFINE_EVENT(myEVT_CHESSBOARD_CLICKED / _DRAGGED, ChessBoardEvent)
     chessClickedType = wxNewEventType();
@@ -2399,7 +2473,8 @@ export function main(): number
     // reopening the mouse frame (or the chessboard dialog) never leaves a
     // dangling wxClosure behind.
     keeperEventType = wxNewEventType();
-    keeperTarget = wxGetApp();
+    const application = wxGetApp();
+    keeperTarget = application ? wrapWxEvtHandler(application) : null;
 
     // MyApp::FilterEvent() override: installed before any event can dispatch.
     installEventFilter();
@@ -2433,6 +2508,18 @@ export function main(): number
     {
         bestSizeCallback.close();
         bestSizeCallback = null;
+    }
+    // The two stock cursors are cached across chessboard dialogs; release them
+    // now that the window that used them has been destroyed.
+    if (chessHandCursor)
+    {
+        chessHandCursor.Delete();
+        chessHandCursor = null;
+    }
+    if (chessQuestionCursor)
+    {
+        chessQuestionCursor.Delete();
+        chessQuestionCursor = null;
     }
     mainState = null;
 

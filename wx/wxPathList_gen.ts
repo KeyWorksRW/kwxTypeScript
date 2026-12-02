@@ -69,7 +69,7 @@ export class wxPathList extends wxArrayString {
     let __s0: ReturnType<typeof createWxString> | null = null;
     try {
       if (typeof filename === "string") __s0 = createWxString(filename);
-      return lib.symbols.wxPathList_FindAbsoluteValidPath(this._ptr, __s0 ? __s0.ptr : (filename as Pointer));
+      return lib.symbols.wxPathList_FindAbsoluteValidPath(this._ptr, __s0 ? __s0.ptr : (filename as Pointer));  // caller-owned buffer: free with wxCFree
     } finally {
       __s0?.Delete();
     }

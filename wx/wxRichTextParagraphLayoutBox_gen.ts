@@ -12,7 +12,6 @@ import { wxRichTextRange } from "./wxRichTextRange_gen.ts";
 import { wxRichTextStyleSheet } from "./wxRichTextStyleSheet_gen.ts";
 import { wxSize } from "./wxSize_gen.ts";
 import { wxString } from "./wxString_gen.ts";
-import type { wxClosure } from "./wxClosure_gen.ts";
 import type { wxRichTextBuffer } from "./wxRichTextBuffer_gen.ts";
 
 export class wxRichTextParagraphLayoutBox extends wxRichTextCompositeObject {

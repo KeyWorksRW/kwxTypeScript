@@ -11,10 +11,9 @@
 // Full port: the "Modes:" choice is populated from wxDisplay::GetModes() with
 // per-item client data driving ChangeMode(); VideoModeToText() includes the
 // refresh-rate suffix; the display-changed and DPI-changed handlers use the
-// typed wxDisplayChangedEvent/wxDPIChangedEvent wrappers.
-//
-// Substitution: the frame icon is loaded at run time from sample.xpm instead of
-// the Win32 icon resource (wxICON(sample)); the artwork is identical.
+// typed wxDisplayChangedEvent/wxDPIChangedEvent wrappers. The frame icon is the
+// converted sample.svg artwork, loaded at its original 32x32 XPM dimensions with
+// wxBitmapBundle_FromSVGFile() (there are no Win32 resources to draw it from).
 
 declare const __dirname: string;
 
@@ -22,7 +21,6 @@ import {
     ALL,
     ART_FULL_SCREEN,
     ART_MENU,
-    BITMAP_TYPE_XPM,
     CONTENT_PROTECTION_ENABLED,
     CONTENT_PROTECTION_NONE,
     DEFAULT_FRAME_STYLE,
@@ -54,7 +52,7 @@ import {
     createWxDisplay,
     createWxFlexGridSizer,
     createWxFrame,
-    createWxIconLoad,
+    createWxIconDefault,
     createWxMenu,
     createWxMenuBar,
     createWxNotebook,
@@ -71,7 +69,8 @@ import {
     setAppName,
     setTopWindow,
     shutdown,
-    wxArtProvider_GetBitmap,
+    wxArtProvider_GetBitmapBundle,
+    wxBitmapBundle_FromSVGFile,
     wxArrayVideoModes,
     wxClosure,
     wxCommandEvent,
@@ -150,6 +149,10 @@ function samplePath(name: string): string
 {
     return __dirname.replace(/\\/g, "/") + "/" + name;
 }
+
+/** Original sample.xpm pixel dimensions; the SVG renders at the same size. */
+const SVG_ICON_W = 32;
+const SVG_ICON_H = 32;
 
 /** sizer->Add(window, wxSizerFlags(proportion).<setup>()) */
 function addWindowWithFlags(
@@ -374,6 +377,7 @@ function populateWithDisplayInfo(state: DisplayFrameState): void
         {
             rawW = raw.GetWidth();
             rawH = raw.GetHeight();
+            raw.Delete();
         }
 
         const resolutionText = (rawW === ppiW[0] && rawH === ppiH[0])
@@ -537,12 +541,14 @@ function populateWithDisplayInfo(state: DisplayFrameState): void
     if (best)
     {
         state.frame.SetClientSize(best.GetWidth(), best.GetHeight());
+        best.Delete();
     }
 
     const size = state.frame.GetSize();
     if (size)
     {
         state.frame.SetMinSize(size.GetWidth(), size.GetHeight());
+        size.Delete();
     }
 }
 
@@ -696,6 +702,14 @@ function onDPIChanged(state: DisplayFrameState, event: wxDPIChangedEvent): void
             `DPI changed: was ${oldDPI.GetWidth()}*${oldDPI.GetHeight()}, ` +
             `now ${newDPI.GetWidth()}*${newDPI.GetHeight()}`);
     }
+    if (oldDPI)
+    {
+        oldDPI.Delete();
+    }
+    if (newDPI)
+    {
+        newDPI.Delete();
+    }
 
     event.Skip(true);
 }
@@ -716,6 +730,7 @@ function onLeftClick(state: DisplayFrameState, event: wxMouseEvent): void
     }
 
     const screen = state.frame.ClientToScreen(position.GetX(), position.GetY());
+    position.Delete();
     if (!screen)
     {
         return;
@@ -723,6 +738,7 @@ function onLeftClick(state: DisplayFrameState, event: wxMouseEvent): void
 
     const screenX = screen.GetX();
     const screenY = screen.GetY();
+    screen.Delete();
 
     const dpy = wxDisplay_GetFromPoint(screenX, screenY);
     if (dpy === NOT_FOUND)
@@ -737,7 +753,7 @@ function onLeftClick(state: DisplayFrameState, event: wxMouseEvent): void
     state.frame.ReleaseMouse();
 }
 
-/** Connects the MyFrame event table entries. */
+/** Installs the MyFrame event table entries with Bind() (never Connect()). */
 function connectFrameEvents(state: DisplayFrameState): void
 {
     const bind = (
@@ -760,7 +776,7 @@ function connectFrameEvents(state: DisplayFrameState): void
             },
         );
         const closure = createWxClosure(callback.pointer, null)!;
-        state.frame.Connect(first, last, eventType, closure.ptr);
+        state.frame.Bind(first, last, eventType, closure.ptr);
         state.bindings.push({ callback, closure });
     };
 
@@ -803,6 +819,40 @@ function connectFrameEvents(state: DisplayFrameState): void
 }
 
 // ---------------------------------------------------------------------------
+// Frame icon
+// ---------------------------------------------------------------------------
+
+/** SetIcon(wxICON(sample)) from the converted 32x32 sample.svg artwork. */
+function setFrameIcon(frame: wxFrame): void
+{
+    const bundle = wxBitmapBundle_FromSVGFile(
+        samplePath("sample.svg"), SVG_ICON_W, SVG_ICON_H);
+    if (!bundle)
+    {
+        return;
+    }
+
+    const bitmap = bundle.GetBitmap(SVG_ICON_W, SVG_ICON_H);
+    if (bitmap)
+    {
+        const icon = createWxIconDefault();
+        if (icon)
+        {
+            // wxTopLevelWindow::SetIcon copies the icon.
+            icon.CopyFromBitmap(bitmap.ptr);
+            if (icon.IsOk())
+            {
+                frame.SetIcon(icon.ptr);
+            }
+            icon.Delete();
+        }
+        bitmap.Delete();
+    }
+
+    bundle.Delete();
+}
+
+// ---------------------------------------------------------------------------
 // MyFrame constructor
 // ---------------------------------------------------------------------------
 
@@ -815,19 +865,8 @@ function createMainFrame(): DisplayFrameState | null
         return null;
     }
 
-    // SetIcon(wxICON(sample)) — load the same artwork at run time (a
-    // kwxTypeScript program has no Win32 resources).
-    const iconPath = createWxString(samplePath("sample.xpm"));
-    const icon = createWxIconLoad(iconPath.ptr, BigInt(BITMAP_TYPE_XPM), -1, -1);
-    iconPath.Delete();
-    if (icon)
-    {
-        if (icon.IsOk())
-        {
-            frame.SetIcon(icon.ptr);
-        }
-        icon.Delete();
-    }
+    // SetIcon(wxICON(sample)) — the converted SVG artwork.
+    setFrameIcon(frame);
 
     // create a menu bar
     const menuDisplay = createPlainMenu();
@@ -864,12 +903,14 @@ function createMainFrame(): DisplayFrameState | null
     {
         // itemFullScreen->SetBitmap(
         //     wxArtProvider::GetBitmap(wxART_FULL_SCREEN, wxART_MENU))
-        const bitmap = wxArtProvider_GetBitmap(ART_FULL_SCREEN, ART_MENU, -1, -1);
+        // wxMenuItem_SetBitmap takes a wxBitmapBundle* (kwxFFI src/wx_menu.cpp:441),
+        // so the art is fetched in bundle form: same wxART_MENU artwork.
+        const bundle = wxArtProvider_GetBitmapBundle(ART_FULL_SCREEN, ART_MENU, -1, -1);
 
-        if (bitmap)
+        if (bundle)
         {
-            fullScreenItem.SetBitmap(bitmap.ptr);
-            bitmap.Delete();
+            fullScreenItem.SetBitmap(bundle.ptr);
+            bundle.Delete();
         }
     }
 

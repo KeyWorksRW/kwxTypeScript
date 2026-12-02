@@ -239,11 +239,11 @@ export class wxAboutDialogInfo {
   }
 
   GetCopyrightToDisplay(): Pointer {
-    return lib.symbols.wxAboutDialogInfo_GetCopyrightToDisplay(this._ptr);
+    return lib.symbols.wxAboutDialogInfo_GetCopyrightToDisplay(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetDescriptionAndCredits(): Pointer {
-    return lib.symbols.wxAboutDialogInfo_GetDescriptionAndCredits(this._ptr);
+    return lib.symbols.wxAboutDialogInfo_GetDescriptionAndCredits(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetDevelopers(): wxArrayString | null {

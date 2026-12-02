@@ -1,19 +1,22 @@
 // odcombobox.kwxts — port of wxSamples/src/widgets/odcombobox.cpp
 //
-// Known binding gaps (see the final report):
-//  * wxVListBoxComboPopup is not bound, so the popup is the one
-//    wxOwnerDrawnComboBox creates internally; SetPopupControl() is never called
-//    (the C++ sample does not call it either).
-//  * DemoODComboBox's OnDrawItem()/OnDrawBackground()/OnMeasureItem()/
-//    OnMeasureItemWidth() overrides cannot be reproduced: kwxOwnerDrawnComboBox
-//    does expose them as native callbacks, but the runtime's callback trampoline
-//    forwards exactly three pointer arguments and discards the return value, so
-//    neither the item index/flags nor the measured height reach JavaScript.  The
-//    items therefore use wxOwnerDrawnComboBox's default drawing.
-//  * wxNullBitmap has no binding and wxMemoryDC_SelectObject() dereferences its
-//    argument, so the memory DC used for the button bitmaps is deselected by
-//    selecting a default (empty) wxBitmap, which wxWidgets treats like
-//    wxNullBitmap.
+// DemoODComboBox is a kwxOwnerDrawnComboBox: its drawing overrides are
+// installed as native callbacks.  Remaining deviations from odcombobox.cpp
+// (see the final report):
+//  * the item index and flags reach the callback only through
+//    GetPendingItem()/GetPendingFlags(), because the native callback forwards
+//    the DC and the rectangle only;
+//  * OnMeasureItem()'s 48 px height is published from a wxVListBoxComboPopup
+//    (SetPopupControl + SetMeasureItemResult), because the combo's own measure
+//    hook returns a wxCoord a void callback cannot supply.  OnMeasureItemWidth()
+//    returns -1, which is already the wxWidgets default, so no width hook is
+//    installed;
+//  * OnDrawBackground() repaints the C++ sample's alternating (240, 240, 250)
+//    row tint for odd, unselected rows and hands every other row back to
+//    wxOwnerDrawnComboBox::OnDrawBackground through CallBaseOnDrawBackground();
+//  * wxNullBitmap is reached through the bound Null_Bitmap() free function;
+//    wxMemoryDC_SelectObject() dereferences its argument, so the memory DC used
+//    for the button bitmaps is deselected by selecting Null_Bitmap().
 
 import {
     ALL,
@@ -21,6 +24,8 @@ import {
     BRUSHSTYLE_SOLID,
     CB_READONLY,
     CB_SORT,
+    createKwxOwnerDrawnComboBoxDefault,
+    createKwxVListBoxComboPopup,
     createWxBitmapEmpty,
     createWxBoxSizer,
     createWxBrushFromColour,
@@ -28,7 +33,7 @@ import {
     createWxColourRGB,
     createWxMaskColoured,
     createWxMemoryDC,
-    createWxOwnerDrawnComboBox,
+    createWxPenFromColour,
     EVT_BUTTON,
     EVT_CHECKBOX,
     EVT_COMBOBOX,
@@ -46,6 +51,9 @@ import {
     NOT_FOUND,
     Null_Bitmap,
     ODCB_DCLICK_CYCLES,
+    ODCB_PAINTING_CONTROL,
+    ODCB_PAINTING_SELECTED,
+    PENSTYLE_SOLID,
     readAndDeleteWxString,
     RIGHT,
     TOP,
@@ -55,8 +63,12 @@ import {
     wxCheckBox,
     wxColour,
     wxCommandEvent,
+    wxDC,
+    kwxOwnerDrawnComboBox,
+    kwxVListBoxComboPopup,
     wxItemContainer,
     wxOwnerDrawnComboBox,
+    wxRect,
     wxSizer,
     wxTextCtrl,
     wxTextEntry,
@@ -64,7 +76,7 @@ import {
     wxWindow,
     wrapWxWindow,
 } from "kwx";
-import { platform, Pointer } from "kwx/platform";
+import { Callback, platform, Pointer } from "kwx/platform";
 
 import {
     addSizer,
@@ -74,6 +86,7 @@ import {
     bindEvent,
     border,
     doubleBorder,
+    keepCallback,
     logMessage,
     makeStaticBoxSizer,
     WidgetsPage,
@@ -161,6 +174,165 @@ function colour(red: number, green: number, blue: number): wxColour | null
     return createWxColourRGB(red, green, blue, 255);
 }
 
+// ---------------------------------------------------------------------------
+// DemoODComboBox drawing hooks
+// ---------------------------------------------------------------------------
+
+let drawCallback: Callback | null = null;
+let measureCallback: Callback | null = null;
+let activeCombo: kwxOwnerDrawnComboBox | null = null;
+let activePopup: kwxVListBoxComboPopup | null = null;
+
+/** DemoODComboBox::OnDrawItem(): black, red, green, blue for item % 4. */
+function itemTextColour(item: number): wxColour | null
+{
+    switch (item % 4)
+    {
+        case 1: return colour(255, 0, 0);   // *wxRED
+        case 2: return colour(0, 255, 0);   // *wxGREEN
+        case 3: return colour(0, 0, 255);   // *wxBLUE
+        default: return colour(0, 0, 0);    // *wxBLACK
+    }
+}
+
+function drawEntry(): Callback
+{
+    if (!drawCallback)
+    {
+        drawCallback = keepCallback(new Callback(
+            { parameters: ["pointer", "pointer", "pointer"], result: "void" },
+            (_objectPtr, dcPtr, rectPtr) =>
+            {
+                drawItem(dcPtr, rectPtr);
+            }));
+    }
+    return drawCallback;
+}
+
+/** DemoODComboBox::OnDrawItem(dc, rect, item, flags) */
+function drawItem(dcPtr: Pointer, rectPtr: Pointer): void
+{
+    const combo = activeCombo;
+    if (!combo || !dcPtr || !rectPtr)
+    {
+        return;
+    }
+
+    const item = combo.GetPendingItem();
+    if (item === NOT_FOUND)
+    {
+        return;
+    }
+
+    const dc = new wxDC(dcPtr, true);
+    const rect = new wxRect(rectPtr, true);
+
+    const textColour = itemTextColour(item);
+    if (textColour)
+    {
+        dc.SetTextForeground(textColour.ptr);
+        textColour.Delete();
+    }
+
+    const height = rect.GetBottom() - rect.GetTop() + 1;
+    const textY = rect.GetTop() + Math.trunc((height - dc.GetCharHeight()) / 2);
+
+    const value = combo.GetString(item);
+    const text = value ? readAndDeleteWxString(value.ptr) : "";
+    withString(text, (ptr) => dc.DrawText(ptr, rect.GetLeft() + 3, textY));
+}
+
+let backgroundCallback: Callback | null = null;
+
+function backgroundEntry(): Callback
+{
+    if (!backgroundCallback)
+    {
+        backgroundCallback = keepCallback(new Callback(
+            { parameters: ["pointer", "pointer", "pointer"], result: "void" },
+            (_objectPtr, dcPtr, rectPtr) =>
+            {
+                drawBackground(dcPtr, rectPtr);
+            }));
+    }
+    return backgroundCallback;
+}
+
+/** DemoODComboBox::OnDrawBackground(dc, rect, item, flags) */
+function drawBackground(dcPtr: Pointer, rectPtr: Pointer): void
+{
+    const combo = activeCombo;
+    if (!combo || !dcPtr || !rectPtr)
+    {
+        return;
+    }
+
+    const item = combo.GetPendingItem();
+    const flags = combo.GetPendingFlags();
+
+    const rect = new wxRect(rectPtr, true);
+    const x = rect.GetLeft();
+    const y = rect.GetTop();
+    const width = rect.GetWidth();
+    const height = rect.GetHeight();
+
+    // If the item is selected, or even, or we are painting the combo control
+    // itself, use the default rendering.
+    if ((flags & (ODCB_PAINTING_CONTROL | ODCB_PAINTING_SELECTED)) !== 0
+        || (item & 1) === 0)
+    {
+        combo.CallBaseOnDrawBackground(dcPtr, x, y, width, height);
+        return;
+    }
+
+    // Otherwise, draw every other background with a different colour.
+    const bgCol = colour(240, 240, 250);
+    if (!bgCol)
+    {
+        return;
+    }
+
+    const dc = new wxDC(dcPtr, true);
+    const brush = createWxBrushFromColour(bgCol.ptr, BRUSHSTYLE_SOLID);
+    const pen = createWxPenFromColour(bgCol.ptr, 1, PENSTYLE_SOLID);
+    if (brush)
+    {
+        dc.SetBrush(brush.ptr);
+    }
+    if (pen)
+    {
+        dc.SetPen(pen.ptr);
+    }
+    dc.DrawRectangle(x, y, width, height);
+
+    pen?.Delete();
+    brush?.Delete();
+    bgCol.Delete();
+}
+
+function measureEntry(): Callback
+{
+    if (!measureCallback)
+    {
+        measureCallback = keepCallback(new Callback(
+            { parameters: ["pointer", "pointer", "pointer"], result: "void" },
+            () =>
+            {
+                measureItem();
+            }));
+    }
+    return measureCallback;
+}
+
+/** DemoODComboBox::OnMeasureItem(): 48 px for every item. */
+function measureItem(): void
+{
+    if (activePopup)
+    {
+        activePopup.SetMeasureItemResult(48);
+    }
+}
+
 export class ODComboboxPage extends WidgetsPage
 {
     // the checkboxes for styles
@@ -181,8 +353,9 @@ export class ODComboboxPage extends WidgetsPage
     private chkAlignpopupright: wxCheckBox | null = null;
     private chkAlignbutleft: wxCheckBox | null = null;
 
-    // the combobox itself and the sizer it is in
+    // the combobox itself, its popup and the sizer it is in
     private comboBox: wxOwnerDrawnComboBox | null = null;
+    private popup: kwxVListBoxComboPopup | null = null;
     private sizerCombo: wxSizer | null = null;
 
     // the text entries for "Add/change string" and "Delete" buttons
@@ -735,14 +908,40 @@ export class ODComboboxPage extends WidgetsPage
         this.chkStdbutton?.Enable(false);
     }
 
-    /** Creates a wxOwnerDrawnComboBox with the given style flags. */
+    /** Creates a DemoODComboBox with the given style flags. */
     private createComboControl(styleFlags: number): wxOwnerDrawnComboBox | null
     {
-        const raw = withString("", (ptr) =>
-            createWxOwnerDrawnComboBox(
-                this.page.ptr, ODCOMBO_PAGE_COMBO, ptr,
-                -1, -1, -1, -1, BigInt(styleFlags)));
-        return raw ? new wxOwnerDrawnComboBox(raw) : null;
+        // DemoODComboBox(): default construction followed by Create().
+        const combo = createKwxOwnerDrawnComboBoxDefault(null);
+        if (!combo)
+        {
+            return null;
+        }
+
+        const created = combo.Create(
+            this.page.ptr, ODCOMBO_PAGE_COMBO, "",
+            -1, -1, -1, -1, BigInt(styleFlags));
+        if (!created)
+        {
+            combo.Delete();
+            return null;
+        }
+
+        activeCombo = combo;
+        combo.SetOnDrawItem(drawEntry().pointer);
+        combo.SetOnDrawBackground(backgroundEntry().pointer);
+
+        // OnMeasureItem() has to publish its height through the popup.
+        const popup = createKwxVListBoxComboPopup(null);
+        if (popup)
+        {
+            popup.SetOnMeasureItemWithData(measureEntry().pointer, null);
+            combo.SetPopupControl(popup.ptr);   // the combo owns the popup
+            this.popup = popup;
+            activePopup = popup;
+        }
+
+        return combo;
     }
 
     /** (Re)create the odcombobox. */
@@ -782,6 +981,9 @@ export class ODComboboxPage extends WidgetsPage
             sizer.DetachWindow(previous.ptr);
             previous.Delete();
             this.comboBox = null;
+            this.popup = null;      // destroyed with the combo
+            activeCombo = null;
+            activePopup = null;
         }
 
         const combo = this.createComboControl(flags);

@@ -1,10 +1,6 @@
 // toggle.kwxts — port of wxSamples/src/widgets/toggle.cpp
 //
 // Known binding gaps (see the final report):
-//  * wxAnyButton owns SetBitmap()/SetBitmapPressed()/SetBitmapFocus()/
-//    SetBitmapCurrent()/SetBitmapDisabled(); wxToggleButton does not redeclare
-//    them, so they are reached through wrapWxAnyButton() (a valid upcast of a
-//    wxToggleButton, which derives from wxAnyButton).
 //  * wxART_* icons are replaced by wxArtProvider_GetBitmap() because only the
 //    bitmap setters are bound.
 
@@ -58,7 +54,6 @@ import {
     wxTextCtrl,
     wxToggleButton,
     wxWindow,
-    wrapWxAnyButton,
     wxStripMenuCodes,
 } from "kwx";
 import { Pointer, pointerOf } from "kwx/platform";
@@ -295,7 +290,8 @@ export class TogglePage extends WidgetsPage
         bindEvent(this.page, ID_ANY, ID_ANY, EVT_TOGGLEBUTTON, (eventPtr) =>
         {
             if (!eventPtr) return;
-            const event = new wxCommandEvent(eventPtr);
+            // Borrowed: the event object belongs to wxWidgets.
+            const event = new wxCommandEvent(eventPtr, true);
             const eventState = event.IsChecked() ? "on" : "off";
             const controlState = this.toggle && this.toggle.GetValue() ? "on" : "off";
             logMessage(
@@ -463,13 +459,13 @@ export class TogglePage extends WidgetsPage
 
                 if (toggle && normal)
                 {
-                    wrapWxAnyButton(toggle.ptr).SetBitmapLabel(normal.ptr);
+                    toggle.SetBitmapLabel(normal.ptr);
                 }
             }
 
             if (toggle)
             {
-                const anyButton = wrapWxAnyButton(toggle.ptr);
+                const anyButton = toggle;
 
                 if (controls.chkUsePressed.GetValue())
                 {
@@ -530,7 +526,7 @@ export class TogglePage extends WidgetsPage
             const selection = Math.max(
                 0, Math.min(positions.length - 1, controls.radioImagePos.GetSelection()));
 
-            const anyButton = wrapWxAnyButton(toggle.ptr);
+            const anyButton = toggle;
             anyButton.SetBitmap(this.artBitmap(ART_INFORMATION), positions[selection]);
 
             if (controls.chkUsePressed.GetValue())

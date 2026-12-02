@@ -1,14 +1,9 @@
 // listbox.kwxts — port of wxSamples/src/widgets/listbox.cpp
 //
-// Every listbox method used by the C++ sample is bound.  Two substitutions were
-// needed:
-//  * wxLB_HSCROLL is not exported by kwx_constants_gen.ts; wx/defs.h defines it
-//    as wxHSCROLL, which is bound.
-//  * EVT_UPDATE_UI_RANGE is not exported, so the "Move item up/down" buttons get
-//    one EVT_UPDATE_UI binding each.
-//
-// wxDynamicCast() to wxCheckListBox / wxRearrangeList is replaced by keeping a
-// typed reference to the control that was created for the selected list type.
+// Every listbox method, cast and event macro the C++ sample uses is bound:
+// the check-state harvest and the MoveCurrent*() calls go through
+// wxDynamicCast(), and the "Move item up/down" enable state is a single
+// EVT_UPDATE_UI_RANGE binding.
 
 import {
     ALIGN_CENTRE_HORIZONTAL,
@@ -30,13 +25,14 @@ import {
     EVT_RADIOBOX,
     EVT_TEXT_ENTER,
     EVT_UPDATE_UI,
+    EVT_UPDATE_UI_RANGE,
     EXPAND,
     HORIZONTAL,
-    HSCROLL,
     ID_ANY,
     ID_HIGHEST,
     LB_ALWAYS_SB,
     LB_EXTENDED,
+    LB_HSCROLL,
     LB_MULTIPLE,
     LB_OWNERDRAW,
     LB_SINGLE,
@@ -52,6 +48,7 @@ import {
     wxCheckBox,
     wxCheckListBox,
     wxCommandEvent,
+    wxDynamicCast,
     wxItemContainer,
     wxListBox,
     wxRadioBox,
@@ -138,6 +135,18 @@ function charPtrArray(
 }
 
 /**
+ * Runs fn with a NUL-terminated UTF-8 class name.  kwxFFI declares
+ * wxDynamicCast(wxObject*, char* class_name) and resolves the name with
+ * wxString::FromUTF8(), so the argument is a C string and NOT the wxString
+ * that withString() builds.
+ */
+function withClassName<T>(name: string, fn: (ptr: Pointer) => T): T
+{
+    const bytes = new TextEncoder().encode(name + "\0");
+    return fn(pointerOf(bytes));
+}
+
+/**
  * Builds the `char**` array expected by wxRadioBox_Create.  The returned
  * buffers must stay reachable until the native call returns.
  */
@@ -209,8 +218,6 @@ export class ListboxPage extends WidgetsPage
     private chkOwnerDraw: wxCheckBox | null = null;
 
     private listbox: wxListBox | null = null;
-    private checkListBox: wxCheckListBox | null = null;
-    private rearrangeList: wxRearrangeList | null = null;
     private sizerLbox: wxSizer | null = null;
 
     private textAdd: wxTextCtrl | null = null;
@@ -383,10 +390,9 @@ export class ListboxPage extends WidgetsPage
 
         // right pane
         const sizerRight = createWxBoxSizer(VERTICAL)!;
-        // wxLB_HSCROLL is not exported; wx/defs.h defines it as wxHSCROLL.
         this.listbox = createWxListBox(
             this.page.ptr, LISTBOX_PAGE_LISTBOX, -1, -1, -1, -1, 0, null,
-            HSCROLL);
+            LB_HSCROLL);
         if (this.listbox)
         {
             addWin(sizerRight, this.listbox, 1, EXPAND, border());
@@ -499,18 +505,21 @@ export class ListboxPage extends WidgetsPage
                 logMessage(`${count} items fit into this listbox.`);
             });
 
+        // OnButtonMoveUp(): wxDynamicCast(m_lbox, wxRearrangeList) without a null
+        // guard; the update-UI range below keeps these buttons disabled unless
+        // the list type really is a rearrange list.
         bindEvent(this.page, LISTBOX_PAGE_MOVE_UP, LISTBOX_PAGE_MOVE_UP,
             EVT_BUTTON, (eventPtr) =>
             {
                 if (!eventPtr) return;
-                this.rearrangeList?.MoveCurrentUp();
+                this.rearrangeListControl()?.MoveCurrentUp();
             });
 
         bindEvent(this.page, LISTBOX_PAGE_MOVE_DOWN, LISTBOX_PAGE_MOVE_DOWN,
             EVT_BUTTON, (eventPtr) =>
             {
                 if (!eventPtr) return;
-                this.rearrangeList?.MoveCurrentDown();
+                this.rearrangeListControl()?.MoveCurrentDown();
             });
 
         // EVT_TEXT_ENTER handlers on the text controls.
@@ -646,10 +655,8 @@ export class ListboxPage extends WidgetsPage
                 .Enable(selection === LBOX_TYPE_REARRANGE_LIST);
         };
 
-        bindEvent(this.page, LISTBOX_PAGE_MOVE_UP, LISTBOX_PAGE_MOVE_UP,
-            EVT_UPDATE_UI, updateMoveButtons);
-        bindEvent(this.page, LISTBOX_PAGE_MOVE_DOWN, LISTBOX_PAGE_MOVE_DOWN,
-            EVT_UPDATE_UI, updateMoveButtons);
+        bindEvent(this.page, LISTBOX_PAGE_MOVE_UP, LISTBOX_PAGE_MOVE_DOWN,
+            EVT_UPDATE_UI_RANGE, updateMoveButtons);
     }
 
     override recreateWidget(): void
@@ -671,6 +678,22 @@ export class ListboxPage extends WidgetsPage
     private listboxCount(): number
     {
         return this.listbox ? this.listbox.GetCount() : 0;
+    }
+
+    /**
+     * wxDynamicCast(m_lbox, wxRearrangeList): null for a plain wxListBox and
+     * for a wxCheckListBox, which is what the C++ sample relies on.
+     */
+    private rearrangeListControl(): wxRearrangeList | null
+    {
+        const box = this.listbox;
+        if (!box)
+        {
+            return null;
+        }
+        const castPointer = withClassName("wxRearrangeList", (className) =>
+            wxDynamicCast(box.ptr, className));
+        return castPointer ? new wxRearrangeList(castPointer, true) : null;
     }
 
     /** True when the current listbox has the wxLB_SORT style. */
@@ -756,7 +779,7 @@ export class ListboxPage extends WidgetsPage
         }
         if (this.chkHScroll?.GetValue())
         {
-            flags |= HSCROLL; // wxLB_HSCROLL == wxHSCROLL
+            flags |= LB_HSCROLL;
         }
         if (this.chkSort?.GetValue())
         {
@@ -773,23 +796,29 @@ export class ListboxPage extends WidgetsPage
         if (old)
         {
             const count = old.GetCount();
+
+            // wxDynamicCast(m_lbox, wxCheckListBox): succeeds for a
+            // wxCheckListBox and for a wxRearrangeList, which derives from it,
+            // and fails only for a plain wxListBox - the C++ null branch.
+            // IsChecked() has to be read before the old control is destroyed.
+            const castPointer = withClassName("wxCheckListBox", (className) =>
+                wxDynamicCast(old.ptr, className));
+            const checkListBox = castPointer
+                ? new wxCheckListBox(castPointer, true) : null;
+
             for (let index = 0; index < count; index++)
             {
                 const value = old.GetString(index);
                 items.push(value ? readAndDeleteWxString(value.ptr) : "");
 
-                // wxCheckListBox::IsChecked() has to be queried before the old
-                // control is destroyed.
-                const checked = this.checkListBox
-                    ? this.checkListBox.IsChecked(index) : false;
+                const checked = checkListBox
+                    ? checkListBox.IsChecked(index) : false;
                 order.push(checked ? index : ~index);
             }
 
             this.sizerLbox?.DetachWindow(old.ptr);
             old.Destroy();
             this.listbox = null;
-            this.checkListBox = null;
-            this.rearrangeList = null;
         }
 
         const listType = this.radioListType
@@ -807,11 +836,18 @@ export class ListboxPage extends WidgetsPage
 
             if (checkList)
             {
-                for (let index = 0; index < order.length; index++)
+                // wxDynamicCast(m_lbox, wxCheckListBox) right after
+                // construction; the C++ sample does not test the result.
+                const castPointer = withClassName("wxCheckListBox", (className) =>
+                    wxDynamicCast(checkList.ptr, className));
+                if (castPointer)
                 {
-                    checkList.Check(index, order[index] >= 0);
+                    const checkListBox = new wxCheckListBox(castPointer, true);
+                    for (let index = 0; index < order.length; index++)
+                    {
+                        checkListBox.Check(index, order[index] >= 0);
+                    }
                 }
-                this.checkListBox = checkList;
             }
             control = checkList;
         }
@@ -835,7 +871,6 @@ export class ListboxPage extends WidgetsPage
                     arrayOrder.ptr, arrayItems.ptr, flags);
                 if (rearrange)
                 {
-                    this.rearrangeList = rearrange;
                     control = rearrange;
                 }
             }

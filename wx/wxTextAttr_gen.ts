@@ -161,11 +161,11 @@ export class wxTextAttr {
   }
 
   GetBulletFont(): Pointer {
-    return lib.symbols.wxTextAttr_GetBulletFont(this._ptr);
+    return lib.symbols.wxTextAttr_GetBulletFont(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetBulletName(): Pointer {
-    return lib.symbols.wxTextAttr_GetBulletName(this._ptr);
+    return lib.symbols.wxTextAttr_GetBulletName(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetBulletNumber(): number {
@@ -177,11 +177,11 @@ export class wxTextAttr {
   }
 
   GetBulletText(): Pointer {
-    return lib.symbols.wxTextAttr_GetBulletText(this._ptr);
+    return lib.symbols.wxTextAttr_GetBulletText(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetCharacterStyleName(): Pointer {
-    return lib.symbols.wxTextAttr_GetCharacterStyleName(this._ptr);
+    return lib.symbols.wxTextAttr_GetCharacterStyleName(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetFlags(): bigint {
@@ -193,7 +193,7 @@ export class wxTextAttr {
   }
 
   GetFontFaceName(): Pointer {
-    return lib.symbols.wxTextAttr_GetFontFaceName(this._ptr);
+    return lib.symbols.wxTextAttr_GetFontFaceName(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetFontFamily(): number {
@@ -229,7 +229,7 @@ export class wxTextAttr {
   }
 
   GetListStyleName(): Pointer {
-    return lib.symbols.wxTextAttr_GetListStyleName(this._ptr);
+    return lib.symbols.wxTextAttr_GetListStyleName(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetOutlineLevel(): number {
@@ -241,7 +241,7 @@ export class wxTextAttr {
   }
 
   GetParagraphStyleName(): Pointer {
-    return lib.symbols.wxTextAttr_GetParagraphStyleName(this._ptr);
+    return lib.symbols.wxTextAttr_GetParagraphStyleName(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetRightIndent(): bigint {
@@ -257,7 +257,7 @@ export class wxTextAttr {
   }
 
   GetURL(): Pointer {
-    return lib.symbols.wxTextAttr_GetURL(this._ptr);
+    return lib.symbols.wxTextAttr_GetURL(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetUnderlineColour(): wxColour | null {

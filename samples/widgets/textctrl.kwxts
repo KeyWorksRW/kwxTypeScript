@@ -1,7 +1,6 @@
 // textctrl.kwxts — port of wxSamples/src/widgets/textctrl.cpp
 //
 // Known binding gap (kept visible instead of being shimmed):
-//  * The MSW-only "Control kind" radio box (wxTE_RICH / wxTE_RICH2) is omitted.
 //  * WidgetsTextCtrl (a wxTextCtrl subclass) cannot be reproduced; the
 //    Alt-click HitTest() report is bound directly on the created control.
 //
@@ -55,6 +54,8 @@ import {
     TE_PROCESS_ENTER,
     TE_PROCESS_TAB,
     TE_READONLY,
+    TE_RICH,
+    TE_RICH2,
     TE_RIGHT,
     TE_WORDWRAP,
     TEXT_TYPE_ANY,
@@ -126,6 +127,14 @@ const ALIGN_STYLE_LEFT = 0;
 const ALIGN_STYLE_CENTRE = 1;
 const ALIGN_STYLE_RIGHT = 2;
 
+/** enum TextKind (MSW only) */
+const TEXT_KIND_PLAIN = 0;
+const TEXT_KIND_RICH = 1;
+const TEXT_KIND_RICH2 = 2;
+
+/** The C++ sample guards the control-kind box with #ifdef __WXMSW__. */
+const isMsw = platform === "windows";
+
 /** Default values for the controls (ControlValues DEFAULTS). */
 interface ControlValues
 {
@@ -138,6 +147,9 @@ interface ControlValues
     noVertScrollbar: boolean;
     wrapStyle: number;
     alignmentStyle: number;
+
+    /** MSW only: enum TextKind */
+    textKind: number;
 }
 
 const DEFAULTS: ControlValues = {
@@ -150,6 +162,7 @@ const DEFAULTS: ControlValues = {
     noVertScrollbar: false,
     wrapStyle: WRAP_STYLE_WORD,
     alignmentStyle: ALIGN_STYLE_LEFT,
+    textKind: TEXT_KIND_PLAIN,
 };
 
 // ---------------------------------------------------------------------------
@@ -242,6 +255,8 @@ export class TextPage extends WidgetsPage
     private chkProcessTab: wxCheckBox | null = null;
     private chkFilename: wxCheckBox | null = null;
     private chkNoVertScrollbar: wxCheckBox | null = null;
+
+    private radioKind: wxRadioBox | null = null;
 
     private text: wxTextCtrl | null = null;
     private sizerText: StaticBoxSizerParts | null = null;
@@ -336,6 +351,17 @@ export class TextPage extends WidgetsPage
             ["left", "centre", "right"], 1, RA_SPECIFY_COLS);
         this.radioAlign = radioAlign;
         addWin(sizerLeft.sizer, radioAlign, 0, EXPAND, border());
+
+        if (isMsw)
+        {
+            const radioKind = makeRadioBox(
+                sizerLeft.box.ptr, ID_ANY, "Control &kind",
+                ["plain edit", "rich edit", "rich edit 2.0"], 1,
+                RA_SPECIFY_COLS);
+            this.radioKind = radioKind;
+            addSpacer(sizerLeft.sizer, this.dip(5));
+            addWin(sizerLeft.sizer, radioKind, 0, EXPAND, border());
+        }
 
         const resetButton = withString("&Reset", (ptr) =>
             createWxButton(sizerLeft.box.ptr, TEXT_PAGE_RESET, ptr,
@@ -624,6 +650,11 @@ export class TextPage extends WidgetsPage
 
         this.radioWrap?.SetSelection(DEFAULTS.wrapStyle);
         this.radioAlign?.SetSelection(DEFAULTS.alignmentStyle);
+
+        if (isMsw)
+        {
+            this.radioKind?.SetSelection(DEFAULTS.textKind);
+        }
     }
 
     /** True when at least one option differs from DEFAULTS. */
@@ -652,7 +683,10 @@ export class TextPage extends WidgetsPage
             || (this.chkNoVertScrollbar
                 ? this.chkNoVertScrollbar.GetValue()
                 : DEFAULTS.noVertScrollbar) !== DEFAULTS.noVertScrollbar
-            || wrapStyle !== DEFAULTS.wrapStyle;
+            || wrapStyle !== DEFAULTS.wrapStyle
+            || (isMsw && (this.radioKind
+                ? this.radioKind.GetSelection()
+                : DEFAULTS.textKind) !== DEFAULTS.textKind);
     }
 
     /** CreateText(): (re)create the text control with the selected styles. */
@@ -732,6 +766,25 @@ export class TextPage extends WidgetsPage
 
             default:
                 break;
+        }
+
+        if (isMsw)
+        {
+            switch (this.radioKind
+                ? this.radioKind.GetSelection()
+                : TEXT_KIND_PLAIN)
+            {
+                case TEXT_KIND_RICH:
+                    flags |= TE_RICH;
+                    break;
+
+                case TEXT_KIND_RICH2:
+                    flags |= TE_RICH2;
+                    break;
+
+                default: // TEXT_KIND_PLAIN
+                    break;
+            }
         }
 
         const oldValueString = this.text ? this.text.GetValue() : null;
@@ -1021,10 +1074,11 @@ export class TextPage extends WidgetsPage
         // wxStreamToTextRedirector redirect(m_text);
         const redirect = createWxStreamToTextRedirector(text.ptr);
 
-        // JavaScript has no access to std::cout; the redirector is created and
-        // destroyed exactly like the C++ object, and any native C++ output
-        // written while it is alive still goes to the text control.
-        console.log("Outputed to cout, appears in wxTextCtrl!");
+        // std::cout << "Outputed to cout, appears in wxTextCtrl!" << std::endl;
+        // JavaScript has no C++ output stream, so the same text is written to
+        // the redirected control directly: same message, same control.
+        withString("Outputed to cout, appears in wxTextCtrl!\n",
+            (ptr) => text.WriteText(ptr));
 
         redirect?.Delete();
     }

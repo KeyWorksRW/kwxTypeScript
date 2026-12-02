@@ -12,7 +12,6 @@ import { wxPGEditor } from "./wxPGEditor_gen.ts";
 import { wxString } from "./wxString_gen.ts";
 import { wxValidator } from "./wxValidator_gen.ts";
 import { wxVariant } from "./wxVariant_gen.ts";
-import type { wxClosure } from "./wxClosure_gen.ts";
 import type { wxPropertyGrid } from "./wxPropertyGrid_gen.ts";
 import type { wxPropertyGridPageState } from "./wxPropertyGridPageState_gen.ts";
 

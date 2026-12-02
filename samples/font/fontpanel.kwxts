@@ -4,12 +4,10 @@
 // table. Both are plain composed helpers: every control is created with a
 // createWx* factory and owned by its parent window.
 //
-// wxFontInfo is not bound, so FontPanel::GetFontInfo() is reproduced with the
-// legacy wxFont(int, family, style, weight, underlined, face, encoding)
-// constructor followed by SetFractionalPointSize() and SetNumericWeight().
-// The legacy constructor converts its weight through GetNumericWeightOf(),
-// which asserts on non-multiples of 100, so a normal weight is passed there
-// and the exact numeric weight is applied through the setter.
+// FontPanel::GetFontInfo() is built with the generated wxFontInfo wrapper and
+// converted to a wxFont with createWxFontFromInfo(), which is exactly the C++
+// `wxFont(wxFontInfo(...))` conversion. Font copies use createWxFontFromFont(),
+// the generated wxFont copy constructor.
 
 import {
     ALIGN_CENTER_HORIZONTAL,
@@ -23,7 +21,6 @@ import {
     FONTFAMILY_SCRIPT,
     FONTFAMILY_SWISS,
     FONTFAMILY_TELETYPE,
-    FONTENCODING_DEFAULT,
     FONTSTYLE_ITALIC,
     FONTSTYLE_NORMAL,
     FONTSTYLE_SLANT,
@@ -53,9 +50,10 @@ import {
     createWxCheckBox,
     createWxChoice,
     createWxClientDC,
-    createWxColourFromUnsignedInt,
-    createWxFont,
-    createWxFontDefault,
+    createWxColourEmpty,
+    createWxFontFromFont,
+    createWxFontFromInfo,
+    createWxFontInfo,
     createWxFlexGridSizer,
     createWxPaintDC,
     createWxPanel,
@@ -64,7 +62,6 @@ import {
     createWxStaticText,
     createWxString,
     createWxTextCtrl,
-    lib,
     readWxString,
     wxChoice,
     wxCheckBox,
@@ -78,6 +75,7 @@ import {
     wxString,
     wxTextCtrl,
     wxWindow,
+    wrapWxFont,
 } from "kwx";
 import { pointerOf, Pointer } from "kwx/platform";
 
@@ -185,43 +183,32 @@ export function withString<T>(text: string, fn: (ptr: Pointer) => T): T
 }
 
 /**
- * Read a wxString returned by a generated getter.
+ * Read a wxString returned by a generated getter and release it.
  *
- * The generated bindings wrap getter results in *borrowed* wxString objects
- * (`new wxString(rawPtr, true)`), so `Delete()` on them is a no-op and the
- * buffer is owned by wxWidgets. Handing such a wrapper to
- * readAndDeleteWxString() would delete an unowned pointer, so read through the
- * pointer instead and leave ownership alone.
+ * Every generated getter that returns a wxString allocates a fresh wxString
+ * (`new wxString(rawPtr)` in the generated source, i.e. `borrowed = false`),
+ * so the wrapper owns the buffer: read it, then Delete() the wrapper.
  */
 export function readString(value: wxString | null): string
 {
-    return value ? readWxString(value.ptr) : "";
+    if (!value)
+    {
+        return "";
+    }
+
+    const text = readWxString(value.ptr);
+    value.Delete();
+    return text;
 }
 
 /**
- * Copy a wxFont. The binding has no copy constructor, but
- * SetNativeFontInfo(GetNativeFontInfoDesc()) is the documented round-trip and
- * reproduces every attribute wxWidgets serializes.
+ * Copy a wxFont with the generated copy constructor (wxFont(const wxFont&)).
  *
  * Returns an owned font; the caller must call Delete().
  */
 export function cloneFont(font: wxFont): wxFont | null
 {
-    const copy = createWxFontDefault();
-    if (!copy)
-    {
-        return null;
-    }
-
-    const desc = readString(font.GetNativeFontInfoDesc());
-    const ok = withString(desc, (ptr) => copy.SetNativeFontInfo(ptr));
-    if (!ok || !fontIsOk(copy))
-    {
-        copy.Delete();
-        return null;
-    }
-
-    return copy;
+    return createWxFontFromFont(font.ptr);
 }
 
 /** Copy a wxColour. Returns an owned colour; the caller must call Delete(). */
@@ -232,36 +219,40 @@ export function cloneColour(colour: wxColour): wxColour | null
         return null;
     }
 
-    return createWxColourFromUnsignedInt(colour.GetUnsignedInt());
+    // wxColour's copy assignment is a bound method; the C++ code assigns one
+    // wxColour to another, so an owned empty colour is filled with it.
+    const copy = createWxColourEmpty();
+    if (!copy)
+    {
+        return null;
+    }
+
+    copy.Assign(colour.ptr);
+    return copy;
 }
 
 // ---------------------------------------------------------------------------
-// Boolean accessors
-//
-// kwxFFI declares these functions as returning bool, while the generated
-// declarations read them as i32. On x64 the callee only defines the low byte
-// of the return register, so `(value !== 0)` can report a false positive for
-// false. Masking the low byte is the ABI-correct test for a C++ bool.
+// Boolean accessors (generated wxFont wrapper methods; kwxFFI returns TBool = int)
 // ---------------------------------------------------------------------------
 
 export function fontIsOk(font: wxFont): boolean
 {
-    return ((lib.symbols.wxFont_IsOk(font.ptr) as number) & 0xff) !== 0;
+    return font.IsOk();
 }
 
 export function fontUnderlined(font: wxFont): boolean
 {
-    return (font.GetUnderlined() & 0xff) !== 0;
+    return font.GetUnderlined();
 }
 
 export function fontStrikethrough(font: wxFont): boolean
 {
-    return ((lib.symbols.wxFont_GetStrikethrough(font.ptr) as number) & 0xff) !== 0;
+    return font.GetStrikethrough();
 }
 
 export function fontFixedWidth(font: wxFont): boolean
 {
-    return ((lib.symbols.wxFont_IsFixedWidth(font.ptr) as number) & 0xff) !== 0;
+    return font.IsFixedWidth();
 }
 
 // ---------------------------------------------------------------------------
@@ -511,7 +502,7 @@ export function createFontPanel(
     panel.SetSizer(sizerTop.ptr, true);
 
     // ShowFont(*wxNORMAL_FONT);
-    showFont(state, new wxFont(NORMAL_FONT, true));
+    showFont(state, wrapWxFont(NORMAL_FONT));
 
     return state;
 }
@@ -578,8 +569,8 @@ export function showFont(state: FontPanelState, font: wxFont): void
     state.checkFixedWidth.SetValue(fontFixedWidth(font));
 
     // const wxSize pixelSize = m_font.GetPixelSize();
-    // GetPixelSize() already returns a borrowed wxSize wrapper; read it
-    // directly instead of wrapping the pointer a second time.
+    // GetPixelSize() returns a caller-owned wxSize wrapper (TClassOwned), so it
+    // is read and released here.
     let pixelWidth = 0;
     let pixelHeight = 0;
     const pixelSize = font.GetPixelSize();
@@ -587,6 +578,7 @@ export function showFont(state: FontPanelState, font: wxFont): void
     {
         pixelWidth = pixelSize.GetWidth();
         pixelHeight = pixelSize.GetHeight();
+        pixelSize.Delete();
     }
 
     // wxClientDC dc(this); dc.SetFont(m_font);
@@ -611,81 +603,67 @@ export function showFont(state: FontPanelState, font: wxFont): void
 /**
  * FontPanel::GetFontInfo() const, returned as a constructed wxFont.
  *
- * wxFontInfo(m_spinPointSize->GetValue()) with the same Family/FaceName,
- * Style, Weight and Underlined/Strikethrough settings is expressed with the
- * legacy wxFont constructor plus SetFractionalPointSize() and
- * SetNumericWeight(), which gives the same native font without the debug-only
- * multiple-of-100 assertion in wxFontBase::GetNumericWeightOf().
+ * Mirrors the C++ `wxFont(wxFontInfo(...))`: build a wxFontInfo with the panel
+ * values and convert it with createWxFontFromInfo(). wxFontInfo keeps the
+ * fractional point size and the numeric weight without the debug-only
+ * multiple-of-100 assertion of the legacy wxFont constructor.
  *
  * Returns an owned font; the caller must call Delete().
  */
 export function makeFont(state: FontPanelState): wxFont | null
 {
-    const pointSize = state.spinPointSize.GetValue();
-
-    let family = FONTFAMILY_DEFAULT;
-    let faceName = "";
-    if (state.useFamily)
-    {
-        const selection = state.choiceFamily.GetSelection();
-        if (selection >= 0 && selection < FAMILY_VALUES.length)
-        {
-            family = FAMILY_VALUES[selection];
-        }
-    }
-    else
-    {
-        faceName = readString(state.faceName.GetValue());
-    }
-
-    let style = FONTSTYLE_NORMAL;
-    switch (state.choiceStyle.GetSelection())
-    {
-        case STYLE_ITALIC: style = FONTSTYLE_ITALIC; break;
-        case STYLE_SLANT: style = FONTSTYLE_SLANT; break;
-
-        case STYLE_NORMAL:
-        default:
-            break;
-    }
-
-    const weight = state.useNumericWeight
-        ? state.spinWeight.GetValue()
-        : (state.choiceWeight.GetSelection() + 1) * 100;
-
-    const underlined = state.checkUnderlined.GetValue();
-
-    const font = withString(faceName, (facePtr) =>
-        createWxFont(
-            Math.round(pointSize),
-            family,
-            style,
-            // 100 is wxFONTWEIGHT_NORMAL. The exact numeric weight is applied
-            // below: the legacy constructor converts its wxFontWeight argument
-            // through GetNumericWeightOf(), which asserts on values that are not
-            // multiples of 100 in debug builds.
-            100,
-            underlined,
-            facePtr,
-            FONTENCODING_DEFAULT,
-        ));
-    if (!font)
+    const info = createWxFontInfo(state.spinPointSize.GetValue());
+    if (!info)
     {
         return null;
     }
 
-    // wxFontInfo keeps the fractional size and the numeric weight; the legacy
-    // constructor only takes an int size and a legacy weight enum, so restore
-    // the exact values.
-    font.SetFractionalPointSize(pointSize);
-    font.SetNumericWeight(weight);
-
-    if (state.checkStrikethrough.GetValue())
+    try
     {
-        font.SetStrikethrough(true);
-    }
+        if (state.useFamily)
+        {
+            const selection = state.choiceFamily.GetSelection();
+            if (selection >= 0 && selection < FAMILY_VALUES.length)
+            {
+                info.SetFamily(FAMILY_VALUES[selection]);
+            }
+        }
+        else
+        {
+            info.SetFaceName(readString(state.faceName.GetValue()));
+        }
 
-    return font;
+        switch (state.choiceStyle.GetSelection())
+        {
+            case STYLE_ITALIC: info.SetItalic(true); break;
+            case STYLE_SLANT: info.SetSlant(true); break;
+
+            case STYLE_NORMAL:
+            default:
+                break;
+        }
+
+        info.SetWeight(
+            state.useNumericWeight
+                ? state.spinWeight.GetValue()
+                : (state.choiceWeight.GetSelection() + 1) * 100,
+        );
+
+        if (state.checkUnderlined.GetValue())
+        {
+            info.SetUnderlined(true);
+        }
+        if (state.checkStrikethrough.GetValue())
+        {
+            info.SetStrikethrough(true);
+        }
+
+        return createWxFontFromInfo(info.ptr);
+    }
+    finally
+    {
+        info.Delete();
+    }
 }
 
 // ---------------------------------------------------------------------------

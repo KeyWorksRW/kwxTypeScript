@@ -17,10 +17,10 @@
 // Porting notes:
 //   * SetIcon(wxICON(sample)) loads sample.svg, the pixel-for-pixel conversion
 //     of ../sample.xpm (32x32), at its original size.
-//   * wxWrapSizer(wxHORIZONTAL) uses wxWRAPSIZER_DEFAULT_FLAGS in C++; the
-//     binding needs the flags explicitly, and only wxREMOVE_LEADING_SPACES is
-//     exported as a constant, so wxEXTEND_LAST_ON_EACH_LINE (1) is passed
-//     inline.
+//   * wxWrapSizer(wxHORIZONTAL) passes the exported wxWRAPSIZER_DEFAULT_FLAGS
+//     constant, which is exactly the C++ default argument.
+//   * Growable rows/columns of the wxGridBagSizer are called on the sizer
+//     itself: wxGridBagSizer derives from wxFlexGridSizer in the binding.
 //   * layout.cpp's expt.cpp (abandoned constraint-operator experiment) is not
 //     part of the build (no makefile or project file references it) and none
 //     of its symbols are used by layout.cpp, so it contributes no UI and is

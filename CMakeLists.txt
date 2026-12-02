@@ -485,7 +485,6 @@ add_custom_command(
 add_executable(kwxts
     ${KWX_TS_DIR}/src/main.cpp
     ${KWX_TS_DIR}/src/quickjs_host.cpp
-    ${KWX_TS_DIR}/src/kwx_host_app.cpp
     ${KWX_TS_DIR}/src/runtime_bindings.cpp
     ${KWX_TS_DIR}/src/wx_compat.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/wx/kwx_constants_table_gen.cpp

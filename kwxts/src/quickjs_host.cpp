@@ -25,6 +25,7 @@
 #include <windows.h>
 #endif
 
+#include "kwxapp_host.h"
 #include "runtime_bindings.h"
 
 /* Embedded runtime/host_runtime.js, produced by kwx_ts_embed_file(). These
@@ -188,6 +189,13 @@ void KwxTraceMark(const char *label) {
 
 } // namespace
 
+/* Post-dispatch drain. The kwxFFI bridge calls this after every dispatched wx
+ * event and after every pending-event drain, so pending QuickJS jobs (promises
+ * and microtasks) make progress while the GUI event loop is running. The
+ * bridge skips the hook while no GUI application exists, so a console run
+ * never enters it. */
+static void kwx_drain_hook([[maybe_unused]] void *data) { kwx_host_drain_jobs(); }
+
 void kwx_trace_mark(const char *label) { KwxTraceMark(label); }
 
 void kwx_trace_process_start() {
@@ -278,10 +286,18 @@ bool kwx_runtime_init() {
     return false;
   }
 
+  // Drive the job pump from the bridge: its wxApp subclass invokes the hook
+  // after every dispatched event and every pending-event drain. It is a no-op
+  // while no GUI application exists, so a console run is unaffected.
+  kwxApp_SetPostDispatchHook(kwx_drain_hook, nullptr);
+
   return true;
 }
 
 void kwx_runtime_shutdown() {
+  // Detach the bridge hook before the context it drains is destroyed.
+  kwxApp_ClearPostDispatchHook();
+
   if (kwx_g_context != nullptr) {
     // Release the callback slots while the context is still alive.
     kwx_host_release_callbacks(kwx_g_context);

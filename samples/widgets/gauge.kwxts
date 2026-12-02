@@ -491,6 +491,24 @@ export class GaugePage extends WidgetsPage
         logMessage("Progress finished.");
     }
 
+    /**
+     * GaugeWidgetsPage::~GaugeWidgetsPage(): delete m_timer.  A wxTimer is not
+     * owned by the handler it posts to, so a timer that is still running when
+     * the frame closes must be stopped and deleted here.
+     */
+    override dispose(): void
+    {
+        const timer = this.timer;
+        if (!timer)
+        {
+            return;
+        }
+
+        timer.Stop();
+        timer.Delete();
+        this.timer = null;
+    }
+
     /** OnProgressTimer() */
     private onProgressTimer(): void
     {

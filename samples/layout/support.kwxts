@@ -152,23 +152,20 @@ export function appendMenuItemWithHelp(
 // Artwork: ../sample.xpm converted pixel for pixel to sample.svg
 // ---------------------------------------------------------------------------
 
-/** wxBitmapBundle::FromSVGFile(name, width, height) — result is owned. */
+/**
+ * wxBitmapBundle::FromSVGFile(name, width, height).
+ *
+ * The generated wrapper already returns an owned wxBitmapBundle (it also
+ * accepts a JavaScript string and creates/frees its own wxString), so the
+ * result is returned as-is and must be Delete()d by the caller.
+ */
 export function loadSvgBundle(
     name: string,
     width: number,
     height: number,
 ): wxBitmapBundle | null
 {
-    let raw: Pointer = null;
-    withString(assetPath(name), (path) =>
-    {
-        raw = wxBitmapBundle_FromSVGFile(path, width, height);
-    });
-    if (!raw)
-    {
-        return null;
-    }
-    return new wxBitmapBundle(raw);
+    return wxBitmapBundle_FromSVGFile(assetPath(name), width, height);
 }
 
 /** SetIcon(wxICON(sample)) from ../sample.xpm converted to sample.svg. */
@@ -256,4 +253,9 @@ export function closeEventResources(resources: EventResources): void
         callback.close();
     }
     resources.callbacks.length = 0;
+
+    // resources.closures is deliberately left in place: wxClosure exposes no
+    // Delete() in the binding, and the native closures remain bound to their
+    // event handlers, so dropping the last reference after the event loop has
+    // stopped is the only safe release.
 }

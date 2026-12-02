@@ -15,9 +15,7 @@ import {
     createWxSizerFlags,
     createWxString,
     ID_HIGHEST,
-    lib,
     readAndDeleteWxString,
-    readWxString,
     wxClosure,
     wxColour,
     wxControl,
@@ -28,6 +26,7 @@ import {
     wxWindow,
     wxArrayString,
     wrapWxColour,
+    wrapWxEvtHandler,
     wrapWxWindow,
 } from "kwx";
 import { Callback, Pointer, pointerOf, readCString } from "kwx/platform";
@@ -181,17 +180,6 @@ export function stockLabel(id: number): string
     return label ? readAndDeleteWxString(label) : "";
 }
 
-/**
- * Fills a caller-owned wxString created with createWxString("").
- * Used where kwxFFI writes into a wxString* out-parameter.
- */
-export function readOwnedString(value: wxString): string
-{
-    const text = readWxString(value.ptr);
-    value.Delete();
-    return text;
-}
-
 //-----------------------------------------------------------------------------
 // Native array helpers
 //-----------------------------------------------------------------------------
@@ -286,14 +274,15 @@ export class EventRouter
             });
     }
 
-    /** wxEvtHandler::Connect(first, last, type) using this router's callback. */
+    /** wxEvtHandler::Bind(first, last, type) using this router's callback. */
     connect(target: Pointer, first: number, last: number, type: number, tag = 0): void
     {
         const closure = createWxClosure(
             this.callback.pointer, tag === 0 ? null : BigInt(tag));
         if (!closure) return;
         this.closures.push(closure);
-        lib.symbols.wxEvtHandler_Connect(target, first, last, type, closure.ptr);
+        // wrapWxEvtHandler never takes ownership, so this is safe for any window.
+        wrapWxEvtHandler(target).Bind(first, last, type, closure.ptr);
     }
 
     close(): void

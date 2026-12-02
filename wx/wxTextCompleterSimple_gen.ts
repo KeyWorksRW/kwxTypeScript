@@ -35,7 +35,7 @@ export class wxTextCompleterSimple {
   }
 
   GetNext(): Pointer {
-    return lib.symbols.wxTextCompleterSimple_GetNext(this._ptr);
+    return lib.symbols.wxTextCompleterSimple_GetNext(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
 }

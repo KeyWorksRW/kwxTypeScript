@@ -6,7 +6,6 @@ import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxObject } from "./wxObject_gen.ts";
 import type { wxAcceleratorEntry } from "./wxAcceleratorEntry_gen.ts";
-import type { wxClosure } from "./wxClosure_gen.ts";
 
 export class wxAcceleratorTable extends wxObject {
   /** Returns the underlying native pointer. */

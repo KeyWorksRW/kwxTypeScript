@@ -107,19 +107,19 @@ export class wxUILocale {
   }
 
   GetLocaleIdName(): Pointer {
-    return lib.symbols.wxUILocale_GetLocaleIdName(this._ptr);
+    return lib.symbols.wxUILocale_GetLocaleIdName(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetLocaleIdTag(): Pointer {
-    return lib.symbols.wxUILocale_GetLocaleIdTag(this._ptr);
+    return lib.symbols.wxUILocale_GetLocaleIdTag(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetNumberFormattingGroupSeparator(): Pointer {
-    return lib.symbols.wxUILocale_GetNumberFormattingGroupSeparator(this._ptr);
+    return lib.symbols.wxUILocale_GetNumberFormattingGroupSeparator(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetNumberFormattingDecimalSeparator(): Pointer {
-    return lib.symbols.wxUILocale_GetNumberFormattingDecimalSeparator(this._ptr);
+    return lib.symbols.wxUILocale_GetNumberFormattingDecimalSeparator(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetNumberFormattingFractionalDigits(): number {
@@ -135,11 +135,11 @@ export class wxUILocale {
   }
 
   GetCurrencyInfoGroupSeparator(): Pointer {
-    return lib.symbols.wxUILocale_GetCurrencyInfoGroupSeparator(this._ptr);
+    return lib.symbols.wxUILocale_GetCurrencyInfoGroupSeparator(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetCurrencyInfoDecimalSeparator(): Pointer {
-    return lib.symbols.wxUILocale_GetCurrencyInfoDecimalSeparator(this._ptr);
+    return lib.symbols.wxUILocale_GetCurrencyInfoDecimalSeparator(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetCurrencyInfoFractionalDigits(): number {

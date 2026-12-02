@@ -47,8 +47,11 @@ export class wxCustomDataObject extends wxDataObjectSimple {
     if (arguments.length === 2) {
       return (lib.symbols.wxCustomDataObject_SetData(this._ptr, size as bigint, buffer as Pointer) as number) !== 0;
     }
-    else {
+    else if (arguments.length === 3) {
       return super.SetData(size as Pointer, buffer as number, buffer2 as Pointer);
+    }
+    else {
+      throw new TypeError("No matching overload for SetData");
     }
   }
 

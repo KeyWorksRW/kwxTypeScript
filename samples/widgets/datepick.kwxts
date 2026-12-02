@@ -1,9 +1,8 @@
 // datepick.kwxts — port of wxSamples/src/widgets/datepick.cpp
 //
-// Binding gaps (see the final report):
-//  * wxDateTime::ParseDate() is bound, but the native wrapper treats its
-//    argument as a raw char* and frees it with delete, so the ISO text this
-//    page produces is parsed with the bound ParseISODate() instead.
+// wxDateTime::ParseDate() is used exactly as the C++ GetDateFromTextControl()
+// does: the wrapper copies its argument and never frees it, and the returned
+// remainder (caller-owned, released with wxCFree) must be empty.
 
 import {
     ALIGN_CENTRE,
@@ -31,6 +30,7 @@ import {
     RIGHT,
     TOP,
     VERTICAL,
+    wxCFree,
     wxCheckBox,
     wxDateEvent,
     wxDatePickerCtrl,
@@ -40,7 +40,7 @@ import {
     wxTextCtrl,
     wxWindow,
 } from "kwx";
-import { Pointer, pointerOf } from "kwx/platform";
+import { Pointer, pointerOf, readCString } from "kwx/platform";
 
 import {
     addSizer,
@@ -392,8 +392,20 @@ export class DatePickerPage extends WidgetsPage
             return true;
         }
 
-        const parsed = withString(textValue, (ptr) => target.ParseISODate(ptr));
-        if (!parsed)
+        // ParseDate() takes a UTF-8 char* buffer (TString), not a wxString*:
+        // kwxFFI reads the argument with wxString::FromUTF8 and never frees it.
+        const bytes = new TextEncoder().encode(textValue + "\0");
+        const remainderPtr = target.ParseDate(pointerOf(bytes));
+        if (!remainderPtr)
+        {
+            logError(`Invalid date "${textValue}"`);
+            return false;
+        }
+
+        // "end != value.end()" in the original: the whole text must parse.
+        const remainder = readCString(remainderPtr);
+        wxCFree(remainderPtr);
+        if (remainder !== "")
         {
             logError(`Invalid date "${textValue}"`);
             return false;

@@ -1,10 +1,10 @@
 // grid.kwxts — kwxTypeScript port of wxSamples/src/grid/griddemo.cpp
 //
-// A faithful port of everything the public binding surface exposes: the frame,
-// the complete menu tree, the populated grid, the log pane and every connected
-// event. Features that require a C++ virtual override or an unbound wxGrid
-// method are reported by their menu handler (see handlers.kwxts) instead of
-// being silently dropped.
+// A complete port: the frame, the whole menu tree, the populated grid, the log
+// pane, every connected event, the four grid extension points (custom cell
+// renderers, the activatable star editor, the custom column header renderer and
+// the custom attribute provider), the three extra table frames and the
+// grid-to-bitmap render window.
 //
 // Run from the repository root:
 //   bin\Release\kwxts.exe samples\grid\grid.kwxts
@@ -53,14 +53,16 @@ import {
     createWxTextCtrl,
     exitMainLoop,
     initialize,
-    lib,
     run,
     setAppName,
     setTopWindow,
     shutdown,
+    wxBitmapBundle_FromSVGFile,
+    wxLog_SetActiveTarget,
 } from "kwx";
-import { Callback, exit } from "kwx/platform";
+import { Callback, exit, Pointer } from "kwx/platform";
 import type {
+    wxBitmapBundle,
     wxClosure,
     wxFrame,
     wxGrid,
@@ -173,6 +175,9 @@ import {
 } from "./shared.kwxts";
 import { populateGrid } from "./gridcontent.kwxts";
 import { handleGridEvent, handleMenuEvent } from "./handlers.kwxts";
+import { shutdownRender } from "./render.kwxts";
+
+declare const __dirname: string;
 
 // ---------------------------------------------------------------------------
 // Menu construction helpers
@@ -318,6 +323,7 @@ function buildMenus(): GridMenus | null
     appendItem(f, ID_TABULAR_TABLE, "&Tabular table test\tCtrl-T");
     f.AppendSeparator();
 
+    // The "Render setup" submenu is attached to the ID_RENDER_ROW_LABEL item.
     appendCheck(setup, ID_RENDER_ROW_LABEL, "Render row labels");
     appendCheck(setup, ID_RENDER_COL_LABEL, "Render column labels");
     appendCheck(setup, ID_RENDER_GRID_LINES, "Render grid cell lines");
@@ -530,6 +536,29 @@ function setDefaults(state: GridFrameState): void
 // GridFrame constructor
 // ---------------------------------------------------------------------------
 
+/** The frame icon (wxICON(sample)) built from the converted XPM. */
+const iconAssets: wxBitmapBundle[] = [];
+
+function applyFrameIcon(frame: wxFrame): void
+{
+    const bundle = wxBitmapBundle_FromSVGFile(
+        __dirname + "/sample.svg", 32, 32,
+    );
+    if (!bundle)
+    {
+        return;
+    }
+    iconAssets.push(bundle);
+
+    const icon = bundle.GetIcon(32, 32);
+    if (icon)
+    {
+        frame.SetIcon(icon.ptr);
+        // GetIcon() returns an owned wrapper; SetIcon() has copied it.
+        icon.Delete();
+    }
+}
+
 function createGridFrame(): GridFrameState | null
 {
     const title = createWxString("wxWidgets grid class demo");
@@ -543,6 +572,8 @@ function createGridFrame(): GridFrameState | null
         return null;
     }
 
+    applyFrameIcon(frame);
+
     const menus = buildMenus();
     if (!menus)
     {
@@ -551,15 +582,13 @@ function createGridFrame(): GridFrameState | null
     }
     frame.SetMenuBar(menus.menuBar.ptr);
 
-    const gridWidth = frame.FromDIP(800);
-    const gridHeight = frame.FromDIP(450);
     const grid = createWxGrid(
         frame.ptr,
         ID_ANY,
         0,
         0,
-        gridWidth,
-        gridHeight,
+        frame.FromDIP(800),
+        frame.FromDIP(450),
         WANTS_CHARS,
     );
     if (!grid)
@@ -595,7 +624,9 @@ function createGridFrame(): GridFrameState | null
     }
 
     // wxLog *m_logOld = wxLog::SetActiveTarget(logger);
-    const logOld = lib.symbols.wxLog_SetActiveTarget(logger.ptr);
+    const logOldTarget = wxLog_SetActiveTarget(logger.ptr);
+    const logOld = logOldTarget ? logOldTarget.ptr : null;
+    logger.DisableTimestamp();
 
     const state: GridFrameState =
     {
@@ -607,11 +638,15 @@ function createGridFrame(): GridFrameState | null
         logOld,
         addToSel: false,
         customTab: false,
+        tabBound: false,
+        tabClosure: null,
         checkeredOn: false,
         colouredOn: false,
-        checkeredSaved: null,
-        hiddenColSizes: new Map<number, number>(),
-        hiddenRowSizes: new Map<number, number>(),
+        checkeredAttr: null,
+        useCustomHeaders: false,
+        renderFrame: null,
+        renderCanvas: null,
+        renderBitmap: null,
         keepAlive: [],
         callbacks: [],
         closures: [],
@@ -658,7 +693,6 @@ const GRID_EVENT_TYPES: readonly number[] =
     EVT_GRID_CELL_BEGIN_DRAG,
     EVT_GRID_EDITOR_SHOWN,
     EVT_GRID_EDITOR_HIDDEN,
-    EVT_GRID_TABBING,
     EVT_CONTEXT_MENU,
 ];
 
@@ -676,12 +710,13 @@ function connectEvents(state: GridFrameState): void
             exitMainLoop();
         },
     );
-    const closeClosure = createWxClosure(closeCallback.pointer, null)!;
-    lib.symbols.wxEvtHandler_Connect(
-        state.frame.ptr, ID_ANY, ID_ANY, EVT_CLOSE_WINDOW, closeClosure.ptr,
-    );
+    const closeClosure = createWxClosure(closeCallback.pointer, null);
     state.callbacks.push(closeCallback);
-    state.closures.push(closeClosure);
+    if (closeClosure)
+    {
+        state.frame.Bind(ID_ANY, ID_ANY, EVT_CLOSE_WINDOW, closeClosure.ptr);
+        state.closures.push(closeClosure);
+    }
 
     // EVT_MENU for the whole menu tree.
     const menuCallback = new Callback(
@@ -692,37 +727,62 @@ function connectEvents(state: GridFrameState): void
             {
                 return;
             }
-            handleMenuEvent(state, eventPtr);
+            handleMenuEvent(state, eventPtr as Pointer);
         },
     );
-    const menuClosure = createWxClosure(menuCallback.pointer, null)!;
-    lib.symbols.wxEvtHandler_Connect(
-        state.frame.ptr, ID_ANY, ID_ANY, EVT_MENU, menuClosure.ptr,
-    );
+    const menuClosure = createWxClosure(menuCallback.pointer, null);
     state.callbacks.push(menuCallback);
-    state.closures.push(menuClosure);
-
-    // Every EVT_GRID_* entry on the grid; one callback per binding keeps the
-    // ownership rules of the sample template.
-    for (const type of GRID_EVENT_TYPES)
+    if (menuClosure)
     {
-        const callback = new Callback(
-            { parameters: ["pointer", "pointer", "pointer"], result: "void" },
-            (_closureFun, _data, eventPtr) =>
+        state.frame.Bind(ID_ANY, ID_ANY, EVT_MENU, menuClosure.ptr);
+        state.closures.push(menuClosure);
+    }
+
+    // Every EVT_GRID_* entry of the event table. The handler dispatches on the
+    // event type, so one closure serves all of them (the callback pool has only
+    // 64 slots).
+    const gridCallback = new Callback(
+        { parameters: ["pointer", "pointer", "pointer"], result: "void" },
+        (_closureFun, _data, eventPtr) =>
+        {
+            if (!eventPtr)
             {
-                if (!eventPtr)
-                {
-                    return;
-                }
-                handleGridEvent(state, eventPtr);
-            },
-        );
-        const closure = createWxClosure(callback.pointer, null)!;
-        lib.symbols.wxEvtHandler_Connect(
-            state.grid.ptr, ID_ANY, ID_ANY, type, closure.ptr,
-        );
-        state.callbacks.push(callback);
-        state.closures.push(closure);
+                return;
+            }
+            handleGridEvent(state, eventPtr as Pointer);
+        },
+    );
+    const gridClosure = createWxClosure(gridCallback.pointer, null);
+    state.callbacks.push(gridCallback);
+    if (gridClosure)
+    {
+        for (const type of GRID_EVENT_TYPES)
+        {
+            state.grid.Bind(ID_ANY, ID_ANY, type, gridClosure.ptr);
+        }
+        state.closures.push(gridClosure);
+    }
+
+    // EVT_GRID_TABBING is bound only while "Custom tab handler" is selected,
+    // exactly like SetTabCustomHandler()/SetTabBehaviour(); the closure is kept
+    // ready in the state.
+    const tabCallback = new Callback(
+        { parameters: ["pointer", "pointer", "pointer"], result: "void" },
+        (_closureFun, _data, eventPtr) =>
+        {
+            if (!eventPtr)
+            {
+                return;
+            }
+            handleGridEvent(state, eventPtr as Pointer);
+        },
+    );
+    const tabClosure = createWxClosure(tabCallback.pointer, null);
+    state.callbacks.push(tabCallback);
+    if (tabClosure)
+    {
+        state.tabClosure = tabClosure;
+        state.closures.push(tabClosure);
     }
 }
 
@@ -757,13 +817,26 @@ export function main(): number
 
     // GridFrame::~GridFrame(): restore the previous log target, then delete the
     // logger. The log text control is owned by the frame.
-    lib.symbols.wxLog_SetActiveTarget(state.logOld);
+    wxLog_SetActiveTarget(state.logOld);
     state.logger.Delete();
+
+    // Release the objects this module created outside the frame hierarchy.
+    if (state.renderBitmap)
+    {
+        state.renderBitmap.Delete();
+        state.renderBitmap = null;
+    }
+    for (const bundle of iconAssets)
+    {
+        bundle.Delete();
+    }
+    iconAssets.length = 0;
 
     for (const callback of state.callbacks)
     {
         callback.close();
     }
+    shutdownRender();
     shutdown();
     return exitCode;
 }

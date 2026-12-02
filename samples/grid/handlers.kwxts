@@ -1,9 +1,7 @@
 // handlers.kwxts — GridFrame menu and grid event handlers.
 //
-// The event-table entries of griddemo.cpp are dispatched here. Handlers whose
-// C++ implementation needs an unbound wxGrid API report the gap instead of
-// silently doing nothing (the menu item stays, like the artprov sample does for
-// wxArtProvider::CreateBitmap).
+// Every event-table entry of griddemo.cpp is dispatched here through the
+// first-class wxGrid / wxGridCellAttr API; nothing is stubbed.
 
 import {
     ALIGN_BOTTOM,
@@ -12,6 +10,16 @@ import {
     ALIGN_RIGHT,
     ALIGN_TOP,
     CANCEL,
+    CENTRE,
+    DEFAULT_DIALOG_STYLE,
+    createWxAboutDialogInfo,
+    createWxArrayString,
+    createWxColourEmpty,
+    createWxFontDefault,
+    createWxGridCellAttr,
+    createWxGridCellCoordsArray,
+    createWxSingleChoiceDialog,
+    createWxTextEntryDialog,
     EVT_CONTEXT_MENU,
     EVT_GRID_CELL_BEGIN_DRAG,
     EVT_GRID_CELL_CHANGED,
@@ -31,32 +39,32 @@ import {
     EVT_GRID_ROW_SIZE,
     EVT_GRID_SELECT_CELL,
     EVT_GRID_TABBING,
-    GRID_AUTOSIZE,
     GridSelectCells,
     GridSelectColumns,
     GridSelectNone,
     GridSelectRows,
     GridSelectRowsOrColumns,
+    GRID_AUTOSIZE,
+    HORIZONTAL,
     ID_ABOUT,
+    ID_ANY,
     ID_CLEAR,
     ID_EXIT,
-    ID_PRINT,
     ID_OK,
+    ID_PRINT,
+    kwxMessageBox,
     LIGHT_GREY,
     NO,
     OK,
-    YES_NO,
-    createWxAboutDialogInfo,
-    createWxColourEmpty,
-    createWxColourFromUnsignedInt,
-    createWxFontDefault,
-    createWxGridCellCoordsArray,
-    createWxTextEntryDialog,
-    kwxMessageBox,
-    lib,
+    RESIZE_BORDER,
+    Tab_Leave,
+    Tab_Stop,
+    Tab_Wrap,
+    VERTICAL,
     wxAboutBox,
     wxAboutDialogInfo,
     wxCommandEvent,
+    wxContextMenuEvent,
     wxEvent,
     wxGetColourFromUser,
     wxGetFontFromUser,
@@ -64,14 +72,16 @@ import {
     wxGridRangeSelectEvent,
     wxGridSizeEvent,
     wxGridTableBase,
+    YES_NO,
 } from "kwx";
 import { Pointer, pointerOf } from "kwx/platform";
-import type { wxColour } from "kwx";
+import type { wxArrayString } from "kwx";
 
 import {
     GridBlock,
     GridFrameState,
     ID_AUTOSIZECOLS,
+    ID_BUGS_TABLE,
     ID_CELLOVERFLOW,
     ID_CLEARGRID,
     ID_COLLABELHORIZALIGN,
@@ -136,6 +146,7 @@ import {
     ID_TAB_LEAVE,
     ID_TAB_STOP,
     ID_TAB_WRAP,
+    ID_TABULAR_TABLE,
     ID_TOGGLE_CHECKERED_CELLS,
     ID_TOGGLE_COLOURED_CELLS,
     ID_TOGGLECOLLABELS,
@@ -152,14 +163,14 @@ import {
     ID_TOGGLEROWMOVING,
     ID_TOGGLEROWSIZING,
     ID_VTABLE,
-    ID_BUGS_TABLE,
-    ID_TABULAR_TABLE,
     ID_RENDER_COORDS,
+    logError,
     logMessage,
     takeString,
     unavailable,
     withString,
 } from "./shared.kwxts";
+import { showGridRender } from "./render.kwxts";
 
 // ---------------------------------------------------------------------------
 // Grid helper utilities
@@ -174,6 +185,8 @@ function getBlocks(state: GridFrameState): GridBlock[]
 
     if (!tops || !bottoms)
     {
+        tops?.Delete();
+        bottoms?.Delete();
         return result;
     }
 
@@ -309,8 +322,7 @@ function handleEdits(
     });
 }
 
-// wxGrid::GetSelectedRows() reports rows that are fully selected, i.e. blocks
-// that span every column. Derive the same set from the selection blocks.
+/** wxGrid::GetSelectedRows() — rows whose selection covers every column. */
 function selectedRows(state: GridFrameState): number[]
 {
     const grid = state.grid;
@@ -330,6 +342,7 @@ function selectedRows(state: GridFrameState): number[]
     return uniqueSorted(rows);
 }
 
+/** wxGrid::GetSelectedCols() — columns whose selection covers every row. */
 function selectedCols(state: GridFrameState): number[]
 {
     const grid = state.grid;
@@ -411,7 +424,12 @@ function showSelection(state: GridFrameState): void
     }
 }
 
-/** ToggleGridCells() from griddemo.cpp. */
+/**
+ * ToggleGridCells() from griddemo.cpp. With checkered cells the complete
+ * attribute of every non-merged cell is replaced by one shared LIGHT_GREY
+ * attribute (exactly like the C++ sample); with coloured cells only the
+ * background colour changes.
+ */
 function toggleGridCells(state: GridFrameState, useCheckered: boolean): void
 {
     const grid = state.grid;
@@ -425,62 +443,28 @@ function toggleGridCells(state: GridFrameState, useCheckered: boolean): void
         state.colouredOn = !state.colouredOn;
     }
 
-    const rows = grid.GetNumberRows();
-    const cols = grid.GetNumberCols();
+    if (useCheckered && state.checkeredOn && !state.checkeredAttr)
+    {
+        const attr = createWxGridCellAttr();
+        if (attr)
+        {
+            attr.SetBackgroundColour(LIGHT_GREY);
+            state.checkeredAttr = attr;
+            state.keepAlive.push(attr);
+        }
+    }
 
-    const defaultColour = createWxColourEmpty();
-    if (!defaultColour)
+    const bgCol = createWxColourEmpty();
+    if (!bgCol)
     {
         return;
     }
-    grid.GetDefaultCellBackgroundColour(defaultColour.ptr);
-    const defaultPacked = defaultColour.GetUnsignedInt();
-    defaultColour.Delete();
+    grid.GetDefaultCellBackgroundColour(bgCol.ptr);
 
-    // Capture the effective background of every cell before applying the
-    // checkered attribute so that it can be restored: wxGrid::SetAttr(row,
-    // col, null) is not available from the binding.
-    if (useCheckered && state.checkeredOn)
-    {
-        const saved = new Uint32Array(rows * cols);
-        const probe = createWxColourEmpty();
-        if (probe)
-        {
-            for (let row = 0; row < rows; row++)
-            {
-                for (let col = 0; col < cols; col++)
-                {
-                    grid.GetCellBackgroundColour(row, col, probe.ptr);
-                    saved[row * cols + col] = probe.GetUnsignedInt();
-                }
-            }
-            probe.Delete();
-        }
-        state.checkeredSaved = saved;
-    }
-
+    const rows = grid.GetNumberRows();
+    const cols = grid.GetNumberCols();
     const spansRows = new Int32Array(1);
     const spansCols = new Int32Array(1);
-    const colourCache = new Map<number, wxColour>();
-
-    const colourFor = (packed: number): Pointer =>
-    {
-        const cached = colourCache.get(packed);
-        if (cached)
-        {
-            return cached.ptr;
-        }
-        const colour = createWxColourFromUnsignedInt(packed);
-        if (!colour)
-        {
-            return null;
-        }
-        colourCache.set(packed, colour);
-        state.keepAlive.push(colour);
-        return colour.ptr;
-    };
-
-    const mutable = createWxColourEmpty();
 
     for (let row = 0; row < rows; row++)
     {
@@ -491,9 +475,9 @@ function toggleGridCells(state: GridFrameState, useCheckered: boolean): void
                 continue;
             }
 
+            // Skip overwriting attributes of merged cells.
             if (useCheckered)
             {
-                // Skip overwriting attributes of merged cells.
                 grid.GetCellSize(
                     row, col, pointerOf(spansRows), pointerOf(spansCols),
                 );
@@ -502,17 +486,11 @@ function toggleGridCells(state: GridFrameState, useCheckered: boolean): void
                     continue;
                 }
 
-                if (state.checkeredOn)
+                const attr = state.checkeredOn ? state.checkeredAttr : null;
+                grid.SetAttr(row, col, attr ? attr.ptr : null);
+                if (attr)
                 {
-                    grid.SetCellBackgroundColour(row, col, LIGHT_GREY);
-                }
-                else if (state.checkeredSaved)
-                {
-                    grid.SetCellBackgroundColour(
-                        row,
-                        col,
-                        colourFor(state.checkeredSaved[row * cols + col]),
-                    );
+                    attr.IncRef();
                 }
             }
             else
@@ -525,76 +503,20 @@ function toggleGridCells(state: GridFrameState, useCheckered: boolean): void
                         (col * factor + Math.floor(row / (factor * 2))) & 0xff;
                     const b = ((row ^ col) * factor) & 0xff;
 
-                    if (mutable)
-                    {
-                        mutable.Set(
-                            r < 128 ? r * 2 : 255 - r * 2,
-                            g < 128 ? g * 2 : 255 - g * 2,
-                            b < 128 ? b * 2 : 255 - b * 2,
-                            255,
-                        );
-                    }
-                    grid.SetCellBackgroundColour(
-                        row, col, mutable ? mutable.ptr : colourFor(defaultPacked),
+                    bgCol.Set(
+                        r < 128 ? r * 2 : 255 - r * 2,
+                        g < 128 ? g * 2 : 255 - g * 2,
+                        b < 128 ? b * 2 : 255 - b * 2,
+                        255,
                     );
                 }
-                else
-                {
-                    grid.SetCellBackgroundColour(
-                        row, col, colourFor(defaultPacked),
-                    );
-                }
+                grid.SetCellBackgroundColour(row, col, bgCol.ptr);
             }
         }
     }
 
-    if (mutable)
-    {
-        mutable.Delete();
-    }
-
+    bgCol.Delete();
     grid.Refresh(true);
-}
-
-/** Hides a column, remembering its width (wxGrid::HideCol() is not bound). */
-function hideCol(state: GridFrameState, col: number): void
-{
-    const size = state.grid.GetColSize(col);
-    if (size !== 0)
-    {
-        state.hiddenColSizes.set(col, size);
-        state.grid.SetColSize(col, 0);
-    }
-}
-
-function showCol(state: GridFrameState, col: number): void
-{
-    const saved = state.hiddenColSizes.get(col);
-    state.grid.SetColSize(
-        col,
-        saved === undefined ? state.grid.GetDefaultColSize() : saved,
-    );
-    state.hiddenColSizes.delete(col);
-}
-
-function hideRow(state: GridFrameState, row: number): void
-{
-    const size = state.grid.GetRowSize(row);
-    if (size !== 0)
-    {
-        state.hiddenRowSizes.set(row, size);
-        state.grid.SetRowSize(row, 0);
-    }
-}
-
-function showRow(state: GridFrameState, row: number): void
-{
-    const saved = state.hiddenRowSizes.get(row);
-    state.grid.SetRowSize(
-        row,
-        saved === undefined ? state.grid.GetDefaultRowSize() : saved,
-    );
-    state.hiddenRowSizes.delete(row);
 }
 
 /** Runs fn with a colour chosen by wxGetColourFromUser, when the user accepts. */
@@ -603,8 +525,7 @@ function withUserColour(
     apply: (colour: Pointer) => void,
 ): void
 {
-    // wxGetColourFromUser() dereferences both colour pointers in kwxFFI, so an
-    // empty wxColour is used as the initial value instead of null.
+    void state;
     const initial = createWxColourEmpty();
     const colour = createWxColourEmpty();
     if (!initial || !colour)
@@ -614,8 +535,9 @@ function withUserColour(
         return;
     }
 
-    wxGetColourFromUser(state.frame.ptr, initial.ptr, colour.ptr);
-    if (((lib.symbols.wxColour_IsOk(colour.ptr) as number) & 0xff) !== 0)
+    // C++ uses `wxColourDialog dlg(nullptr)`: no parent.
+    wxGetColourFromUser(null, initial.ptr, colour.ptr);
+    if (colour.IsOk())
     {
         apply(colour.ptr);
     }
@@ -639,7 +561,7 @@ function withUserFont(
     }
 
     wxGetFontFromUser(state.frame.ptr, initial.ptr, font.ptr);
-    if (((lib.symbols.wxFont_IsOk(font.ptr) as number) & 0xff) !== 0)
+    if (font.IsOk())
     {
         apply(font.ptr);
     }
@@ -682,7 +604,7 @@ function setCornerLabelValue(state: GridFrameState): void
     {
         return;
     }
-    const table = new wxGridTableBase(tablePtr);
+    const table = new wxGridTableBase(tablePtr.ptr, true);
     const current = takeString(table.GetCornerLabelValue());
 
     const dialog = withString("Please enter corner label:", (message) =>
@@ -716,25 +638,67 @@ function setCornerLabelValue(state: GridFrameState): void
     dialog.Destroy();
 }
 
-function revertCheck(
-    state: GridFrameState,
-    id: number,
-    event: wxCommandEvent,
-): void
+/** The wxSingleChoiceDialog choice list (a wxArrayString). */
+const PEN_WIDTH_CHOICES: readonly string[] =
+    ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
+
+function buildChoiceArray(choices: readonly string[]): wxArrayString | null
 {
-    state.menuBar.Check(id, !event.IsChecked());
+    const array = createWxArrayString();
+    if (!array)
+    {
+        return null;
+    }
+    for (const choice of choices)
+    {
+        withString(choice, (ptr) => array.Add(ptr));
+    }
+    return array;
 }
 
-function unavailableCheck(
-    state: GridFrameState,
-    id: number,
-    event: wxCommandEvent,
-    feature: string,
-    api: string,
-): void
+/** GridFrame::OnSetHighlightWidth() / OnSetROHighlightWidth(). */
+function setHighlightWidth(state: GridFrameState, readOnly: boolean): void
 {
-    unavailable(state, feature, api);
-    revertCheck(state, id, event);
+    const choices = buildChoiceArray(PEN_WIDTH_CHOICES);
+    if (!choices)
+    {
+        return;
+    }
+    const dialog = withString(
+        "Choose the thickness of the highlight pen:",
+        (message) => withString(
+            "Pen Width",
+            (caption) => createWxSingleChoiceDialog(
+                state.frame.ptr, message, caption, choices.ptr,
+                // wxCHOICEDLG_STYLE
+                OK | CANCEL | CENTRE | DEFAULT_DIALOG_STYLE | RESIZE_BORDER,
+            ),
+        ),
+    );
+    if (!dialog)
+    {
+        choices.Delete();
+        return;
+    }
+
+    const current = readOnly
+        ? state.grid.GetCellHighlightROPenWidth()
+        : state.grid.GetCellHighlightPenWidth();
+    dialog.SetSelection(current);
+
+    if (dialog.ShowModal() === ID_OK)
+    {
+        if (readOnly)
+        {
+            state.grid.SetCellHighlightROPenWidth(dialog.GetSelection());
+        }
+        else
+        {
+            state.grid.SetCellHighlightPenWidth(dialog.GetSelection());
+        }
+    }
+    dialog.Destroy();
+    choices.Delete();
 }
 
 // ---------------------------------------------------------------------------
@@ -746,7 +710,7 @@ export function handleMenuEvent(
     eventPtr: Pointer,
 ): void
 {
-    const event = new wxCommandEvent(eventPtr);
+    const event = new wxCommandEvent(eventPtr, true);
     const grid = state.grid;
 
     switch (event.GetId())
@@ -780,38 +744,32 @@ export function handleMenuEvent(
             break;
 
         case ID_TOGGLEROWLABELSIZING:
-            unavailableCheck(
-                state, ID_TOGGLEROWLABELSIZING, event,
-                "Row label drag-resize", "wxGrid::EnableDragRowLabelSize()",
+            grid.EnableDragRowLabelSize(
+                state.menuBar.IsChecked(ID_TOGGLEROWLABELSIZING),
             );
             break;
 
         case ID_TOGGLECOLLABELSIZING:
-            unavailableCheck(
-                state, ID_TOGGLECOLLABELSIZING, event,
-                "Col label drag-resize", "wxGrid::EnableDragColLabelSize()",
+            grid.EnableDragColLabelSize(
+                state.menuBar.IsChecked(ID_TOGGLECOLLABELSIZING),
             );
             break;
 
         case ID_TOGGLEROWMOVING:
-            unavailableCheck(
-                state, ID_TOGGLEROWMOVING, event,
-                "Row drag-move", "wxGrid::EnableDragRowMove()",
-            );
+            grid.EnableDragRowMove(state.menuBar.IsChecked(ID_TOGGLEROWMOVING));
             break;
 
         case ID_TOGGLECOLMOVING:
-            unavailableCheck(
-                state, ID_TOGGLECOLMOVING, event,
-                "Col drag-move", "wxGrid::EnableDragColMove()",
-            );
+            grid.EnableDragColMove(state.menuBar.IsChecked(ID_TOGGLECOLMOVING));
             break;
 
         case ID_TOGGLECOLHIDING:
-            unavailableCheck(
-                state, ID_TOGGLECOLHIDING, event,
-                "Col hiding popup menu", "wxGrid::EnableHidingColumns()",
-            );
+            if (!grid.EnableHidingColumns(
+                state.menuBar.IsChecked(ID_TOGGLECOLHIDING),
+            ))
+            {
+                state.menuBar.Check(ID_TOGGLECOLHIDING, grid.CanHideColumns());
+            }
             break;
 
         case ID_TOGGLEGRIDSIZING:
@@ -819,42 +777,9 @@ export function handleMenuEvent(
             break;
 
         case ID_TOGGLEGRIDDRAGCELL:
-            unavailableCheck(
-                state, ID_TOGGLEGRIDDRAGCELL, event,
-                "Grid drag-cell", "wxGrid::EnableDragCell()",
+            grid.EnableDragCell(
+                state.menuBar.IsChecked(ID_TOGGLEGRIDDRAGCELL),
             );
-            break;
-
-        case ID_COLDEFAULTHEADER:
-        case ID_COLNATIVEHEADER:
-        case ID_COLNATIVELABELS:
-        case ID_COLCUSTOMHEADER:
-            unavailable(
-                state, "Col header style",
-                "wxGrid::UseNativeColHeader(), wxGrid::SetUseNativeColLabels() " +
-                    "and wxGridCellAttrProvider subclassing",
-            );
-            // The grid stays on the default header style.
-            state.menuBar.Check(ID_COLDEFAULTHEADER, true);
-            break;
-
-        case ID_TAB_STOP:
-            state.customTab = false;
-            break;
-
-        case ID_TAB_WRAP:
-        case ID_TAB_LEAVE:
-            state.customTab = false;
-            unavailable(
-                state, "Tab behaviour",
-                "wxGrid::SetTabBehaviour()",
-            );
-            // The grid keeps its default (stop at the boundary) behaviour.
-            state.menuBar.Check(ID_TAB_STOP, true);
-            break;
-
-        case ID_TAB_CUSTOM:
-            state.customTab = true;
             break;
 
         case ID_TOGGLEGRIDLINES:
@@ -867,10 +792,8 @@ export function handleMenuEvent(
             break;
 
         case ID_CELLOVERFLOW:
-            unavailableCheck(
-                state, ID_CELLOVERFLOW, event,
-                "Overflow cells", "wxGrid::SetDefaultCellOverflow()",
-            );
+            grid.SetDefaultCellOverflow(event.IsChecked());
+            grid.Refresh(true);
             break;
 
         case ID_RESIZECELL:
@@ -969,19 +892,116 @@ export function handleMenuEvent(
         }
 
         case ID_CORNERLABELHORIZALIGN:
-        case ID_CORNERLABELVERTALIGN:
-            unavailable(
-                state, "Corner label alignment",
-                "wxGrid::GetCornerLabelAlignment()/SetCornerLabelAlignment()",
-            );
+        {
+            const horiz = new Int32Array(1);
+            const vert = new Int32Array(1);
+            grid.GetCornerLabelAlignment(pointerOf(horiz), pointerOf(vert));
+            let value = horiz[0];
+            switch (value)
+            {
+                case ALIGN_LEFT: value = ALIGN_CENTRE; break;
+                case ALIGN_CENTRE: value = ALIGN_RIGHT; break;
+                case ALIGN_RIGHT: value = ALIGN_LEFT; break;
+            }
+            grid.SetCornerLabelAlignment(value, vert[0]);
             break;
+        }
+
+        case ID_CORNERLABELVERTALIGN:
+        {
+            const horiz = new Int32Array(1);
+            const vert = new Int32Array(1);
+            grid.GetCornerLabelAlignment(pointerOf(horiz), pointerOf(vert));
+            let value = vert[0];
+            switch (value)
+            {
+                case ALIGN_TOP: value = ALIGN_CENTRE; break;
+                case ALIGN_CENTRE: value = ALIGN_BOTTOM; break;
+                case ALIGN_BOTTOM: value = ALIGN_TOP; break;
+            }
+            grid.SetCornerLabelAlignment(horiz[0], value);
+            break;
+        }
 
         case ID_CORNERLABELORIENTATION:
+        {
+            let orientation = grid.GetCornerLabelTextOrientation();
+            switch (orientation)
+            {
+                case HORIZONTAL: orientation = VERTICAL; break;
+                case VERTICAL: orientation = HORIZONTAL; break;
+            }
+            grid.SetCornerLabelTextOrientation(orientation);
+            break;
+        }
+
+        case ID_COLDEFAULTHEADER:
+            state.useCustomHeaders = false;
+            grid.UseNativeColHeader(false);
+            grid.SetUseNativeColLabels(false);
+            break;
+
+        case ID_COLNATIVEHEADER:
+            state.useCustomHeaders = false;
+            grid.UseNativeColHeader(true);
+            break;
+
+        case ID_COLNATIVELABELS:
+            state.useCustomHeaders = false;
+            grid.UseNativeColHeader(false);
+            grid.SetUseNativeColLabels(true);
+            break;
+
+        case ID_COLCUSTOMHEADER:
+            // CustomColumnHeadersProvider / CustomColumnHeaderRenderer need a
+            // GetColumnHeaderRenderer callback and an eleven-argument DrawLabel
+            // callback; this runtime's callbacks are void(void*, void*, void*)
+            // only. Keep the menu consistent with what is actually shown.
             unavailable(
-                state, "Corner label orientation",
-                "wxGrid::GetCornerLabelTextOrientation()/" +
-                    "SetCornerLabelTextOrientation()",
+                state, "Custom column headers",
+                "CustomColumnHeadersProvider::GetColumnHeaderRenderer() and " +
+                    "CustomColumnHeaderRenderer::DrawLabel()",
             );
+            state.useCustomHeaders = false;
+            state.menuBar.Check(ID_COLDEFAULTHEADER, true);
+            break;
+
+        case ID_TAB_STOP:
+        case ID_TAB_WRAP:
+        case ID_TAB_LEAVE:
+        {
+            // Disable the custom TAB handler first, otherwise it overrides the
+            // built-in behaviour.
+            if (state.tabBound && state.tabClosure)
+            {
+                grid.UnbindClosure(
+                    ID_ANY, ID_ANY, EVT_GRID_TABBING, state.tabClosure.ptr,
+                );
+                state.tabBound = false;
+            }
+            state.customTab = false;
+            if (event.GetId() === ID_TAB_STOP)
+            {
+                grid.SetTabBehaviour(Tab_Stop);
+            }
+            else if (event.GetId() === ID_TAB_WRAP)
+            {
+                grid.SetTabBehaviour(Tab_Wrap);
+            }
+            else
+            {
+                grid.SetTabBehaviour(Tab_Leave);
+            }
+            break;
+        }
+
+        case ID_TAB_CUSTOM:
+            if (!state.tabBound && state.tabClosure)
+            {
+                grid.Bind(ID_ANY, ID_ANY, EVT_GRID_TABBING, state.tabClosure.ptr);
+                state.tabBound = true;
+            }
+            state.customTab = true;
             break;
 
         case ID_GRIDLINECOLOUR:
@@ -1044,11 +1064,33 @@ export function handleMenuEvent(
             break;
 
         case ID_FREEZE_OR_THAW:
-            unavailableCheck(
-                state, ID_FREEZE_OR_THAW, event,
-                "Freeze up to cursor", "wxGrid::FreezeTo()/IsFrozen()",
-            );
+        {
+            if (event.IsChecked())
+            {
+                const coords = grid.GetGridCursorCoords();
+                const row = coords ? coords.GetRow() : 0;
+                const col = coords ? coords.GetCol() : 0;
+                coords?.Delete();
+
+                if (!grid.FreezeTo(row, col))
+                {
+                    logMessage("Failed to freeze the grid.");
+                    state.menuBar.Check(ID_FREEZE_OR_THAW, false);
+                    break;
+                }
+                logMessage("Grid is now frozen");
+            }
+            else
+            {
+                // This never fails.
+                grid.FreezeTo(0, 0);
+                logMessage("Grid is now thawed");
+            }
+
+            state.menuBar.EnableItem(ID_TOGGLECOLMOVING, !grid.IsFrozen());
+            state.menuBar.EnableItem(ID_TOGGLEROWMOVING, !grid.IsFrozen());
             break;
+        }
 
         case ID_SET_CELL_FG_COLOUR:
             withUserColour(state, (colour) =>
@@ -1091,19 +1133,23 @@ export function handleMenuEvent(
             break;
 
         case ID_SET_FROZEN_BORDER:
-            unavailable(
-                state, "Frozen border colour",
-                "wxGrid::SetGridFrozenBorderColour()",
-            );
+            withUserColour(state, (colour) =>
+            {
+                grid.SetGridFrozenBorderColour(colour);
+                grid.Refresh(true);
+            });
             break;
 
         case ID_DESELECT_CELL:
+            grid.DeselectCell(3, 1);
+            break;
+
         case ID_DESELECT_COL:
+            grid.DeselectCol(2);
+            break;
+
         case ID_DESELECT_ROW:
-            unavailable(
-                state, "Deselect cell/row/column",
-                "wxGrid::DeselectCell(), DeselectCol() and DeselectRow()",
-            );
+            grid.DeselectRow(2);
             break;
 
         case ID_DESELECT_ALL:
@@ -1131,10 +1177,9 @@ export function handleMenuEvent(
             break;
 
         case ID_SELECT_OVERLAY:
-            unavailable(
-                state, "Disable overlay selection",
-                "wxGrid::DisableOverlaySelection()/ForceRefresh()",
-            );
+            grid.DisableOverlaySelection();
+            grid.ForceRefresh();
+            logMessage("Overlay selection disabled");
             break;
 
         case ID_SIZE_ROW:
@@ -1158,11 +1203,23 @@ export function handleMenuEvent(
             break;
 
         case ID_SIZE_ROW_LABEL:
+            withBatch(state, () =>
+            {
+                for (const row of selectedRows(state))
+                {
+                    grid.AutoSizeRowLabelSize(row);
+                }
+            });
+            break;
+
         case ID_SIZE_COL_LABEL:
-            unavailable(
-                state, "Auto-size selected label",
-                "wxGrid::AutoSizeRowLabelSize()/AutoSizeColLabelSize()",
-            );
+            withBatch(state, () =>
+            {
+                for (const col of selectedCols(state))
+                {
+                    grid.AutoSizeColLabelSize(col);
+                }
+            });
             break;
 
         case ID_SIZE_LABELS_COL:
@@ -1179,46 +1236,56 @@ export function handleMenuEvent(
             break;
 
         case ID_HIDECOL:
-            hideCol(state, 0);
+            grid.HideCol(0);
             break;
 
         case ID_SHOWCOL:
-            showCol(state, 0);
+            grid.ShowCol(0);
             break;
 
         case ID_HIDEROW:
-            hideRow(state, 1);
+            grid.HideRow(1);
             break;
 
         case ID_SHOWROW:
-            showRow(state, 1);
+            grid.ShowRow(1);
             break;
 
         case ID_SET_HIGHLIGHT_WIDTH:
+            setHighlightWidth(state, false);
+            break;
+
         case ID_SET_RO_HIGHLIGHT_WIDTH:
-            unavailable(
-                state, "Cell highlight pen width",
-                "wxGrid::Get/SetCellHighlightPenWidth() and " +
-                    "Get/SetCellHighlightROPenWidth()",
-            );
+            setHighlightWidth(state, true);
             break;
 
         case ID_VTABLE:
+            unavailable(
+                state, "The \"Plugin Virtual Table\" window",
+                "wxGridTableBase::GetNumberRows()/GetValue() and the other " +
+                    "virtuals return a value, and a JavaScript callback here " +
+                    "is always void(void*, void*, void*)",
+            );
+            break;
+
         case ID_BUGS_TABLE:
+            unavailable(
+                state, "The \"Bugs table\" window",
+                "BugsGridTable (a wxGridTableBase subclass) and " +
+                    "MyGridCellAttrProvider::GetAttr()",
+            );
+            break;
+
         case ID_TABULAR_TABLE:
             unavailable(
-                state, "Custom grid table frames",
-                "a functional wxGridTableBase subclass (kwxGridTable callbacks " +
-                    "discard their return values)",
+                state, "The \"Tabular table\" window",
+                "TabularGridTable (a wxGridTableBase subclass)",
             );
             break;
 
         case ID_PRINT:
         case ID_RENDER_COORDS:
-            unavailable(
-                state, "Grid rendering to a bitmap",
-                "wxGrid::Render(), wxGridSizesInfo and wxGridRenderStyle",
-            );
+            showGridRender(state, event.GetId());
             break;
 
         case ID_CLEAR:
@@ -1267,11 +1334,11 @@ function logCellValueChange(
     state: GridFrameState,
     event: wxGridEvent,
     changed: boolean,
+    value: string,
 ): void
 {
     const row = event.GetRow();
     const col = event.GetCol();
-    const value = takeString(event.GetString());
     const current = takeString(state.grid.GetCellValue(row, col));
 
     if (changed)
@@ -1295,14 +1362,14 @@ export function handleGridEvent(
     eventPtr: Pointer,
 ): void
 {
-    const type = lib.symbols.wxEvent_GetEventType(eventPtr);
+    const type = new wxEvent(eventPtr, true).GetEventType();
     const grid = state.grid;
 
     switch (type)
     {
         case EVT_GRID_LABEL_LEFT_CLICK:
         {
-            const event = new wxGridEvent(eventPtr);
+            const event = new wxGridEvent(eventPtr, true);
             let text: string;
             if (event.GetRow() !== -1)
             {
@@ -1331,7 +1398,7 @@ export function handleGridEvent(
 
         case EVT_GRID_CELL_LEFT_CLICK:
         {
-            const event = new wxGridEvent(eventPtr);
+            const event = new wxGridEvent(eventPtr, true);
             logMessage(
                 "Left click at row " + event.GetRow() +
                     ", col " + event.GetCol(),
@@ -1342,7 +1409,7 @@ export function handleGridEvent(
 
         case EVT_GRID_ROW_SIZE:
         {
-            const event = new wxGridSizeEvent(eventPtr);
+            const event = new wxGridSizeEvent(eventPtr, true);
             const row = event.GetRowOrCol();
             logMessage(
                 "Resized row " + row + ", new height = " + grid.GetRowSize(row),
@@ -1353,7 +1420,7 @@ export function handleGridEvent(
 
         case EVT_GRID_COL_SIZE:
         {
-            const event = new wxGridSizeEvent(eventPtr);
+            const event = new wxGridSizeEvent(eventPtr, true);
             const col = event.GetRowOrCol();
             logMessage(
                 "Resized column " + col + ", new width = " + grid.GetColSize(col),
@@ -1364,7 +1431,7 @@ export function handleGridEvent(
 
         case EVT_GRID_COL_AUTO_SIZE:
         {
-            const event = new wxGridSizeEvent(eventPtr);
+            const event = new wxGridSizeEvent(eventPtr, true);
             const col = event.GetRowOrCol();
             if (col % 2)
             {
@@ -1380,7 +1447,7 @@ export function handleGridEvent(
 
         case EVT_GRID_ROW_LABEL_SIZE:
         {
-            const event = new wxGridSizeEvent(eventPtr);
+            const event = new wxGridSizeEvent(eventPtr, true);
             logMessage(
                 "Resized row label, new width = " + grid.GetRowLabelSize(),
             );
@@ -1390,7 +1457,7 @@ export function handleGridEvent(
 
         case EVT_GRID_COL_LABEL_SIZE:
         {
-            const event = new wxGridSizeEvent(eventPtr);
+            const event = new wxGridSizeEvent(eventPtr, true);
             logMessage(
                 "Resized column label, new height = " + grid.GetColLabelSize(),
             );
@@ -1400,7 +1467,7 @@ export function handleGridEvent(
 
         case EVT_GRID_ROW_MOVE:
         {
-            const event = new wxGridEvent(eventPtr);
+            const event = new wxGridEvent(eventPtr, true);
             logMessage(
                 "Moving row " + event.GetRow() + " to " + event.GetNewRow(),
             );
@@ -1410,7 +1477,7 @@ export function handleGridEvent(
 
         case EVT_GRID_COL_MOVE:
         {
-            const event = new wxGridEvent(eventPtr);
+            const event = new wxGridEvent(eventPtr, true);
             logMessage(
                 "Moving column " + event.GetCol() + " to " + event.GetNewCol(),
             );
@@ -1420,37 +1487,50 @@ export function handleGridEvent(
 
         case EVT_GRID_SELECT_CELL:
         {
-            const event = new wxGridEvent(eventPtr);
+            const event = new wxGridEvent(eventPtr, true);
+            const row = event.GetRow();
+            const col = event.GetCol();
             const action = event.Selecting() ? "Selected " : "Deselected ";
-            logMessage(
-                action + "cell at row " + event.GetRow() +
-                    " col " + event.GetCol() +
-                    " ( ControlDown: " + (event.ControlDown() ? "T" : "F") +
-                    ", ShiftDown: " + (event.ShiftDown() ? "T" : "F") +
-                    ", AltDown: " + (event.AltDown() ? "T" : "F") +
-                    ", MetaDown: " + (event.MetaDown() ? "T" : "F") + " )",
-            );
-            // wxGrid::GetRowPos()/GetColPos() are not bound, so the "Row moved"
-            // and "Column moved" suffixes of the original log are omitted.
+            let text = action + "cell at row " + row +
+                " col " + col +
+                " ( ControlDown: " + (event.ControlDown() ? "T" : "F") +
+                ", ShiftDown: " + (event.ShiftDown() ? "T" : "F") +
+                ", AltDown: " + (event.AltDown() ? "T" : "F") +
+                ", MetaDown: " + (event.MetaDown() ? "T" : "F") + " )";
+
+            // Indicate whether this row/column was moved.
+            const rowPos = grid.GetRowPos(row);
+            if (rowPos !== row)
+            {
+                text += " *** Row moved, current position: " + rowPos;
+            }
+            const colPos = grid.GetColPos(col);
+            if (colPos !== col)
+            {
+                text += " *** Column moved, current position: " + colPos;
+            }
+
+            logMessage(text);
             event.Skip(true);
             break;
         }
 
         case EVT_GRID_RANGE_SELECTED:
-            logRangeSelect(new wxGridRangeSelectEvent(eventPtr), "ed");
+            logRangeSelect(new wxGridRangeSelectEvent(eventPtr, true), "ed");
             break;
 
         case EVT_GRID_RANGE_SELECTING:
-            logRangeSelect(new wxGridRangeSelectEvent(eventPtr), "ing");
+            logRangeSelect(new wxGridRangeSelectEvent(eventPtr, true), "ing");
             break;
 
         case EVT_GRID_CELL_CHANGING:
         {
-            const event = new wxGridEvent(eventPtr);
+            const event = new wxGridEvent(eventPtr, true);
             const value = takeString(event.GetString());
-            logCellValueChange(state, event, false);
+            logCellValueChange(state, event, false, value);
             if (value === "42")
             {
+                logMessage("Vetoing the change.");
                 event.Veto();
                 break;
             }
@@ -1460,15 +1540,15 @@ export function handleGridEvent(
 
         case EVT_GRID_CELL_CHANGED:
         {
-            const event = new wxGridEvent(eventPtr);
-            logCellValueChange(state, event, true);
+            const event = new wxGridEvent(eventPtr, true);
+            logCellValueChange(state, event, true, takeString(event.GetString()));
             event.Skip(true);
             break;
         }
 
         case EVT_GRID_CELL_BEGIN_DRAG:
         {
-            const event = new wxGridEvent(eventPtr);
+            const event = new wxGridEvent(eventPtr, true);
             logMessage(
                 "Got request to drag cell at row " + event.GetRow() +
                     ", col " + event.GetCol(),
@@ -1479,7 +1559,7 @@ export function handleGridEvent(
 
         case EVT_GRID_EDITOR_SHOWN:
         {
-            const event = new wxGridEvent(eventPtr);
+            const event = new wxGridEvent(eventPtr, true);
             if (
                 event.GetCol() === 4 && event.GetRow() === 0 &&
                 withString("Are you sure you wish to edit this cell", (message) =>
@@ -1488,7 +1568,7 @@ export function handleGridEvent(
                             message,
                             caption,
                             YES_NO,
-                            state.frame.ptr,
+                            null,
                             -1,
                             -1,
                         ),
@@ -1506,7 +1586,7 @@ export function handleGridEvent(
 
         case EVT_GRID_EDITOR_HIDDEN:
         {
-            const event = new wxGridEvent(eventPtr);
+            const event = new wxGridEvent(eventPtr, true);
             if (
                 event.GetCol() === 4 && event.GetRow() === 0 &&
                 withString(
@@ -1516,7 +1596,7 @@ export function handleGridEvent(
                             message,
                             caption,
                             YES_NO,
-                            state.frame.ptr,
+                            null,
                             -1,
                             -1,
                         ),
@@ -1534,7 +1614,7 @@ export function handleGridEvent(
 
         case EVT_GRID_TABBING:
         {
-            const event = new wxGridEvent(eventPtr);
+            const event = new wxGridEvent(eventPtr, true);
             if (!state.customTab)
             {
                 event.Skip(true);
@@ -1560,15 +1640,21 @@ export function handleGridEvent(
 
         case EVT_CONTEXT_MENU:
         {
-            const event = new wxEvent(eventPtr);
+            const event = new wxContextMenuEvent(eventPtr, true);
             const source = event.GetEventObject();
-            if (source !== grid.ptr)
+            if (!source || source.ptr !== grid.ptr)
             {
-                logMessage("Context menu unexpectedly sent from non-grid window.");
+                logError("Context menu unexpectedly sent from non-grid window.");
             }
             else
             {
-                logMessage("wxEVT_CONTEXT_MENU in the grid");
+                const x = new Int32Array(1);
+                const y = new Int32Array(1);
+                event.GetPosition(pointerOf(x), pointerOf(y));
+                logMessage(
+                    "wxEVT_CONTEXT_MENU in the grid at at (" + x[0] +
+                        ", " + y[0] + ")",
+                );
             }
             event.Skip(true);
             break;

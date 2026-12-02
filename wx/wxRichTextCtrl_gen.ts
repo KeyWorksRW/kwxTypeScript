@@ -17,7 +17,6 @@ import { wxRichTextStyleSheet } from "./wxRichTextStyleSheet_gen.ts";
 import { wxString } from "./wxString_gen.ts";
 import { wxTextAttr } from "./wxTextAttr_gen.ts";
 import { wxWindow } from "./wxWindow_gen.ts";
-import type { wxClosure } from "./wxClosure_gen.ts";
 import type { wxRichTextBox } from "./wxRichTextBox_gen.ts";
 import type { wxRichTextBuffer } from "./wxRichTextBuffer_gen.ts";
 import type { wxRichTextField } from "./wxRichTextField_gen.ts";
@@ -770,7 +769,7 @@ export class wxRichTextCtrl extends wxControl {
   }
 
   GetRTFValue(): Pointer {
-    return lib.symbols.wxRichTextCtrl_GetRTFValue(this._ptr);
+    return lib.symbols.wxRichTextCtrl_GetRTFValue(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   SetRTFValue(value: string | Pointer): void {
@@ -1312,6 +1311,10 @@ export class wxRichTextCtrl extends wxControl {
 
   AutoCompleteCompleter(completer: Pointer): boolean {
     return (lib.symbols.wxTextEntry_AutoCompleteCompleter(this._ptr, completer) as number) !== 0;
+  }
+
+  SetCompleter(completer: Pointer): void {
+    lib.symbols.wxTextEntry_SetCompleter(this._ptr, completer);
   }
 
 }

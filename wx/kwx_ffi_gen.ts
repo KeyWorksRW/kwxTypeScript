@@ -803,6 +803,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer"],
     result: "void",
   },
+  wxColourPickerCtrl_New: {
+    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64"],
+    result: "pointer",
+  },
   wxDatagramSocket_Create: {
     parameters: ["pointer", "i32"],
     result: "pointer",
@@ -7115,6 +7119,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "i32"],
     result: "void",
   },
+  wxWindow_SetOnDoGetBestClientSize: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
   wxWindow_SetAcceleratorTable: {
     parameters: ["pointer", "pointer"],
     result: "void",
@@ -10123,6 +10131,14 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
+  wxEvent_AltDown: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
+  wxEvent_ControlDown: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
   wxEvent_GetEventObject: {
     parameters: ["pointer"],
     result: "pointer",
@@ -10151,6 +10167,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "i32",
   },
+  wxEvent_MetaDown: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
   wxEvent_NewEventType: {
     parameters: [],
     result: "i32",
@@ -10170,6 +10190,10 @@ export const lib = dlopen("kwxFFI", {
   wxEvent_SetTimestamp: {
     parameters: ["pointer", "i32"],
     result: "void",
+  },
+  wxEvent_ShiftDown: {
+    parameters: ["pointer"],
+    result: "i32",
   },
   wxEvent_Skip: {
     parameters: ["pointer", "i32"],
@@ -10673,6 +10697,10 @@ export const lib = dlopen("kwxFFI", {
   },
   wxGenericDirCtrl_SetPath: {
     parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  wxGenericDirCtrl_SetFlags: {
+    parameters: ["pointer", "i64"],
     result: "void",
   },
   wxGenericDirCtrl_ShowHidden: {
@@ -11547,6 +11575,54 @@ export const lib = dlopen("kwxFFI", {
     parameters: [],
     result: "pointer",
   },
+  wxHeaderColumn_GetAlignment: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
+  wxHeaderColumn_GetFlags: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
+  wxHeaderColumn_GetMinWidth: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
+  wxHeaderColumn_GetTitle: {
+    parameters: ["pointer"],
+    result: "pointer",
+  },
+  wxHeaderColumn_GetWidth: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
+  wxHeaderColumn_IsHidden: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
+  wxHeaderColumn_IsReorderable: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
+  wxHeaderColumn_IsResizeable: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
+  wxHeaderColumn_IsShown: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
+  wxHeaderColumn_IsSortable: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
+  wxHeaderColumn_IsSortKey: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
+  wxHeaderColumn_IsSortOrderAscending: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
   wxHeaderColumnSimple_Create: {
     parameters: ["pointer", "i32", "i32", "i32"],
     result: "pointer",
@@ -11741,6 +11817,14 @@ export const lib = dlopen("kwxFFI", {
   },
   wxHeaderCtrlSimple_RemoveSortIndicator: {
     parameters: ["pointer"],
+    result: "void",
+  },
+  wxHeaderCtrlSimple_AddColumn: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  wxHeaderCtrlSimple_SetColumn: {
+    parameters: ["pointer", "u32", "pointer"],
     result: "void",
   },
   wxHeaderCtrlSimple_ShowColumn: {
@@ -14691,6 +14775,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer", "pointer"],
     result: "i32",
   },
+  wxOwnerDrawnComboBox_AppendWithClientObject: {
+    parameters: ["pointer", "pointer", "pointer"],
+    result: "i32",
+  },
   wxOwnerDrawnComboBox_Clear: {
     parameters: ["pointer"],
     result: "void",
@@ -14715,6 +14803,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "u32"],
     result: "pointer",
   },
+  wxOwnerDrawnComboBox_GetClientObject: {
+    parameters: ["pointer", "u32"],
+    result: "pointer",
+  },
   wxOwnerDrawnComboBox_GetCount: {
     parameters: ["pointer"],
     result: "u32",
@@ -14730,6 +14822,10 @@ export const lib = dlopen("kwxFFI", {
   wxOwnerDrawnComboBox_GetStringSelection: {
     parameters: ["pointer"],
     result: "pointer",
+  },
+  wxOwnerDrawnComboBox_HasClientObjectData: {
+    parameters: ["pointer"],
+    result: "i32",
   },
   wxOwnerDrawnComboBox_Insert: {
     parameters: ["pointer", "pointer", "u32"],
@@ -14751,6 +14847,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "u32", "pointer"],
     result: "void",
   },
+  wxOwnerDrawnComboBox_SetClientObject: {
+    parameters: ["pointer", "u32", "pointer"],
+    result: "void",
+  },
   wxOwnerDrawnComboBox_SetSelection: {
     parameters: ["pointer", "i32"],
     result: "void",
@@ -14760,6 +14860,10 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxOwnerDrawnComboBox_SetStringSelection: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  wxOwnerDrawnComboBox_SetPopupControl: {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
@@ -19752,14 +19856,18 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxToolBar_AddControl: {
-    parameters: ["pointer", "pointer"],
-    result: "i32",
+    parameters: ["pointer", "pointer", "pointer"],
+    result: "pointer",
   },
   wxToolBar_AddSeparator: {
     parameters: ["pointer"],
     result: "pointer",
   },
   wxToolBar_AddTool: {
+    parameters: ["pointer", "i32", "pointer", "pointer", "pointer", "i32", "pointer", "pointer", "pointer"],
+    result: "pointer",
+  },
+  wxToolBar_AddToolBundle: {
     parameters: ["pointer", "i32", "pointer", "pointer", "pointer", "i32", "pointer", "pointer", "pointer"],
     result: "pointer",
   },
@@ -19774,6 +19882,10 @@ export const lib = dlopen("kwxFFI", {
   wxToolBar_DeleteTool: {
     parameters: ["pointer", "i32"],
     result: "i32",
+  },
+  wxToolBar_DeleteDetachedTool: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
   },
   wxToolBar_DeleteToolByPos: {
     parameters: ["pointer", "i32"],
@@ -19833,6 +19945,10 @@ export const lib = dlopen("kwxFFI", {
   },
   wxToolBar_RemoveTool: {
     parameters: ["pointer", "i32"],
+    result: "pointer",
+  },
+  wxToolBar_AddDetachedTool: {
+    parameters: ["pointer", "pointer"],
     result: "pointer",
   },
   wxToolBar_SetMargins: {
@@ -21319,6 +21435,26 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
+  kwxOwnerDrawnComboBox_SetOnDrawItemWithData: {
+    parameters: ["pointer", "pointer", "pointer"],
+    result: "void",
+  },
+  kwxOwnerDrawnComboBox_SetOnDrawBackgroundWithData: {
+    parameters: ["pointer", "pointer", "pointer"],
+    result: "void",
+  },
+  kwxOwnerDrawnComboBox_GetPendingItem: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
+  kwxOwnerDrawnComboBox_GetPendingFlags: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
+  kwxOwnerDrawnComboBox_CallBaseOnDrawBackground: {
+    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32"],
+    result: "void",
+  },
   kwxListViewComboPopup_Create: {
     parameters: [],
     result: "pointer",
@@ -21342,6 +21478,118 @@ export const lib = dlopen("kwxFFI", {
   kwxTreeCtrlComboPopup_AppendItem: {
     parameters: ["pointer", "pointer", "pointer", "pointer"],
     result: "void",
+  },
+  wxVListBoxComboPopup_Create: {
+    parameters: [],
+    result: "pointer",
+  },
+  wxVListBoxComboPopup_Delete: {
+    parameters: ["pointer"],
+    result: "void",
+  },
+  wxVListBoxComboPopup_Append: {
+    parameters: ["pointer", "pointer"],
+    result: "i32",
+  },
+  wxVListBoxComboPopup_Insert: {
+    parameters: ["pointer", "pointer", "i32"],
+    result: "void",
+  },
+  wxVListBoxComboPopup_Clear: {
+    parameters: ["pointer"],
+    result: "void",
+  },
+  wxVListBoxComboPopup_Remove: {
+    parameters: ["pointer", "u32"],
+    result: "void",
+  },
+  wxVListBoxComboPopup_GetCount: {
+    parameters: ["pointer"],
+    result: "u32",
+  },
+  wxVListBoxComboPopup_GetString: {
+    parameters: ["pointer", "u32"],
+    result: "pointer",
+  },
+  wxVListBoxComboPopup_SetString: {
+    parameters: ["pointer", "u32", "pointer"],
+    result: "void",
+  },
+  wxVListBoxComboPopup_FindString: {
+    parameters: ["pointer", "pointer", "i32"],
+    result: "i32",
+  },
+  wxVListBoxComboPopup_SetSelection: {
+    parameters: ["pointer", "i32"],
+    result: "void",
+  },
+  wxVListBoxComboPopup_GetSelection: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
+  wxVListBoxComboPopup_SetStringValue: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  wxVListBoxComboPopup_GetStringValue: {
+    parameters: ["pointer"],
+    result: "pointer",
+  },
+  kwxVListBoxComboPopup_Create: {
+    parameters: ["pointer"],
+    result: "pointer",
+  },
+  kwxVListBoxComboPopup_Delete: {
+    parameters: ["pointer"],
+    result: "void",
+  },
+  kwxVListBoxComboPopup_SetOnDrawItem: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  kwxVListBoxComboPopup_SetOnDrawBackground: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  kwxVListBoxComboPopup_SetOnMeasureItem: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  kwxVListBoxComboPopup_SetOnMeasureItemWidth: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  kwxVListBoxComboPopup_SetOnDrawItemWithData: {
+    parameters: ["pointer", "pointer", "pointer"],
+    result: "void",
+  },
+  kwxVListBoxComboPopup_SetOnDrawBackgroundWithData: {
+    parameters: ["pointer", "pointer", "pointer"],
+    result: "void",
+  },
+  kwxVListBoxComboPopup_SetOnMeasureItemWithData: {
+    parameters: ["pointer", "pointer", "pointer"],
+    result: "void",
+  },
+  kwxVListBoxComboPopup_SetOnMeasureItemWidthWithData: {
+    parameters: ["pointer", "pointer", "pointer"],
+    result: "void",
+  },
+  kwxVListBoxComboPopup_SetMeasureItemResult: {
+    parameters: ["pointer", "i32"],
+    result: "void",
+  },
+  kwxVListBoxComboPopup_SetMeasureItemWidthResult: {
+    parameters: ["pointer", "i32"],
+    result: "void",
+  },
+  kwxVListBoxComboPopup_GetPendingItem: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
+  kwxVListBoxComboPopup_GetPendingFlags: {
+    parameters: ["pointer"],
+    result: "i32",
   },
   wxPlatformInfo_Create: {
     parameters: [],
@@ -24499,6 +24747,46 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer"],
     result: "void",
   },
+  wxIntegerValidator_Create: {
+    parameters: ["i32", "i32", "i32"],
+    result: "pointer",
+  },
+  wxIntegerValidator_CreateWithValue: {
+    parameters: ["pointer", "i32", "i32", "i32"],
+    result: "pointer",
+  },
+  wxIntegerValidator_CreateWithInt: {
+    parameters: ["pointer", "i32", "i32", "i32"],
+    result: "pointer",
+  },
+  wxIntegerValidator_CreateWithUShort: {
+    parameters: ["pointer", "i32", "i32", "i32"],
+    result: "pointer",
+  },
+  wxIntegerValidator_Delete: {
+    parameters: ["pointer"],
+    result: "void",
+  },
+  wxIntegerValidator_GetStyle: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
+  wxIntegerValidator_GetValue: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
+  wxIntegerValidator_SetRange: {
+    parameters: ["pointer", "i32", "i32"],
+    result: "void",
+  },
+  wxIntegerValidator_SetStyle: {
+    parameters: ["pointer", "i32"],
+    result: "void",
+  },
+  wxIntegerValidator_SetValue: {
+    parameters: ["pointer", "i32"],
+    result: "void",
+  },
   wxRichToolTip_Create: {
     parameters: ["pointer", "pointer"],
     result: "pointer",
@@ -26839,6 +27127,18 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
+  kwxWindow_Create: {
+    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i64"],
+    result: "pointer",
+  },
+  kwxWindow_Delete: {
+    parameters: ["pointer"],
+    result: "void",
+  },
+  kwxWindow_SetOnDoGetBestClientSize: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
   kwxPanel_Create: {
     parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i64"],
     result: "pointer",
@@ -26907,12 +27207,36 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer", "i32", "pointer"],
     result: "pointer",
   },
+  kwxNativeWindow_CreateWithSplitButton: {
+    parameters: ["pointer", "pointer", "i32", "pointer", "i32", "i32"],
+    result: "pointer",
+  },
+  kwxNativeWindow_MakeNativeHandle: {
+    parameters: ["pointer", "pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i32"],
+    result: "pointer",
+  },
+  kwxNativeWindow_DestroyNativeHandle: {
+    parameters: ["pointer"],
+    result: "void",
+  },
   kwxNativeWindow_Delete: {
     parameters: ["pointer"],
     result: "void",
   },
   kwxNativeWindow_SetOnMSWNotify: {
     parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  kwxNativeWindow_GetNotifyCode: {
+    parameters: ["pointer", "pointer"],
+    result: "i32",
+  },
+  kwxNativeWindow_GetNotifyButtonRect: {
+    parameters: ["pointer", "pointer", "pointer", "pointer", "pointer", "pointer"],
+    result: "void",
+  },
+  kwxNativeWindow_SetNotifyResult: {
+    parameters: ["pointer", "pointer", "usize"],
     result: "void",
   },
   kwxEvtHandler_Create: {
@@ -27546,6 +27870,30 @@ export const lib = dlopen("kwxFFI", {
   wxTextCompleterSimple_GetNext: {
     parameters: ["pointer"],
     result: "pointer",
+  },
+  kwxClientData_CreateTracked: {
+    parameters: ["pointer"],
+    result: "pointer",
+  },
+  kwxClientData_SetOnDelete: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  kwxClientData_DeleteTracked: {
+    parameters: ["pointer"],
+    result: "void",
+  },
+  wxClientData_SetOnDelete: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  wxClientData_Create: {
+    parameters: [],
+    result: "pointer",
+  },
+  wxClientData_Delete: {
+    parameters: ["pointer"],
+    result: "void",
   },
   kwxHtmlTagsModule_Create: {
     parameters: ["pointer"],
@@ -32771,6 +33119,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "i32",
   },
+  wxTextEntry_SetCompleter: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
   wxItemContainer_AppendString: {
     parameters: ["pointer", "pointer"],
     result: "void",
@@ -32851,6 +33203,14 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "i32", "pointer"],
     result: "i32",
   },
+  wxItemContainer_AppendItemsWithData: {
+    parameters: ["pointer", "i32", "pointer", "pointer"],
+    result: "i32",
+  },
+  wxItemContainer_AppendItemsWithClientObject: {
+    parameters: ["pointer", "i32", "pointer", "pointer"],
+    result: "i32",
+  },
   wxItemContainer_Insert: {
     parameters: ["pointer", "pointer", "u32"],
     result: "i32",
@@ -32859,7 +33219,15 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "i32", "pointer", "u32"],
     result: "i32",
   },
+  wxItemContainer_InsertStrings: {
+    parameters: ["pointer", "i32", "pointer", "u32"],
+    result: "void",
+  },
   wxItemContainer_Set: {
+    parameters: ["pointer", "i32", "pointer"],
+    result: "void",
+  },
+  wxItemContainer_SetStrings: {
     parameters: ["pointer", "i32", "pointer"],
     result: "void",
   },
@@ -34419,6 +34787,18 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer"],
     result: "i32",
   },
+  wxListBox_Sort: {
+    parameters: ["pointer"],
+    result: "void",
+  },
+  wxListBox_SetStrings: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  wxListBox_Set: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
   wxComboBox_IsTextEmpty: {
     parameters: ["pointer"],
     result: "i32",
@@ -34642,6 +35022,10 @@ export const lib = dlopen("kwxFFI", {
   wxRadioBox_GetCount: {
     parameters: ["pointer"],
     result: "i32",
+  },
+  wxRadioBox_SetString: {
+    parameters: ["pointer", "i32", "pointer"],
+    result: "void",
   },
   wxFontInfo_AllFlags: {
     parameters: ["pointer", "i32"],
@@ -48251,6 +48635,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer"],
     result: "pointer",
   },
+  wxBitmapBundle_FromImplFactory: {
+    parameters: ["pointer", "pointer"],
+    result: "pointer",
+  },
   wxAppConsoleBase_CheckBuildOptions: {
     parameters: ["pointer", "pointer"],
     result: "i32",
@@ -48502,6 +48890,18 @@ export const lib = dlopen("kwxFFI", {
   wxApp_ExitMainLoop: {
     parameters: ["pointer"],
     result: "void",
+  },
+  wxApp_GetArgc: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
+  wxApp_GetCommandLine: {
+    parameters: ["pointer"],
+    result: "pointer",
+  },
+  wxApp_GetArgvArray: {
+    parameters: ["pointer"],
+    result: "pointer",
   },
   wxApp_OnInit: {
     parameters: ["pointer"],
@@ -49570,6 +49970,10 @@ export const lib = dlopen("kwxFFI", {
   kwxCommand_GetName: {
     parameters: ["pointer"],
     result: "pointer",
+  },
+  kwxCommand_SetDoResult: {
+    parameters: ["pointer", "i32"],
+    result: "void",
   },
   kwxConnection_Advise: {
     parameters: ["pointer", "pointer", "pointer", "i32", "i32"],
@@ -53735,14 +54139,6 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer"],
     result: "void",
   },
-  wxClientData_Create: {
-    parameters: [],
-    result: "pointer",
-  },
-  wxClientData_Delete: {
-    parameters: ["pointer"],
-    result: "void",
-  },
   wxClientDataContainer_Create: {
     parameters: [],
     result: "pointer",
@@ -54859,6 +55255,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer"],
     result: "i64",
   },
+  wxFFile_Write: {
+    parameters: ["pointer", "pointer"],
+    result: "i32",
+  },
   wxFFileInputStream_Create: {
     parameters: ["pointer", "pointer"],
     result: "pointer",
@@ -55476,6 +55876,10 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxGenericValidator_CreateBool: {
+    parameters: ["pointer"],
+    result: "pointer",
+  },
+  wxGenericValidator_CreateBoolPointer: {
     parameters: ["pointer"],
     result: "pointer",
   },
@@ -58783,6 +59187,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer"],
     result: "void",
   },
+  wxStreamToTextRedirector_WriteString: {
+    parameters: ["pointer", "pointer", "i32"],
+    result: "void",
+  },
   wxString_Create: {
     parameters: ["pointer"],
     result: "pointer",
@@ -60075,6 +60483,30 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer", "pointer", "pointer"],
     result: "pointer",
   },
+  wxBitmapBundleImplCallbacks_Create: {
+    parameters: [],
+    result: "pointer",
+  },
+  wxBitmapBundleImplCallbacks_Delete: {
+    parameters: ["pointer"],
+    result: "void",
+  },
+  wxBitmapBundleImplCallbacks_SetGetDefaultSize: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  wxBitmapBundleImplCallbacks_SetGetPreferredSize: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  wxBitmapBundleImplCallbacks_SetGetBitmap: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  wxBitmapBundleImplCallbacks_SetDestroy: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
   Null_AcceleratorTable: {
     parameters: [],
     result: "pointer",
@@ -60535,6 +60967,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "pointer",
   },
+  wxDynamicCast: {
+    parameters: ["pointer", "pointer"],
+    result: "pointer",
+  },
   wxGetApp: {
     parameters: [],
     result: "pointer",
@@ -60781,6 +61217,18 @@ export const lib = dlopen("kwxFFI", {
   },
   wxFloatingPointValidator_SetRange: {
     parameters: ["pointer", "f64", "f64"],
+    result: "void",
+  },
+  wxFloatingPointValidatorFloat_Create: {
+    parameters: ["pointer", "i32"],
+    result: "pointer",
+  },
+  wxFloatingPointValidatorFloat_SetPrecision: {
+    parameters: ["pointer", "i32"],
+    result: "void",
+  },
+  wxFloatingPointValidatorFloat_SetFactor: {
+    parameters: ["pointer", "f64"],
     result: "void",
   },
   wxMutexGuiEnter: {
@@ -61589,6 +62037,7 @@ export const lib = dlopen("kwxFFI", {
   exp_wxEVT_INIT_DIALOG: { parameters: [], result: "i32" },
   exp_wxEVT_IDLE: { parameters: [], result: "i32" },
   exp_wxEVT_UPDATE_UI: { parameters: [], result: "i32" },
+  exp_wxEVT_UPDATE_UI_RANGE: { parameters: [], result: "i32" },
   exp_wxEVT_SIZING: { parameters: [], result: "i32" },
   exp_wxEVT_MOVING: { parameters: [], result: "i32" },
   exp_wxEVT_MOVE_START: { parameters: [], result: "i32" },
@@ -62127,6 +62576,7 @@ export const lib = dlopen("kwxFFI", {
   expwxSL_INVERSE: { parameters: [], result: "i32" },
   expwxSL_MIN_MAX_LABELS: { parameters: [], result: "i32" },
   expwxSL_VALUE_LABEL: { parameters: [], result: "i32" },
+  expwxSL_TICKS: { parameters: [], result: "i32" },
   expwxBU_AUTODRAW: { parameters: [], result: "i32" },
   expwxBU_NOAUTODRAW: { parameters: [], result: "i32" },
   expwxBU_LEFT: { parameters: [], result: "i32" },
@@ -64905,6 +65355,17 @@ export const lib = dlopen("kwxFFI", {
   expWEBVIEW_RELOAD_NO_CACHE: { parameters: [], result: "i32" },
   expwxTP_DEFAULT: { parameters: [], result: "i32" },
   expPU_CONTAINS_CONTROLS: { parameters: [], result: "i32" },
+  expLOG_FatalError: { parameters: [], result: "i32" },
+  expLOG_Error: { parameters: [], result: "i32" },
+  expLOG_Warning: { parameters: [], result: "i32" },
+  expLOG_Message: { parameters: [], result: "i32" },
+  expLOG_Status: { parameters: [], result: "i32" },
+  expLOG_Info: { parameters: [], result: "i32" },
+  expLOG_Debug: { parameters: [], result: "i32" },
+  expLOG_Trace: { parameters: [], result: "i32" },
+  expLOG_Progress: { parameters: [], result: "i32" },
+  expLOG_User: { parameters: [], result: "i32" },
+  expLOG_Max: { parameters: [], result: "i32" },
   kwxConstants_IntCount: { parameters: [], result: "i32" },
   kwxConstants_IntTable: { parameters: [], result: "pointer" },
 } as const);

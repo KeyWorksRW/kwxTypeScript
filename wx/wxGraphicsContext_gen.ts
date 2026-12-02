@@ -12,7 +12,6 @@ import { wxGraphicsMatrix } from "./wxGraphicsMatrix_gen.ts";
 import { wxGraphicsPath } from "./wxGraphicsPath_gen.ts";
 import { wxGraphicsPen } from "./wxGraphicsPen_gen.ts";
 import { wxSize } from "./wxSize_gen.ts";
-import type { wxClosure } from "./wxClosure_gen.ts";
 import type { wxWindow } from "./wxWindow_gen.ts";
 
 export class wxGraphicsContext extends wxGraphicsObject {

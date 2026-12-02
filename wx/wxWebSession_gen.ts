@@ -62,7 +62,7 @@ export class wxWebSession {
   }
 
   GetTempDir(): Pointer {
-    return lib.symbols.wxWebSession_GetTempDir(this._ptr);
+    return lib.symbols.wxWebSession_GetTempDir(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   IsOpened(): boolean {
@@ -101,6 +101,18 @@ export function createWxWebSession(other: Pointer): wxWebSession | null {
     const rawPtr = lib.symbols.wxWebSession_Create(other);
     if (rawPtr === null) return null;
     return new wxWebSession(rawPtr);
+}
+
+export function createWxWebSessionNew(backend: string | Pointer): wxWebSession | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof backend === "string") __s0 = createWxString(backend);
+      const rawPtr = lib.symbols.wxWebSession_New(__s0 ? __s0.ptr : (backend as Pointer));
+      if (rawPtr === null) return null;
+      return new wxWebSession(rawPtr);
+    } finally {
+      __s0?.Delete();
+    }
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

@@ -448,19 +448,19 @@ export class wxDateTime {
   }
 
   ParseDateStr(date: Pointer): Pointer {
-    return lib.symbols.wxDateTime_ParseDateStr(this._ptr, date);
+    return lib.symbols.wxDateTime_ParseDateStr(this._ptr, date);  // caller-owned buffer: free with wxCFree
   }
 
   ParseDateTimeStr(datetime: Pointer): Pointer {
-    return lib.symbols.wxDateTime_ParseDateTimeStr(this._ptr, datetime);
+    return lib.symbols.wxDateTime_ParseDateTimeStr(this._ptr, datetime);  // caller-owned buffer: free with wxCFree
   }
 
   ParseRfc822DateStr(date: Pointer): Pointer {
-    return lib.symbols.wxDateTime_ParseRfc822DateStr(this._ptr, date);
+    return lib.symbols.wxDateTime_ParseRfc822DateStr(this._ptr, date);  // caller-owned buffer: free with wxCFree
   }
 
   ParseTimeStr(time: Pointer): Pointer {
-    return lib.symbols.wxDateTime_ParseTimeStr(this._ptr, time);
+    return lib.symbols.wxDateTime_ParseTimeStr(this._ptr, time);  // caller-owned buffer: free with wxCFree
   }
 
 }

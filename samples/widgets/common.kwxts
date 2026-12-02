@@ -10,7 +10,7 @@
 // while this sample installs well over a hundred handlers.  A single native
 // callback therefore dispatches every Bound event; each wxClosure carries a
 // small integer id as its user data, which selects the JavaScript handler from
-// a map.  This keeps the number of native callbacks at three or four.
+// a map.  This keeps the number of native callbacks at two.
 
 declare const __dirname: string;
 
@@ -47,6 +47,8 @@ import {
     RIGHT,
     TAB_TRAVERSAL,
     TE_PROCESS_ENTER,
+    TOP,
+    BOTTOM,
     WINDOW_VARIANT_NORMAL,
     wxBitmapBundle,
     wxBitmapBundle_FromSVGFile,
@@ -69,7 +71,6 @@ import {
     wxTextCtrl,
     wxTextEntry,
     wxWindow,
-    wrapWxBitmapBundle,
 } from "kwx";
 import { arrayBufferView, Callback, pointerOf, Pointer } from "kwx/platform";
 
@@ -304,11 +305,14 @@ export function tripleBorder(): number
  * wxSizerFlags semantics: a non-zero border from Border()/DoubleBorder()/
  * TripleBorder() applies to all sides unless the call names a side explicitly
  * (Border(wxRIGHT), DoubleBorder(wxALL & ~wxLEFT), ...).  Callers express the
- * former as `addWin(sizer, win, 0, EXPAND, border())`, so imply wxALL here.
+ * former as `addWin(sizer, win, 0, EXPAND, border())`, so imply wxALL here;
+ * a call that names any side keeps exactly the sides it names.
  */
+const BORDER_SIDES = LEFT | RIGHT | TOP | BOTTOM;
+
 function withBorderSides(flags: number, borderPixels: number): number
 {
-    if (borderPixels > 0 && (flags & ALL) === 0)
+    if (borderPixels > 0 && (flags & BORDER_SIDES) === 0)
     {
         return flags | ALL;
     }
@@ -382,15 +386,15 @@ export const pageBundles: wxBitmapBundle[] = [];
 
 function pageBundle(relativeName: string): wxBitmapBundle
 {
-    const path = createWxString(samplePath(relativeName + ".svg"));
     // The C++ helper forces a 16x16 default size, scaling the 32x32 artwork.
-    const bundlePtr = wxBitmapBundle_FromSVGFile(path.ptr, 16, 16);
-    path.Delete();
-    if (!bundlePtr)
+    // wxBitmapBundle_FromSVGFile() returns an owned wxBitmapBundle wrapper.
+    const bundle = wxBitmapBundle_FromSVGFile(
+        samplePath(relativeName + ".svg"), 16, 16);
+    if (!bundle)
     {
         throw new Error("failed to load page icon " + relativeName);
     }
-    return wrapWxBitmapBundle(bundlePtr);
+    return bundle;
 }
 
 /**
@@ -558,6 +562,22 @@ export function restoreLogWindow(state: LogWindowState): void
 // WidgetsPage
 // ---------------------------------------------------------------------------
 
+/** Every constructed page, in construction order; used by the teardown pass. */
+export const livePages: WidgetsPage[] = [];
+
+/**
+ * Runs the page teardown pass.  The C++ sample releases what wxWidgets does
+ * not own in each page destructor ()~GaugeWidgetsPage() deletes its timer);
+ * call this once the frame is closing.
+ */
+export function disposePages(): void
+{
+    for (const page of livePages)
+    {
+        page.dispose();
+    }
+}
+
 export class WidgetsPage
 {
     /** The wxScrolledWindow that is added to the treebook as a sub-page. */
@@ -580,6 +600,7 @@ export class WidgetsPage
         // +1: image list index 0 is the sample icon (see createPageImageArray).
         this.imageIndex = pageBundles.length + 1;
         pageBundles.push(pageBundle(iconName));
+        livePages.push(this);
     }
 
     /** The control shown by this page. */
@@ -608,6 +629,14 @@ export class WidgetsPage
 
     /** Recreation after the border flags changed. */
     recreateWidget(): void
+    {
+    }
+
+    /**
+     * Page teardown, called once the frame is closing.  Mirrors the C++ page
+     * destructors, which release the objects wxWidgets does not own.
+     */
+    dispose(): void
     {
     }
 
@@ -702,8 +731,10 @@ export class WidgetsPage
                 -1, -1, -1, -1, BigInt(TE_PROCESS_ENTER),
             ))!;
 
-        addWin(row, control, 0, ALIGN_CENTRE_VERTICAL, 0);
-        addWin(row, text, 1, ALIGN_CENTRE_VERTICAL | RIGHT, border());
+        // widgets.cpp:1517-1518: the control gets Border(wxRIGHT) and the text
+        // control Border(wxLEFT), both centred vertically.
+        addWin(row, control, 0, ALIGN_CENTRE_VERTICAL | RIGHT, border());
+        addWin(row, text, 1, ALIGN_CENTRE_VERTICAL | LEFT, border());
 
         if (setText)
         {

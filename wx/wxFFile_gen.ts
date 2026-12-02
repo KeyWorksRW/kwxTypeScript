@@ -84,7 +84,7 @@ export class wxFFile {
   }
 
   GetName(): Pointer {
-    return lib.symbols.wxFFile_GetName(this._ptr);
+    return lib.symbols.wxFFile_GetName(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   Length(): bigint {
@@ -93,6 +93,16 @@ export class wxFFile {
 
   Tell(): bigint {
     return lib.symbols.wxFFile_Tell(this._ptr) as bigint;
+  }
+
+  Write(text: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof text === "string") __s0 = createWxString(text);
+      return (lib.symbols.wxFFile_Write(this._ptr, __s0 ? __s0.ptr : (text as Pointer)) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
   }
 
 }

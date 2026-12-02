@@ -23,6 +23,8 @@ import {
     BORDER_SUNKEN,
     BOTTOM,
     CENTRE,
+    CONFIG_USE_XDG,
+    createKwxTextCompleterSimple,
     createWxBoxSizer,
     createWxButton,
     createWxColourEmpty,
@@ -33,18 +35,18 @@ import {
     createWxMenu,
     createWxMenuBar,
     createWxPanel,
-    createWxSize,
     createWxString,
     createWxTextEntryDialog,
     createWxTreeItemId,
     createWxTreebook,
+    createWxWindowUpdateLocker,
     DEFAULT_FRAME_STYLE,
     EVT_BUTTON,
     EVT_CLOSE_WINDOW,
     EVT_MENU,
     EVT_TREEBOOK_PAGE_CHANGED,
     EVT_TREEBOOK_PAGE_CHANGING,
-    EVT_UPDATE_UI,
+    EVT_UPDATE_UI_RANGE,
     exitMainLoop,
     EXPAND,
     HORIZONTAL,
@@ -52,30 +54,36 @@ import {
     ID_ANY,
     ID_EXIT,
     ID_OK,
+    kwxTextCompleterSimple,
     initialize,
+    LogWarning,
     Null_Cursor,
     Layout_Default,
     Layout_LeftToRight,
     Layout_RightToLeft,
     LEFT,
     readAndDeleteWxString,
+    readWxString,
     RIGHT,
     run,
     setAppName,
     setTopWindow,
     setVendorName,
     shutdown,
+    StandardPathsBase_FileLayout_XDG,
     VERTICAL,
     WINDOW_VARIANT_LARGE,
     WINDOW_VARIANT_MINI,
     WINDOW_VARIANT_NORMAL,
     WINDOW_VARIANT_SMALL,
     wxApp_GetApp,
+    wxArrayString,
     wxBeginBusyCursor,
     wxBitmapBundle_FromSVGFile,
     wxBookCtrlEvent,
     wxCommandEvent,
     wxEndBusyCursor,
+    wxFileConfig_MigrateLocalFile,
     wxGetColourFromUser,
     wxGetFontFromUser,
     wxGetNumberFromUser,
@@ -84,12 +92,21 @@ import {
     wxMenuBar,
     wxPersistentRegisterAndRestore,
     wxPersistentRegisterAndRestoreTreebookNoName,
+    wxStandardPaths_Get,
     wxTextEntry,
     wxUpdateUIEvent,
     wrapWxApp,
-    wrapWxBitmapBundle,
+    wrapWxStandardPaths,
 } from "kwx";
-import { exit, platform, pointerOf, Pointer, readCString } from "kwx/platform";
+import {
+    arrayBufferView,
+    Callback,
+    exit,
+    platform,
+    pointerOf,
+    Pointer,
+    readCString,
+} from "kwx/platform";
 
 import {
     addSizer,
@@ -100,10 +117,12 @@ import {
     border,
     connectToWidgetEvents,
     createPageImageArray,
+    disposePages,
     doubleBorder,
     initEventDispatch,
     initMetrics,
     installLogWindow,
+    keepCallback,
     LogWindowState,
     logMessage,
     makeStaticBoxSizer,
@@ -569,17 +588,178 @@ function onAutoCompleteDirectories(): void
     }
 }
 
-/** DoUseCustomAutoComplete(): needs wxTextEntry::AutoComplete(completer). */
-function doUseCustomAutoComplete(): void
+// ---------------------------------------------------------------------------
+// Custom auto-completion (widgets.cpp: CustomTextCompleter)
+// ---------------------------------------------------------------------------
+
+/**
+ * Every installed completer shares one native callback.  A completer's own
+ * minimum key length travels as the pObject payload that
+ * kwxTextCompleterSimple hands back to GetCompletions(), so the callback needs
+ * no per-installation native slot.
+ */
+let completerCallback: Callback | null = null;
+const completerStates: Uint32Array[] = [];
+
+function completerEntry(): Callback
+{
+    if (!completerCallback)
+    {
+        completerCallback = keepCallback(new Callback(
+            { parameters: ["pointer", "pointer", "pointer"], result: "void" },
+            (objectPtr, prefixPtr, resultPtr) =>
+            {
+                appendCompletions(objectPtr, prefixPtr, resultPtr);
+            }));
+    }
+    return completerCallback;
+}
+
+function isAsciiDigit(text: string): boolean
+{
+    // wxIsdigit()/wxIslower() on a wxString character are ASCII predicates for
+    // every value this completer can see, so the checks are spelled out here.
+    return text >= "0" && text <= "9";
+}
+
+function isAsciiLower(text: string): boolean
+{
+    return text >= "a" && text <= "z";
+}
+
+/** CustomTextCompleter::GetCompletions() */
+function appendCompletions(
+    objectPtr: Pointer,
+    prefixPtr: Pointer,
+    resultPtr: Pointer,
+): void
+{
+    if (!resultPtr)
+    {
+        return;
+    }
+
+    const prefix = prefixPtr ? readWxString(prefixPtr) : "";
+    const result = new wxArrayString(resultPtr, true);
+    const add = (text: string): void =>
+    {
+        withString(text, (ptr) => result.Add(ptr));
+    };
+
+    const minLength = objectPtr
+        ? new Uint32Array(arrayBufferView(objectPtr, 4))[0]
+        : 0;
+
+    if (prefix.length < minLength || !isAsciiDigit(prefix[0]))
+    {
+        // too short for this completer, or the prefix does not start with a digit
+    }
+    else if (prefix.length === 1)
+    {
+        // "5" -> "500" .. "599"
+        for (let tens = 0; tens < 10; ++tens)
+        {
+            for (let units = 0; units < 10; ++units)
+            {
+                const value = 10 * tens + units;
+                add(prefix + (value < 10 ? `0${value}` : String(value)));
+            }
+        }
+    }
+    else if (!isAsciiDigit(prefix[1]))
+    {
+        // "Nx" is not the start of a number
+    }
+    else if (prefix.length === 2)
+    {
+        // "50" -> "500" .. "509"
+        for (let units = 0; units < 10; ++units)
+        {
+            add(prefix + units);
+        }
+    }
+    else if (!isAsciiDigit(prefix[2]))
+    {
+        // "NNx" is not the start of a number
+    }
+    else
+    {
+        let prefix2 = prefix;
+        if (prefix.length === 3)
+        {
+            prefix2 += " ";
+        }
+        else if (prefix[3] !== " ")
+        {
+            prefix2 = "";
+        }
+
+        if (prefix2 === "")
+        {
+            // only a space may follow the three digits
+        }
+        else if (prefix2.length === 4)
+        {
+            // "500" / "500 " -> "500 aa" .. "500 zz"
+            for (let first = 97; first <= 122; ++first)
+            {
+                for (let second = 97; second <= 122; ++second)
+                {
+                    add(prefix2 + String.fromCharCode(first)
+                        + String.fromCharCode(second));
+                }
+            }
+        }
+        else if (!isAsciiLower(prefix[4]))
+        {
+            // the fourth character is not a lowercase letter
+        }
+        else if (prefix.length === 5)
+        {
+            // "500 a" -> "500 aa" .. "500 az"
+            for (let last = 97; last <= 122; ++last)
+            {
+                add(prefix + String.fromCharCode(last));
+            }
+        }
+    }
+
+    // The C++ sample logs the result size from its RAII helper on return.
+    logMessage(`Returning ${result.GetCount()} possible completions for prefix "${prefix}"`);
+}
+
+/** WidgetsFrame::DoUseCustomAutoComplete() */
+function doUseCustomAutoComplete(minLength = 1): void
 {
     const entry = currentTextEntry();
     if (!entry) return;
 
-    // GAP: wxTextEntry::AutoComplete(wxTextCompleterBase*) is not bound, so a
-    // custom completer cannot be installed.  The C++ code constructs a
-    // wxTextCompleterSimple subclass and calls that overload.
-    logMessage("AutoComplete() with a custom completer is not supported by "
-        + "the kwxTypeScript bindings.");
+    const state = new Uint32Array([minLength]);
+    completerStates.push(state);
+
+    const rawPointer = createKwxTextCompleterSimple(pointerOf(state));
+    if (!rawPointer)
+    {
+        logMessage("AutoComplete() failed.");
+        return;
+    }
+
+    const completer = new kwxTextCompleterSimple(rawPointer);
+    completer.SetOnGetCompletions(completerEntry().pointer);
+
+    // wxTextEntryBase::AutoComplete() seizes the completer and deletes any
+    // previously installed one, exactly like the C++ sample.
+    if (entry.AutoCompleteCompleter(completer.ptr))
+    {
+        logMessage("Enabled custom auto completer for \"NNN XX\" items "
+            + "(where N is a digit and X is a letter).");
+    }
+    else
+    {
+        // Nothing took ownership of it: release it here.
+        completer.Delete();
+        logMessage("AutoComplete() failed.");
+    }
 }
 
 function onAutoCompleteKeyLength(): void
@@ -603,7 +783,7 @@ function onAutoCompleteKeyLength(): void
     }
 
     logMessage(`The minimum key length for autocomplete is ${result}.`);
-    doUseCustomAutoComplete();
+    doUseCustomAutoComplete(Number(result));
 }
 
 let s_hint = "Type here";
@@ -816,6 +996,9 @@ function onPageChanged(eventPtr: Pointer): void
 
     if (!page.contentCreated)
     {
+        // widgets.cpp:852: wxWindowUpdateLocker noUpdates(curPage);
+        const noUpdates = createWxWindowUpdateLocker(page.page.ptr);
+
         page.createContent();
         page.contentCreated = true;
         page.page.SetScrollRate(10, 10);
@@ -827,10 +1010,11 @@ function onPageChanged(eventPtr: Pointer): void
         }
 
         page.enableRecreationNotifications();
+        noUpdates?.Delete();
     }
 
-    // The C++ original wraps this in wxWindowUpdateLocker; the bindings do not
-    // expose it, so the content is created directly.
+    // re-apply the attributes to the widget(s), outside the update locker
+    // exactly as in the original.
     page.setUpWidget();
     event.Skip(true);
 }
@@ -912,15 +1096,15 @@ function buildMenuBar(): wxMenuBar
 
 function setFrameIcon(frame: import("kwx").wxFrame): void
 {
-    const path = createWxString(samplePath("sample.svg"));
-    const bundlePtr = wxBitmapBundle_FromSVGFile(path.ptr, 32, 32);
-    path.Delete();
-    if (!bundlePtr)
+    // wxBitmapBundle_FromSVGFile() is a first-class factory: it returns an owned
+    // wxBitmapBundle wrapper, so the result is used directly.  Wrapping it again
+    // would store the wrapper object where a native pointer is expected.
+    const bundle = wxBitmapBundle_FromSVGFile(samplePath("sample.svg"), 32, 32);
+    if (!bundle)
     {
         return;
     }
 
-    const bundle = wrapWxBitmapBundle(bundlePtr);
     const bitmap = bundle.GetBitmap(32, 32);
     if (bitmap)
     {
@@ -1040,6 +1224,8 @@ function createFrame(): FrameState | null
     bindEvent(frame, ID_ANY, ID_ANY, EVT_CLOSE_WINDOW, (eventPtr) =>
     {
         if (!eventPtr) return;
+        // Page destructors (e.g. the gauge timer) before the loop stops.
+        disposePages();
         exitMainLoop();
     });
 
@@ -1130,13 +1316,69 @@ function bindMenus(frame: import("kwx").wxFrame): void
         state?.frame.Close(false);
     });
 
+    // EVT_UPDATE_UI_RANGE(TextEntry_Begin, TextEntry_End - 1, OnUpdateTextUI)
     bindEvent(frame, TEXT_ENTRY_DISABLE_AUTOCOMPLETE, TEXT_ENTRY_END - 1,
-        EVT_UPDATE_UI, (eventPtr) =>
+        EVT_UPDATE_UI_RANGE, (eventPtr) =>
         {
             if (!eventPtr) return;
             const event = new wxUpdateUIEvent(eventPtr, true);
             event.Enable(currentPage()?.getTextEntry() != null);
         });
+}
+
+// ---------------------------------------------------------------------------
+// Application startup (WidgetsApp constructor)
+// ---------------------------------------------------------------------------
+
+/**
+ * WidgetsApp::WidgetsApp(): an existing config file is migrated to the XDG
+ * location first, then wxStandardPaths switches to the XDG file layout.  The
+ * original guards this with wxHAS_CONFIG_AS_FILECONFIG, which is defined for
+ * the MSW build this binding targets, so the block always runs here.
+ */
+function migrateConfigFile(): void
+{
+    const oldPath = createWxString("");
+    const newPath = createWxString("");
+    const errorText = createWxString("");
+    try
+    {
+        // wxFileConfig::MigrateLocalFile("widgets", wxCONFIG_USE_XDG); the
+        // default old style is 0, and the three wxStrings receive the result.
+        wxFileConfig_MigrateLocalFile(
+            "widgets", CONFIG_USE_XDG, 0,
+            oldPath.ptr, newPath.ptr, errorText.ptr);
+
+        const oldValue = readWxString(oldPath.ptr);
+        if (oldValue !== "")
+        {
+            const errorValue = readWxString(errorText.ptr);
+            if (errorValue === "")
+            {
+                logMessage("Config file was migrated from "
+                    + `"${oldValue}" to "${readWxString(newPath.ptr)}"`);
+            }
+            else
+            {
+                LogWarning(`Migrating old config failed: ${errorValue}.`);
+            }
+        }
+    }
+    finally
+    {
+        // These wxStrings are owned here, so they are deleted, not consumed.
+        oldPath.Delete();
+        newPath.Delete();
+        errorText.Delete();
+    }
+
+    const paths = wxStandardPaths_Get();
+    if (paths)
+    {
+        // wxStandardPaths::Get() returns the shared instance: wrap borrowed.
+        wrapWxStandardPaths(paths).SetFileLayout(
+            StandardPathsBase_FileLayout_XDG);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1154,6 +1396,10 @@ export function main(): number
     setAppName("widgets");
     setVendorName("wxWidgets_Samples");
 
+    // The C++ sample does this in the WidgetsApp constructor, i.e. before the
+    // frame (and its log window) exists.
+    migrateConfigFile();
+
     initEventDispatch();
     initMetrics();
     attrs.cursor = Null_Cursor();
@@ -1170,6 +1416,8 @@ export function main(): number
     setTopWindow(current.frame.ptr);
 
     const exitCode = run();
+
+    disposePages();
 
     if (state)
     {

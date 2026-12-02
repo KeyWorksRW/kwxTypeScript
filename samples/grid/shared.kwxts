@@ -1,7 +1,8 @@
 // shared.kwxts — ids, state and small helpers for the wxGrid sample port.
 //
-// This module is imported by gridcontent.kwxts, handlers.kwxts and grid.kwxts.
-// It only depends on the public binding surface.
+// This module is imported by gridcontent.kwxts, handlers.kwxts, render.kwxts
+// and grid.kwxts. It only depends on the public binding surface.
+// depends on the public binding surface.
 
 import {
     createWxString,
@@ -11,14 +12,18 @@ import {
     LogWarning,
     OK,
     readAndDeleteWxString,
+    readWxString,
 } from "kwx";
 import { Callback, Pointer } from "kwx/platform";
 import type {
+    wxBitmap,
     wxClosure,
     wxFrame,
     wxGrid,
+    wxGridCellAttr,
     wxLogTextCtrl,
     wxMenuBar,
+    wxPanel,
     wxTextCtrl,
 } from "kwx";
 
@@ -125,6 +130,13 @@ export const ID_RENDER_ZOOM = 195;
 export const ID_RENDER_MARGIN = 196;
 export const ID_RENDER_DEFAULT_SIZE = 197;
 
+// Control ids of TabularGridFrame (TabularGridFrame::enum).
+export const ID_CHECK_USE_NATIVE_HEADER = 0;
+export const ID_CHECK_DRAW_NATIVE_LABELS = 1;
+export const ID_CHECK_SHOW_ROW_LABELS = 2;
+export const ID_CHECK_ENABLE_ROW_MOVE = 3;
+export const ID_CHECK_ENABLE_COL_MOVE = 4;
+
 // ---------------------------------------------------------------------------
 // Persistent frame state (GridFrame member fields)
 // ---------------------------------------------------------------------------
@@ -150,19 +162,27 @@ export interface GridFrameState
 
     /** GridFrame::m_addToSel */
     addToSel: boolean;
-    /** Custom EVT_GRID_TABBING handler active (ID_TAB_CUSTOM). */
+
+    /** True while the custom EVT_GRID_TABBING handler is installed. */
     customTab: boolean;
+    tabBound: boolean;
+    tabClosure: wxClosure | null;
+
     /** Static flags in ToggleGridCells(). */
     checkeredOn: boolean;
     colouredOn: boolean;
-    /** Effective per-cell background colours captured before checkering. */
-    checkeredSaved: Uint32Array | null;
+    /** The shared LIGHT_GREY attribute ToggleGridCells() installs. */
+    checkeredAttr: wxGridCellAttr | null;
 
-    /** Colours captured by wxGrid::HideCol()/HideRow() before hiding. */
-    readonly hiddenColSizes: Map<number, number>;
-    readonly hiddenRowSizes: Map<number, number>;
+    /** CustomColumnHeadersProvider::m_useCustom (Custom mode is a gap). */
+    useCustomHeaders: boolean;
 
-    /** Native renderers/editors/attributes owned by the grid. */
+    /** The "Grid Render" frame and its bitmap (GridFrame::m_gridBitmap). */
+    renderFrame: wxFrame | null;
+    renderCanvas: wxPanel | null;
+    renderBitmap: wxBitmap | null;
+
+    /** Native renderers/editors/attributes owned by the grid or a table. */
     readonly keepAlive: unknown[];
 
     /** Every Callback must outlive run(). */
@@ -221,26 +241,54 @@ export function showMessage(
     });
 }
 
-/** Reports a feature that the binding surface cannot provide. */
+/**
+ * Reports a feature whose C++ implementation needs a binding capability this
+ * runtime does not have (see the GAP blocks in the report). The menu item and
+ * its check state are kept, exactly like the checked state the C++ code would
+ * leave behind.
+ */
 export function unavailable(
     state: GridFrameState,
     feature: string,
     api: string,
 ): void
 {
+    logError(feature + " is not available in kwxTypeScript: " + api);
     showMessage(
         state.frame.ptr,
         feature + " is not available in kwxTypeScript: " + api +
-            " is not exposed by the wxGrid bindings.",
+            " needs a callback signature this runtime does not support.",
         "wxGrid demo",
         OK,
     );
 }
 
-/** Reads an owned wxString returned by a getter. */
-export function takeString(ptr: Pointer): string
+/** Restores a check item that was toggled for an unavailable feature. */
+export function revertCheck(
+    state: GridFrameState,
+    id: number,
+    checked: boolean,
+): void
 {
-    return readAndDeleteWxString(ptr);
+    state.menuBar.Check(id, !checked);
+}
+
+/**
+ * Reads an owned wxString returned by a getter. Accepts either the raw pointer
+ * or the generated wxString wrapper, and never reads a freed value.
+ */
+export function takeString(value: Pointer | { readonly ptr: Pointer }): string
+{
+    const ptr = value !== null && typeof value === "object"
+        ? (value as { readonly ptr: Pointer }).ptr
+        : (value as Pointer);
+    return ptr === null ? "" : readAndDeleteWxString(ptr);
+}
+
+/** Reads a borrowed wxString passed to a callback (never deletes it). */
+export function peekString(ptr: Pointer): string
+{
+    return readWxString(ptr);
 }
 
 /** Sets a cell's value. */

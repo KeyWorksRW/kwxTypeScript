@@ -29,6 +29,10 @@ export class wxStreamToTextRedirector {
     this.Delete();
   }
 
+  WriteString(buffer: Pointer, len: number): void {
+    lib.symbols.wxStreamToTextRedirector_WriteString(this._ptr, buffer, len);
+  }
+
 }
 
 export function createWxStreamToTextRedirector(textctrl: Pointer): wxStreamToTextRedirector | null {

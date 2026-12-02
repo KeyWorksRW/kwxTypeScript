@@ -11,7 +11,6 @@ import { wxGraphicsContext } from "./wxGraphicsContext_gen.ts";
 import { wxPoint } from "./wxPoint_gen.ts";
 import { wxRect } from "./wxRect_gen.ts";
 import { wxSize } from "./wxSize_gen.ts";
-import type { wxClosure } from "./wxClosure_gen.ts";
 import type { wxWindow } from "./wxWindow_gen.ts";
 
 export class wxDC extends wxObject {

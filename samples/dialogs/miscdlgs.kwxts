@@ -59,14 +59,12 @@ import {
     TipKind_Auto,
     VERTICAL,
     WHITE,
-    BITMAP_TYPE_XPM,
     LogError,
     LogMessage,
     LogWarning,
     createKwxAddRemoveAdaptor,
     createWxAddRemoveCtrl,
     createWxArrayInt,
-    createWxBitmapLoad,
     createWxBoxSizer,
     createWxButton,
     createWxCheckBox,
@@ -93,9 +91,11 @@ import {
     wrapWxFrame,
     wrapWxRadioBox,
     wrapWxSizer,
-    wrapWxSystemAppearance,
     wrapWxWindow,
     wxArrayInt,
+    wxBitmap,
+    wxBitmapBundle,
+    wxBitmapBundle_FromSVGFile,
     wxButton,
     wxCheckBox,
     wxChoice,
@@ -166,17 +166,20 @@ function assetPath(name: string): string
     return __dirname.replace(/\\/g, "/") + "/" + name;
 }
 
-/** tip.xpm artwork, loaded from disk instead of being compiled in. */
+/** tip.xpm artwork, converted to tip.svg and loaded through a bitmap bundle. */
 let tipBitmapPtrValue: Pointer = null;
+let tipBitmapBundleValue: wxBitmapBundle | null = null;
+let tipBitmapObject: wxBitmap | null = null;
 
 function tipBitmap(): Pointer
 {
     if (!tipBitmapPtrValue)
     {
-        const name = createWxString(assetPath("tip.xpm"));
-        const bitmap = createWxBitmapLoad(name.ptr, BITMAP_TYPE_XPM);
-        name.Delete();
-        if (bitmap) tipBitmapPtrValue = bitmap.ptr;
+        // The source XPM is 32x32 and the SVG keeps those pixel dimensions.
+        tipBitmapBundleValue = wxBitmapBundle_FromSVGFile(assetPath("tip.svg"), 32, 32);
+        if (tipBitmapBundleValue)
+            tipBitmapObject = tipBitmapBundleValue.GetBitmap(32, 32);
+        if (tipBitmapObject) tipBitmapPtrValue = tipBitmapObject.ptr;
     }
     return tipBitmapPtrValue;
 }
@@ -350,8 +353,8 @@ function richTipFor(state: RichTipState, window: Pointer): void
 
         case 2:
         {
-            const appearance = wrapWxSystemAppearance(wxSystemSettings_GetAppearance());
-            if (appearance.IsDark())
+            const appearance = wxSystemSettings_GetAppearance();
+            if (appearance && appearance.IsDark())
             {
                 const end = createWxColourRGB(0x30, 0x30, 0x30, 255)!;
                 tip.SetBackgroundColour(BLACK, end.ptr);

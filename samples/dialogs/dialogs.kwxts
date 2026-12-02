@@ -86,7 +86,6 @@ import {
     SHOW_EFFECT_EXPAND,
     ART_PRINT,
     ART_OTHER,
-    BITMAP_TYPE_XPM,
     NO_DEFAULT,
     NOT_FOUND,
     OK,
@@ -127,7 +126,6 @@ import {
     createWxButton,
     createWxCheckBox,
     createWxChoice,
-    createWxIconLoad,
     createWxBusyInfoWithFlags,
     createWxCredentialEntryDialog,
     createWxDialog,
@@ -177,7 +175,6 @@ import {
     LogMessage,
     LogStatus,
     LogWarning,
-    readWxString,
     run,
     setAppName,
     setTopWindow,
@@ -196,6 +193,8 @@ import {
     wrapWxWindow,
     wxAboutDialogInfo,
     wxArtProvider_GetBitmapBundle,
+    wxBitmapBundle,
+    wxBitmapBundle_FromSVGFile,
     wxButton,
     wxBusyCursor,
     wxBusyInfo,
@@ -418,7 +417,8 @@ let tipIndex = -1;
 /** MSW system-menu command ids must be multiples of 16 (see dialogs.cpp). */
 const DIALOGS_SYSTEM_ABOUT = 0x4010;
 
-const DEFAULT_WILDCARD = readWxString(FileSelectorDefaultWildcardStr);
+// The binding already exposes these as plain JS strings.
+const DEFAULT_WILDCARD = FileSelectorDefaultWildcardStr;
 const PROGRESS_MAX = 100;
 /** Capacity of the char** buffers filled by TArrayStringOutVoid getters. */
 const MAX_SELECTED_PATHS = 1024;
@@ -2406,7 +2406,7 @@ function showBusyInfo(rich: boolean): void
 
 function aboutVersion(): { version: string; longVersion: string }
 {
-    const version = readWxString(VERSION_NUM_DOT_STRING);
+    const version = VERSION_NUM_DOT_STRING;
     const channel = MINOR_VERSION % 2 ? "Development" : "Stable";
     return { version, longVersion: `${channel} version ${version}` };
 }
@@ -3160,6 +3160,9 @@ function createWxButtonLocal(parent: Pointer, id: number, text: Pointer): Pointe
 // Frame construction
 //-----------------------------------------------------------------------------
 
+/** sample.xpm artwork, converted to sample.svg; kept alive for the frame icon. */
+let frameIconBundle: wxBitmapBundle | null = null;
+
 function createFrame(): FrameState | null
 {
     const title = createWxString("wxWidgets dialogs example");
@@ -3168,15 +3171,17 @@ function createFrame(): FrameState | null
     title.Delete();
     if (!frame) return null;
 
-    // SetIcon(wxICON(sample)): the XPM artwork is loaded from disk.
-    const iconName = createWxString(assetPath("sample.xpm"));
-    const icon = createWxIconLoad(
-        iconName.ptr, BigInt(BITMAP_TYPE_XPM), -1, -1);
-    iconName.Delete();
-    if (icon)
+    // SetIcon(wxICON(sample)): the XPM artwork is loaded from the equivalent SVG.
+    // The source XPM is 32x32 and the SVG keeps those pixel dimensions.
+    frameIconBundle = wxBitmapBundle_FromSVGFile(assetPath("sample.svg"), 32, 32);
+    if (frameIconBundle)
     {
-        if (icon.IsOk()) frame.SetIcon(icon.ptr);
-        icon.Delete();
+        const icon = frameIconBundle.GetIcon(32, 32);
+        if (icon)
+        {
+            frame.SetIcon(icon.ptr);
+            icon.Delete();
+        }
     }
 
     const colourData = createWxColourData();

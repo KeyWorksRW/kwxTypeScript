@@ -20,7 +20,7 @@ export class wxWebResponse {
   }
 
   AsString(): Pointer {
-    return lib.symbols.wxWebResponse_AsString(this._ptr);
+    return lib.symbols.wxWebResponse_AsString(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetContentLength(): bigint {
@@ -28,7 +28,7 @@ export class wxWebResponse {
   }
 
   GetSuggestedFileName(): Pointer {
-    return lib.symbols.wxWebResponse_GetSuggestedFileName(this._ptr);
+    return lib.symbols.wxWebResponse_GetSuggestedFileName(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
 }

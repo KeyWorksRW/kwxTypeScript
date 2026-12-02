@@ -91,6 +91,44 @@ $Pairs = @(
     '(wxDialog, ctor) (wxDialog, set_title) (wxDialog, bind_close)'
 ) -join ' '
 
+# The port is hand-written and has no generated tree of its own: it exercises the nine nodes
+# quick.wxui declares, not the probe content the list above describes. Kept separate so the
+# quick and probe evidence is unchanged.
+$PortPairs = @(
+    '(wxFrame, ctor) (wxFrame, set_menubar) (wxFrame, create_statusbar) (wxFrame, set_min_size) (wxFrame, center) (wxFrame, bind)',
+    '(wxMenuBar, ctor) (wxMenuBar, append)',
+    '(wxMenu, ctor) (wxMenu, append_by_id)',
+    '(wxRichTextCtrl, ctor) (wxWindow, set_min_size)',
+    '(wxDialog, ctor) (wxDialog, create_std_button_sizer) (wxDialog, set_sizer) (wxDialog, center)',
+    '(wxBoxSizer, ctor) (wxBoxSizer, add_sizer)'
+) -join ' '
+if ($Target -eq 'port') {
+    # append_by_id materializes the form's wxMenuItem; create_std_button_sizer materializes
+    # the wxStdDialogButtonSizer.
+    $Pairs = $PortPairs
+}
+
+# The quick target generates a tree from quick.wxui, not the probe form: the pairs below are the
+# roles its nine nodes emit. Kept separate so the probe list above is unchanged. kwxFortran's
+# generated module leaves the close bind to quick_main.f90, exactly as its port does
+# (.private/kwxCycle.md), so the bind pairs are claimed only for the five lanes that emit them.
+$QuickPairs = @(
+    '(wxFrame, ctor) (wxFrame, set_menubar) (wxFrame, create_statusbar) (wxFrame, set_min_size) (wxFrame, center)',
+    '(wxMenuBar, ctor) (wxMenuBar, append)',
+    '(wxMenu, ctor) (wxMenu, append_by_id)',
+    '(wxRichTextCtrl, ctor)',
+    '(wxDialog, ctor) (wxDialog, create_std_button_sizer) (wxDialog, set_sizer) (wxDialog, center)',
+    '(wxBoxSizer, ctor) (wxBoxSizer, add_sizer)'
+)
+if ($RepoName -ne 'kwxFortran') {
+    $QuickPairs[0] += ' (wxFrame, bind)'
+    $QuickPairs[4] += ' (wxDialog, bind)'
+}
+$QuickPairs = $QuickPairs -join ' '
+if ($Target -eq 'quick') {
+    $Pairs = $QuickPairs
+}
+
 $FrameTitle = 'wxFrame test for kwx languages'
 $DialogTitle = 'Main Test Dialog'
 # --- declared content, read from the form -------------------------------------------------------

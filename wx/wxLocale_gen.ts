@@ -138,7 +138,7 @@ export class wxLocale {
     try {
       if (typeof szOrigString === "string") __s0 = createWxString(szOrigString);
       if (typeof szDomain === "string") __s1 = createWxString(szDomain);
-      return lib.symbols.wxLocale_GetString(this._ptr, __s0 ? __s0.ptr : (szOrigString as Pointer), __s1 ? __s1.ptr : (szDomain as Pointer));
+      return lib.symbols.wxLocale_GetString(this._ptr, __s0 ? __s0.ptr : (szOrigString as Pointer), __s1 ? __s1.ptr : (szDomain as Pointer));  // caller-owned buffer: free with wxCFree
     } finally {
       __s1?.Delete();
       __s0?.Delete();

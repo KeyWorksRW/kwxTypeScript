@@ -249,6 +249,10 @@ export class wxTextEntry {
     return (lib.symbols.wxTextEntry_AutoCompleteCompleter(this._ptr, completer) as number) !== 0;
   }
 
+  SetCompleter(completer: Pointer): void {
+    lib.symbols.wxTextEntry_SetCompleter(this._ptr, completer);
+  }
+
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

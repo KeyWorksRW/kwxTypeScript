@@ -9,28 +9,22 @@
 //   bin\Release\kwxts.exe samples\font\font.kwxts
 //
 // Porting notes (details in the report):
-//   * wxFontInfo is not bound. FontPanel::GetFontInfo() is expressed through
-//     the legacy wxFont constructor plus the numeric setters, which produce
-//     the same native font (see fontpanel.kwxts).
-//   * wxFontEnumerator cannot be used: the native shim calls its virtual
-//     callbacks through `int (*)(void*, void*)`, while kwxTypeScript's Callback
-//     is a three-pointer `void` thunk. The return value that tells wxWidgets
-//     whether to continue enumerating is therefore undefined, and no generated
-//     accessor exposes the collected facenames. The "Enumerate ..." menu items
-//     keep reporting the limitation.
-//   * wxGetSingleChoiceIndex is bound, but its `const wxString*` argument must
-//     point at a contiguous native wxString array. The binding only offers
-//     wxArrayString::Item(), which returns a copy; there is no way to obtain
-//     the array's element storage. The family and encoding choices therefore
-//     use wxSingleChoiceDialog directly -- the same dialog wxGetSingleChoiceIndex
-//     creates internally, with identical message, caption and choices.
-//   * "View..." reads the message with wxTextFile and maps the charset with
-//     wxFontMapper. The final step (wxFontEnumerator facename lookup) is
-//     unavailable, so the encoding fallback font that the C++ code creates when
-//     no facename is found is used there; wxEncodingConverter cannot copy bytes
-//     for an arbitrary source encoding from JavaScript, so the text is left as
-//     loaded (wxWidgets is Unicode internally and the old byte round-trip is a
-//     no-op for printable text).
+//   * wxFontInfo is bound: FontPanel::GetFontInfo() builds a wxFontInfo and
+//     converts it with createWxFontFromInfo() (see fontpanel.kwxts); font
+//     copies use createWxFontFromFont().
+//   * wxFontEnumerator's two hooks are bound: MyFontEnumerator (OnFacename) and
+//     MyEncodingEnumerator (OnFontEncoding) are driven through
+//     SetOnFacenameWithData()/SetOnFontEncodingWithData() plus
+//     EnumerateFacenames()/EnumerateEncodings(), so all three "Enumerate ..."
+//     commands and the "View..." facename lookup use the framework's own
+//     enumeration instead of its static GetFacenames()/GetEncodings() helpers.
+//   * wxGetSingleChoiceIndex's wxArrayString overload is exposed as
+//     wxGetSingleChoiceIndexArray(), so the family and encoding pickers are the
+//     framework's own modal single-choice dialog.
+//   * "View..." reads the message with wxTextFile, maps the charset with
+//     wxFontMapper, converts the text with wxEncodingConverter.ConvertString(),
+//     then picks a facename through the font enumerator; the encoding fallback
+//     font from the C++ code is kept for the no-facename case.
 //   * Everything else, including the font dialog, private font, native font
 //     descriptions, stock/system fonts and the character-table painting, is
 //     implemented.
@@ -40,9 +34,6 @@ declare const __dirname: string;
 import {
     ALL,
     BLUE,
-    CANCEL,
-    CENTRE,
-    DEFAULT_DIALOG_STYLE,
     DEFAULT_FRAME_STYLE,
     EVT_BUTTON,
     EVT_CHOICE,
@@ -60,7 +51,6 @@ import {
     FONTFAMILY_SCRIPT,
     FONTFAMILY_SWISS,
     FONTFAMILY_TELETYPE,
-    FONTENCODING_DEFAULT,
     FONTENCODING_SYSTEM,
     FONTENCODING_UTF8,
     FONTSTYLE_ITALIC,
@@ -82,7 +72,6 @@ import {
     OK,
     PENSTYLE_SOLID,
     RED,
-    RESIZE_BORDER,
     SMALL_FONT,
     SP_3D,
     STB_DEFAULT_STYLE,
@@ -101,17 +90,19 @@ import {
     createWxColourEmpty,
     createWxEncodingConverter,
     createWxFileDialog,
-    createWxFont,
     createWxFontData,
     createWxFontDefault,
     createWxFontDialog,
-    createWxFontMapper,
+    createWxFontEnumeratorDefault,
+    createWxFontFromFont,
+    createWxFontFromInfo,
+    createWxFontInfo,
+    createWxFontInfoDefault,
     createWxFrame,
     createWxIconDefault,
     createWxMenu,
     createWxMenuBar,
     createWxPenFromColour,
-    createWxSingleChoiceDialog,
     createWxSplitterWindow,
     createWxStaticLine,
     createWxString,
@@ -121,7 +112,6 @@ import {
     exitMainLoop,
     initialize,
     kwxMessageBox,
-    lib,
     LogError,
     LogWarning,
     readAndDeleteWxString,
@@ -129,7 +119,6 @@ import {
     setAppName,
     setTopWindow,
     shutdown,
-    wrapWxBitmapBundle,
     wxArrayString,
     wxClosure,
     wxColour,
@@ -137,14 +126,28 @@ import {
     wxFont,
     wxFontMapper_GetEncodingDescription,
     wxFrame,
-    wxGetTextFromUser,
     wxMenu,
     wxMenuBar,
     wxPen,
-    wxStandardPaths,
     wxTextCtrl,
     wxWindow,
     wxBitmapBundle_FromSVGFile,
+    wrapWxColour,
+    wrapWxFont,
+    wrapWxFontMapper,
+    wrapWxStandardPaths,
+    wxFont_AddPrivateFont,
+    wxFontMapper_Get,
+    wxFontMapper_GetEncoding,
+    wxFontMapper_GetEncodingName,
+    wxFontMapper_GetSupportedEncodingsCount,
+    wxGetSingleChoiceIndexArray,
+    wxGetTextFromUserEx,
+    wxLogMessage,
+    wxLogStatusFrame,
+    wxStandardPaths_Get,
+    wxSizerFlags_GetDefaultBorder,
+    wxSystemSettings_GetFont,
 } from "kwx";
 import { Callback, exit, Pointer, platform, pointerOf, readCString } from "kwx/platform";
 
@@ -259,33 +262,26 @@ function samplePath(name: string): string
     return __dirname.replace(/\\/g, "/") + "/" + name;
 }
 
-/** Mirror of wxSizerFlags::GetDefaultBorderFractional(). */
-function defaultBorderFractional(frame: wxFrame): number
-{
-    if (platform === "linux")
-    {
-        return 6;
-    }
-    if (platform === "darwin")
-    {
-        return 5;
-    }
-    return 5 * frame.GetDPIScaleFactor();
-}
-
 function bestSize(window: wxWindow): { width: number; height: number }
 {
-    // GetBestSize() already returns a borrowed wxSize wrapper.
+    // GetBestSize() returns a caller-owned wxSize wrapper (TClassOwned), so it
+    // is read and released here.
     const size = window.GetBestSize();
     if (!size)
     {
         return { width: 0, height: 0 };
     }
 
-    return { width: size.GetWidth(), height: size.GetHeight() };
+    const result = { width: size.GetWidth(), height: size.GetHeight() };
+    size.Delete();
+    return result;
 }
 
-/** wxString overload of wxGetTextFromUser(...) returning "" on cancel. */
+/**
+ * wxGetTextFromUser(message, caption, defaultText, parent) returning "" on
+ * cancel. The string-returning wxGetTextFromUserEx() helper hands back a
+ * caller-owned wxString, so it is read and released in one step.
+ */
 function getTextFromUser(
     message: string,
     caption: string,
@@ -297,9 +293,7 @@ function getTextFromUser(
     const captionBuffer = new TextEncoder().encode(caption + "\0");
     const defaultBuffer = new TextEncoder().encode(defaultValue + "\0");
 
-    // The first call (null buffer) shows the dialog and caches the UTF-8
-    // result; the second one copies it into our buffer without showing it.
-    const length = wxGetTextFromUser(
+    const result = wxGetTextFromUserEx(
         pointerOf(messageBuffer),
         pointerOf(captionBuffer),
         pointerOf(defaultBuffer),
@@ -307,27 +301,9 @@ function getTextFromUser(
         -1,
         -1,
         1,
-        null,
-    );
-    if (length <= 0)
-    {
-        return "";
-    }
-
-    const output = new Uint8Array(length + 1);
-    wxGetTextFromUser(
-        pointerOf(messageBuffer),
-        pointerOf(captionBuffer),
-        pointerOf(defaultBuffer),
-        parent,
-        -1,
-        -1,
-        1,
-        pointerOf(output),
     );
 
-    // The KWXFFI helper stores NUL-terminated UTF-8 bytes.
-    return readCString(pointerOf(output));
+    return readAndDeleteWxString(result);
 }
 
 function showMessage(
@@ -356,19 +332,10 @@ function logWarning(message: string): void
     withString(message, (ptr) => LogWarning(ptr));
 }
 
-function showUnavailable(state: FontState, message: string): void
-{
-    showMessage(state.frame.ptr, message, "Not available", OK);
-}
-
 /**
- * Equivalent of wxGetSingleChoiceIndex(message, caption, choices, parent):
- * it creates a wxSingleChoiceDialog with the same message, caption and choices
- * and returns the selected index, or -1 when the dialog was cancelled.
- *
- * The wxArrayString is supplied by the caller and cached there: the binding
- * exposes wxArrayString_Create() but no corresponding deleter, so creating a
- * fresh array for every invocation would leak one native array each time.
+ * wxGetSingleChoiceIndex(message, caption, const wxArrayString& choices,
+ * parent) -- the generated binding exposes exactly that overload, so the
+ * framework's own modal single-choice dialog is used and -1 means cancelled.
  */
 function chooseFromList(
     parent: Pointer,
@@ -377,32 +344,7 @@ function chooseFromList(
     choices: wxArrayString,
 ): number
 {
-    const messageText = createWxString(message);
-    const captionText = createWxString(caption);
-    const dialog = createWxSingleChoiceDialog(
-        parent,
-        messageText.ptr,
-        captionText.ptr,
-        choices.ptr,
-        // wxCHOICEDLG_STYLE.
-        DEFAULT_DIALOG_STYLE | RESIZE_BORDER | OK | CANCEL | CENTRE,
-    );
-    messageText.Delete();
-    captionText.Delete();
-
-    let selection = -1;
-    if (dialog)
-    {
-        // wxGetSingleChoiceIndex(..., initialSelection = 0).
-        dialog.SetSelection(0);
-        if (dialog.ShowModal() === ID_OK)
-        {
-            selection = dialog.GetSelection();
-        }
-        dialog.Destroy();
-    }
-
-    return selection;
+    return wxGetSingleChoiceIndexArray(message, caption, choices.ptr, parent);
 }
 
 let familyChoices: wxArrayString | null = null;
@@ -476,7 +418,7 @@ function getEncodingChoices(): { names: wxArrayString; encodings: number[] } | n
         return encodingChoices;
     }
 
-    const count = Number(lib.symbols.wxFontMapper_GetSupportedEncodingsCount());
+    const count = Number(wxFontMapper_GetSupportedEncodingsCount());
     const encodings: number[] = [];
     const array = createWxArrayString();
     if (!array)
@@ -486,10 +428,10 @@ function getEncodingChoices(): { names: wxArrayString; encodings: number[] } | n
 
     for (let n = 0; n < count; n++)
     {
-        const encoding = lib.symbols.wxFontMapper_GetEncoding(BigInt(n));
+        const encoding = wxFontMapper_GetEncoding(BigInt(n));
         encodings.push(encoding);
         const name = readAndDeleteWxString(
-            lib.symbols.wxFontMapper_GetEncodingName(encoding),
+            wxFontMapper_GetEncodingName(encoding),
         );
         withString(name, (ptr) => array.Add(ptr));
     }
@@ -585,10 +527,9 @@ function addPrivateFont(): boolean
     if (platform === "darwin")
     {
         // __WXOSX__: wxStandardPaths::Get().GetResourcesDir() + "/Fonts/";
-        const singleton = new wxStandardPaths(
-            lib.symbols.wxStandardPaths_Get(),
-            true,
-        );
+        // wxStandardPaths::Get() returns the global instance; wrap it as a
+        // borrowed object so the singleton is never deleted through the wrapper.
+        const singleton = wrapWxStandardPaths(wxStandardPaths_Get());
         path = readString(singleton.GetResourcesDir()) +
             "/Fonts/wxprivate.ttf";
     }
@@ -597,12 +538,8 @@ function addPrivateFont(): boolean
         path = samplePath("wxprivate.ttf");
     }
 
-    // wxFont::AddPrivateFont() is static; the generated wrapper exposes it as
-    // an instance method, so call the FFI entry directly. The bool return is
-    // masked for the same ABI reason as the wxFont accessors.
-    const raw = withString(path, (ptr) =>
-        lib.symbols.wxFont_AddPrivateFont(ptr) as number);
-    const added = (raw & 0xff) !== 0;
+    // wxFont::AddPrivateFont() is exported as a free function.
+    const added = wxFont_AddPrivateFont(path);
 
     if (!added)
     {
@@ -932,13 +869,14 @@ function createFontFrame(): FontState | null
     }
 
     // SetIcon(wxICON(sample)) — the 32x32 XPM artwork is converted to SVG and
-    // loaded at run time.
+    // loaded at run time. wxBitmapBundle_FromSVGFile() and GetBitmap() both
+    // return caller-owned objects (TClassOwned), so every wrapper is released
+    // once wxFrame::SetIcon() has copied the icon.
     const iconPath = createWxString(samplePath("sample.svg"));
-    const bundlePtr = wxBitmapBundle_FromSVGFile(iconPath.ptr, 32, 32);
+    const bundle = wxBitmapBundle_FromSVGFile(iconPath.ptr, 32, 32);
     iconPath.Delete();
-    if (bundlePtr)
+    if (bundle)
     {
-        const bundle = wrapWxBitmapBundle(bundlePtr);
         const bitmap = bundle.GetBitmap(32, 32);
         if (bitmap)
         {
@@ -952,7 +890,9 @@ function createFontFrame(): FontState | null
                 }
                 icon.Delete();
             }
+            bitmap.Delete();
         }
+        bundle.Delete();
     }
 
     const menuBar = buildMenuBar(frame);
@@ -962,9 +902,10 @@ function createFontFrame(): FontState | null
         return null;
     }
 
-    const borderFraction = defaultBorderFractional(frame);
-    const border = Math.round(borderFraction);
-    const doubleBorder = Math.round(2 * borderFraction);
+    // const int border = wxSizerFlags::GetDefaultBorder();
+    // wxSizerFlags().DoubleBorder(wxLEFT) is Border(wxLEFT, 2*GetDefaultBorder()).
+    const border = wxSizerFlags_GetDefaultBorder();
+    const doubleBorder = 2 * border;
 
     const splitter = createWxSplitterWindow(
         frame.ptr, ID_ANY, -1, -1, -1, -1, SP_3D,
@@ -1027,17 +968,15 @@ function createFontFrame(): FontState | null
     splitter.SetSashPosition(bestSize(fontWindowParts.fontWindow).height, true);
 
     // Initial font state: FontCanvas defaults to *wxNORMAL_FONT / *wxRED.
-    const normalFont = new wxFont(NORMAL_FONT, true);
-    const font = cloneFont(normalFont);
+    const font = createWxFontFromFont(NORMAL_FONT);
     if (!font)
     {
         frame.Destroy();
         return null;
     }
 
-    const red = new wxColour(RED, true);
     const canvasFont = cloneFont(font);
-    const canvasColour = cloneColour(red);
+    const canvasColour = cloneColour(wrapWxColour(RED));
     if (!canvasFont || !canvasColour)
     {
         font.Delete();
@@ -1135,7 +1074,8 @@ function doChangeFont(
 /** MyFrame::DoChangeFont(m_fontWindow->GetTextFont().GetBaseFont()) */
 function applyBaseFont(state: FontState): void
 {
-    // GetBaseFont() returns a borrowed wxFont wrapper; DoChangeFont() copies it.
+    // GetBaseFont() returns a caller-owned wxFont copy (TClassOwned);
+    // DoChangeFont() copies it again, so the temporary is released here.
     const base = state.font.GetBaseFont();
     if (!base)
     {
@@ -1143,6 +1083,7 @@ function applyBaseFont(state: FontState): void
     }
 
     doChangeFont(state, base, null);
+    base.Delete();
 }
 
 /** MyFrame::DoResizeFont(int diff) */
@@ -1214,8 +1155,8 @@ function changeStrikethrough(state: FontState, strikethrough: boolean): void
 /** MyFrame::OnwxPointerFont() — apply one of the stock wxFont objects. */
 function applyStockFont(state: FontState, stock: Pointer): void
 {
-    const borrowed = new wxFont(stock, true);
-    const font = cloneFont(borrowed);
+    // wxFont font(*wxNORMAL_FONT) and friends -- the generated copy constructor.
+    const font = createWxFontFromFont(stock);
     if (!font)
     {
         return;
@@ -1228,18 +1169,14 @@ function applyStockFont(state: FontState, stock: Pointer): void
 /** MyFrame::OnFontDefault() — DoChangeFont(wxFont(wxFontInfo())). */
 function applyDefaultInfoFont(state: FontState): void
 {
-    // wxFontInfo() means point size -1 (platform default), family DEFAULT,
-    // normal style/weight, no face name, wxFONTENCODING_DEFAULT.
-    const font = withString("", (facePtr) =>
-        createWxFont(
-            -1,
-            FONTFAMILY_DEFAULT,
-            FONTSTYLE_NORMAL,
-            FONTWEIGHT_NORMAL,
-            false,
-            facePtr,
-            FONTENCODING_DEFAULT,
-        ));
+    const info = createWxFontInfoDefault();
+    if (!info)
+    {
+        return;
+    }
+
+    const font = createWxFontFromInfo(info.ptr);
+    info.Delete();
     if (!font)
     {
         return;
@@ -1258,9 +1195,8 @@ function applySystemFont(state: FontState, index: number): void
         return;
     }
 
-    // wxSystemSettings has no factory: its generated methods are static-like
-    // and ignore the instance pointer, so call the FFI entry directly here.
-    lib.symbols.wxSystemSettings_GetFont(index, font.ptr);
+    // wxSystemSettings::GetFont() is exported as a free function.
+    wxSystemSettings_GetFont(index, font.ptr);
 
     doChangeFont(state, font, null);
     font.Delete();
@@ -1320,9 +1256,7 @@ function setNativeUserDesc(state: FontState): void
         return;
     }
 
-    const okRaw = withString(input, (ptr) =>
-        lib.symbols.wxFont_SetNativeFontInfoUserDesc(font.ptr, ptr) as number);
-    const ok = (okRaw & 0xff) !== 0;
+    const ok = withString(input, (ptr) => font.SetNativeFontInfoUserDesc(ptr));
     if (ok)
     {
         doChangeFont(state, font, null);
@@ -1361,11 +1295,8 @@ function setFaceName(state: FontState): void
         return;
     }
 
-    // wxFont::SetFaceName() returns bool in C++, but the binding drops the
-    // return value. wxWidgets invalidates the font when the name is unknown,
-    // so IsOk() is the same test.
-    withString(input, (ptr) => font.SetFaceName(ptr));
-    if (fontIsOk(font))
+    const ok = withString(input, (ptr) => font.SetFaceName(ptr));
+    if (ok)
     {
         doChangeFont(state, font, null);
     }
@@ -1427,8 +1358,8 @@ function usePrivateFont(state: FontState): void
         return;
     }
 
-    withString("wxprivate", (ptr) => font.SetFaceName(ptr));
-    if (fontIsOk(font))
+    const ok = withString("wxprivate", (ptr) => font.SetFaceName(ptr));
+    if (ok)
     {
         doChangeFont(state, font, null);
     }
@@ -1585,7 +1516,9 @@ function viewMessage(state: FontState): void
         return;
     }
 
-    const mapper = createWxFontMapper();
+    // wxFontMapper::Get() returns wxTheFontMapper; wrap it as a borrowed
+    // object so the global mapper is never deleted through the wrapper.
+    const mapper = wrapWxFontMapper(wxFontMapper_Get());
     if (!mapper)
     {
         return;
@@ -1609,8 +1542,15 @@ function viewMessage(state: FontState): void
     {
         // try to find some similar encoding
         const altEncoding = new Int32Array(1);
+        // The C++ call GetAltForEncoding(fontenc, &encAlt) keeps the default
+        // interactive = true, so the user is offered an alternative encoding.
         const hasAlt = withString("", (ptr) =>
-            mapper.GetAltForEncoding(fontenc, pointerOf(altEncoding), ptr));
+            mapper.GetAltForEncodingInteractive(
+                fontenc,
+                pointerOf(altEncoding),
+                ptr,
+                true,
+            ));
 
         if (hasAlt)
         {
@@ -1623,12 +1563,20 @@ function viewMessage(state: FontState): void
             {
                 fontenc = altEncoding[0];
 
-                // The C++ code re-reads the text control and runs it through
-                // wxEncodingConverter. The binding exposes only raw char*
-                // buffers, and there is no way to obtain the text bytes in the
-                // source encoding from a wxString, so the Unicode value is left
-                // untouched (for the encodings that matter here the round-trip
-                // is a no-op).
+                // m_textctrl->SetValue(conv.Convert(m_textctrl->GetValue()));
+                const value = state.textCtrl.GetValue();
+                if (value)
+                {
+                    const convertedValue = converter
+                        ? converter.ConvertString(value.ptr)
+                        : null;
+                    value.Delete();
+                    if (convertedValue)
+                    {
+                        state.textCtrl.SetValue(convertedValue.ptr);
+                        convertedValue.Delete();
+                    }
+                }
             }
             else
             {
@@ -1662,37 +1610,38 @@ function viewMessage(state: FontState): void
     }
 
     // The C++ code first calls DoEnumerateFamilies(false, fontenc, true).
-    // wxFontEnumerator is unavailable (see the file header), so use the same
-    // fallback it uses when no facename is found:
-    //   wxFont(wxQ(wxNORMAL_FONT->GetPointSize()).Encoding(fontenc))
-    const normalPointSize = new wxFont(NORMAL_FONT, true).GetPointSize();
-    const font = withString("", (facePtr) =>
-        createWxFont(
-            normalPointSize,
-            FONTFAMILY_DEFAULT,
-            FONTSTYLE_NORMAL,
-            FONTWEIGHT_NORMAL,
-            false,
-            facePtr,
-            fontenc,
-        ));
-
-    if (font && fontIsOk(font))
+    // The fallback is wxFont(wxFontInfo(wxNORMAL_FONT->GetPointSize())
+    //                             .Encoding(fontenc)).
+    if (!doEnumerateFamilies(state, false, fontenc, true))
     {
-        doChangeFont(state, font, null);
-    }
-    else
-    {
-        logWarning(
-            `No fonts for encoding '${
-                readAndDeleteWxString(
-                    wxFontMapper_GetEncodingDescription(fontenc),
-                )
-            }' on this system.`,
-        );
+        const info = createWxFontInfo(wrapWxFont(NORMAL_FONT).GetPointSize());
+        if (!info)
+        {
+            return;
+        }
+
+        info.SetEncoding(fontenc);
+        const font = createWxFontFromInfo(info.ptr);
+        info.Delete();
+
+        if (font && font.IsOk())
+        {
+            doChangeFont(state, font, null);
+        }
+        else
+        {
+            logWarning(
+                `No fonts for encoding '${
+                    readAndDeleteWxString(
+                        wxFontMapper_GetEncodingDescription(fontenc),
+                    )
+                }' on this system.`,
+            );
+        }
+
+        font?.Delete();
     }
 
-    font?.Delete();
     // mapper wraps wxTheFontMapper; it must not be deleted.
 }
 
@@ -1705,6 +1654,206 @@ function showAbout(state: FontState): void
         "About " + SAMPLE_TITLE,
         OK | ICON_INFORMATION,
     );
+}
+
+// ---------------------------------------------------------------------------
+// Font enumeration
+// ---------------------------------------------------------------------------
+
+/**
+ * The C++ sample derives two wxFontEnumerator subclasses: MyFontEnumerator
+ * (OnFacename) and MyEncodingEnumerator (OnFontEncoding). Both hooks are bound,
+ * so they are driven directly here.
+ *
+ * This runtime has one fixed three-pointer callable shape, so the hooks are
+ * installed with the WithData entry points. The enumerator resets its keep-going
+ * answer before every call, which is what both C++ overrides return, so
+ * SetHookResult() never has to be touched.
+ */
+
+/** Facenames reported by the OnFacename hook during one enumeration. */
+let collectedFacenames: string[] = [];
+
+/** (encoding, facename) pairs reported by the OnFontEncoding hook. */
+let collectedEncodings: { encoding: string; facename: string }[] = [];
+
+interface FontEnumerationHooks
+{
+    readonly facename: Callback;
+    readonly encoding: Callback;
+}
+
+let fontEnumerationHooks: FontEnumerationHooks | null = null;
+
+/** Create the two hook callbacks once; main() closes them after run(). */
+function getFontEnumerationHooks(): FontEnumerationHooks
+{
+    if (fontEnumerationHooks)
+    {
+        return fontEnumerationHooks;
+    }
+
+    const facename = new Callback(
+        { parameters: ["pointer", "pointer", "pointer"], result: "void" },
+        (_data, facenamePtr) =>
+        {
+            if (!facenamePtr)
+            {
+                return;
+            }
+            collectedFacenames.push(readCString(facenamePtr));
+        },
+    );
+
+    const encoding = new Callback(
+        { parameters: ["pointer", "pointer", "pointer"], result: "void" },
+        (_data, facenamePtr, encodingPtr) =>
+        {
+            if (!encodingPtr)
+            {
+                return;
+            }
+            collectedEncodings.push({
+                encoding: readCString(encodingPtr),
+                facename: facenamePtr ? readCString(facenamePtr) : "",
+            });
+        },
+    );
+
+    fontEnumerationHooks = { facename, encoding };
+    return fontEnumerationHooks;
+}
+
+/**
+ * MyFrame::DoEnumerateFamilies(bool fixedWidthOnly,
+ *                              wxFontEncoding encoding,
+ *                              bool silent)
+ *
+ * MyFontEnumerator::EnumerateFacenames() collects the facenames through
+ * OnFacename; everything after the collection is the original dispatcher.
+ */
+function doEnumerateFamilies(
+    state: FontState,
+    fixedWidthOnly: boolean,
+    encoding: number,
+    silent: boolean,
+): boolean
+{
+    const hooks = getFontEnumerationHooks();
+    const enumerator = createWxFontEnumeratorDefault();
+    if (!enumerator)
+    {
+        return false;
+    }
+
+    collectedFacenames = [];
+    enumerator.SetOnFacenameWithData(hooks.facename.pointer, null);
+    enumerator.EnumerateFacenames(encoding, fixedWidthOnly ? 1 : 0);
+    const facenames = collectedFacenames;
+    enumerator.Delete();
+
+    if (facenames.length === 0)
+    {
+        if (!silent)
+        {
+            logWarning("No such fonts found.");
+        }
+        return false;
+    }
+
+    if (!silent)
+    {
+        wxLogStatusFrame(
+            state.frame.ptr,
+            `Found ${facenames.length} ${fixedWidthOnly ? "fixed width " : ""}fonts`,
+        );
+    }
+
+    let facename = "";
+    if (silent)
+    {
+        // choose the first
+        facename = facenames[0];
+    }
+    else
+    {
+        // let the user choose, in alphabetical order
+        const choices = createWxArrayString();
+        if (choices)
+        {
+            for (const name of facenames)
+            {
+                choices.Add(name);
+            }
+            choices.Sort(false);
+
+            const index = wxGetSingleChoiceIndexArray(
+                "Choose a facename",
+                SAMPLE_TITLE,
+                choices.ptr,
+                state.frame.ptr,
+            );
+            if (index !== -1)
+            {
+                facename = readString(choices.Item(index));
+            }
+            choices.Delete();
+        }
+    }
+
+    if (facename.length !== 0)
+    {
+        // wxFont font(wxFontInfo().FaceName(facename).Encoding(encoding));
+        const info = createWxFontInfoDefault();
+        if (info)
+        {
+            info.SetFaceName(facename);
+            info.SetEncoding(encoding);
+
+            const font = createWxFontFromInfo(info.ptr);
+            info.Delete();
+            if (font)
+            {
+                doChangeFont(state, font, null);
+                font.Delete();
+            }
+        }
+    }
+
+    return true;
+}
+
+/**
+ * MyFrame::OnEnumerateEncodings().
+ *
+ * MyEncodingEnumerator::EnumerateEncodings() reports every distinct encoding
+ * once, together with a facename that supports it; OnFontEncoding() appends one
+ * line per report, exactly like the C++ subclass.
+ */
+function enumerateEncodings(): void
+{
+    const hooks = getFontEnumerationHooks();
+    const enumerator = createWxFontEnumeratorDefault();
+    if (!enumerator)
+    {
+        wxLogMessage("Enumerating all available encodings:\n");
+        return;
+    }
+
+    collectedEncodings = [];
+    enumerator.SetOnFontEncodingWithData(hooks.encoding.pointer, null);
+    enumerator.EnumerateEncodings("");
+    const encodings = collectedEncodings;
+    enumerator.Delete();
+
+    let text = "";
+    for (let n = 0; n < encodings.length; n++)
+    {
+        text += `Encoding ${n + 1}: ${encodings[n].encoding} ` +
+            `(available in facename '${encodings[n].facename}')\n`;
+    }
+
+    wxLogMessage(`Enumerating all available encodings:\n${text}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -1777,34 +1926,22 @@ function handleMenu(state: FontState, id: number, checked: boolean): void
         case FONT_CHOOSE: selectFont(state); break;
 
         case FONT_ENUM_FAMILIES:
+            doEnumerateFamilies(state, false, FONTENCODING_SYSTEM, false);
+            break;
         case FONT_ENUM_FIXED_FAMILIES:
-            showUnavailable(
-                state,
-                "Enumerating facenames needs wxFontEnumerator's OnFacename() " +
-                    "callback. The binding expects a native int (*)(void*, void*) " +
-                    "function, but kwxTypeScript callbacks are void " +
-                    "(*)(void*, void*, void*) thunks, so the results cannot be read.",
-            );
+            doEnumerateFamilies(state, true, FONTENCODING_SYSTEM, false);
             break;
         case FONT_ENUM_ENCODINGS:
-            showUnavailable(
-                state,
-                "Enumerating encodings needs wxFontEnumerator's " +
-                    "OnFontEncoding() callback. The binding expects a native " +
-                    "int (*)(void*, void*) function, but kwxTypeScript callbacks " +
-                    "are void (*)(void*, void*, void*) thunks.",
-            );
+            enumerateEncodings();
             break;
         case FONT_ENUM_FAMILIES_FOR_ENCODING:
-            showUnavailable(
-                state,
-                "This command chooses an encoding and then enumerates the " +
-                    "facenames available for it. Encoding selection works, but " +
-                    "wxFontEnumerator's facename callback cannot be used from " +
-                    "kwxTypeScript: the native shim calls it as " +
-                    "int (*)(void*, void*), while Callback is a three-pointer " +
-                    "void thunk, so enumeration cannot continue reliably.",
-            );
+            {
+                const enc = getEncodingFromUser(state);
+                if (enc !== FONTENCODING_SYSTEM)
+                {
+                    doEnumerateFamilies(state, false, enc, false);
+                }
+            }
             break;
 
         case FONT_PRIVATE: usePrivateFont(state); break;
@@ -2092,6 +2229,9 @@ export function main(): number
     {
         callback.close();
     }
+
+    fontEnumerationHooks?.facename.close();
+    fontEnumerationHooks?.encoding.close();
 
     state.font.Delete();
     state.canvasFont.Delete();

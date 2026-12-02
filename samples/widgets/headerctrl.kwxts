@@ -1,13 +1,12 @@
 // headerctrl.kwxts — port of wxSamples/src/widgets/headerctrl.cpp
 //
 // Port notes / binding gaps (see the final report):
-//  * In this binding set wxHeaderCtrlSimple is NOT a wxWindow subclass, so its
-//    native pointer is wrapped with wrapWxWindow() for the static box sizer, for
-//    NotifyWidgetRecreation() and for the EVT_HEADER_* bindings; the column API
-//    is reached through the wxHeaderCtrlSimple wrapper.
-//  * wxHeaderColumn (the abstract base) has no generated wrapper.  Every
-//    operation the sample needs — construction from title/width/alignment/flags
-//    and SetBitmap() — exists on wxHeaderColumnSimple, so nothing is lost.
+//  * The header control's native pointer is wrapped with wrapWxWindow() for the
+//    static box sizer, for NotifyWidgetRecreation() and for the EVT_HEADER_*
+//    bindings; the column API is reached through the wxHeaderCtrlSimple wrapper.
+//  * headerctrl.cpp builds every column as a wxHeaderColumnSimple value, so this
+//    port appends wxHeaderColumnSimple objects as well; wxHeaderColumn itself is
+//    bound now, but the sample never instantiates it.
 //  * wxArtBits are bound as ART_*; wxArtProvider::GetBitmapBundle() is available
 //    only as the free function wxArtProvider_GetBitmapBundle(id, client, w, h).
 //  * HEADER_CTRL_FAMILY (NATIVE_CTRLS vs GENERIC_CTRLS) is book category

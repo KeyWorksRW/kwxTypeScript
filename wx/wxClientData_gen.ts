@@ -29,6 +29,10 @@ export class wxClientData {
     this.Delete();
   }
 
+  SetOnDelete(pFunction: Pointer): void {
+    lib.symbols.wxClientData_SetOnDelete(this._ptr, pFunction);
+  }
+
 }
 
 export function createWxClientData(): wxClientData | null {

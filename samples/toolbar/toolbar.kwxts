@@ -12,28 +12,38 @@
 //
 // Porting notes (all substitutions are also listed in the final report):
 //   * The C++ sample uses wxBITMAP_BUNDLE_2(new/open/save/copy/cut/paste/
-//     print/help): 16x16 + 32x32 PNG bundles. The binding has no factory that
-//     builds a wxBitmapBundle from a wxBitmap, but wxBitmapBundle::FromSVGFile
-//     IS bound, and the sample ships the vector originals of exactly these PNGs
-//     in its "vector" folder. Those SVGs are copied here unchanged and loaded
-//     with FromSVGFile at the artwork's default 16x16 DIP size, so they scale to
-//     32x32 for the large toolbar just like the 2x PNG variant did.
+//     print/help): a 16x16 + 2x 32x32 PNG bundle. This port loads the vector
+//     originals the sample ships in its "vector" folder through
+//     wxBitmapBundle::FromSVGFile at the artwork's 16x16 DIP default size, so the
+//     same file serves the 16px and the 32px (large) toolbar and stays crisp at
+//     any DPI. (wxBitmapBundle_FromBitmaps()/createWxBitmapVector() could rebuild
+//     the 16+32 bundle, but that needs a second copy of every PNG and gains no
+//     fidelity over the vectors these PNGs were rendered from.)
 //   * The "About" tool image is the SVG embedded in toolbar.cpp; it is written
 //     verbatim to about.svg and loaded with FromSVGFile(path, sizeBitmap).
-//   * wxToolBar::AddTool() (the kwxFFI wrapper) takes wxBitmap arguments and
-//     hard-codes wxITEM_NORMAL, so the drop-down "New" tool is created through
-//     the wxToolBarBase wrapper (lib.symbols.wxToolBarBase_AddTool), which passes
-//     (wxItemKind) kind correctly. That wrapper dereferences bmpDisabled, so the
-//     normal bundle is passed for the (never disabled) New tool; wxWidgets would
-//     otherwise generate a shadowed copy.
+//   * wxBitmapBundle_FromSVGFile() already returns an owning wxBitmapBundle
+//     wrapper, so it must be used as-is: wrapping its result a second time (or
+//     storing it in a Pointer) hands a script object to the FFI where a native
+//     pointer is expected, and the first GetBitmap() then crashes.
+//   * wxToolBar::AddTool() forwards wxItemKind unchanged, so the drop-down "New"
+//     tool is created with the plain C++ AddTool() call, wxNullBitmap (via
+//     Null_Bitmap()) as the disabled bitmap.
 //   * MyCustomBitmapBundleImpl (a C++ wxBitmapBundleImpl subclass that rescales
 //     the user-chosen bitmap and paints its pixel size on it) cannot be
-//     subclassed from script. The same artwork is produced once at the current
-//     tool bitmap size with wxMemoryDC and added as a normal tool bitmap; it
-//     does not re-render when the DPI or the tool size changes.
-//   * wxToolBarToolBase is not bound: "Toggle &search field" uses the control's
-//     id with RemoveTool()/AddControl() instead of re-attaching the stored tool
-//     object (the detached tool object is not freed).
+//     subclassed from script: wxBitmapBundle::FromImpl() is unbound, and there
+//     is no factory for a bundle built from an arbitrary wxBitmap. The same
+//     artwork is produced once at the current tool bitmap size with wxMemoryDC
+//     and added as a normal tool bitmap; it does not re-render when the DPI or
+//     the tool size changes.
+//   * wxToolBarToolBase is bound, so "Toggle &search field" drives the stored
+//     tool through GetToolBar()/GetControl()/GetId() and re-attaches it with
+//     wxToolBar::AddDetachedTool(), the binding for the C++
+//     wxToolBarBase::AddTool(wxToolBarToolBase*).
+//   * On a vertical toolbar (left/right) the search control is not shown at all;
+//     the C++ sample makes exactly the same calls (new wxSearchCtrl with the
+//     toolbar as parent, then AddControl(), then Realize()) and a control tool is
+//     not displayed on an MSW vertical toolbar. The original has no orientation
+//     guard for this tool, so the behaviour is reproduced, not introduced.
 //   * The toolbar returned by wxFrame::CreateToolBar() and wxFrame::GetToolBar()
 //     is borrowed (owned by the frame), so `delete toolBar` goes through
 //     lib.symbols.wxToolBar_Delete, exactly like the C++ operator delete.
@@ -102,8 +112,7 @@ import {
     createWxClosure,
     createWxColourEmpty,
     createWxComboBox,
-    createWxFontFromInfo,
-    createWxFontInfo,
+    createWxFontDefault,
     createWxFrame,
     createWxIconDefault,
     createWxImageFromFile,
@@ -141,6 +150,7 @@ import {
     wxSizeEvent,
     wxTextCtrl,
     wxToolBar,
+    wxToolBarToolBase,
     wxUpdateUIEvent,
 } from "kwx";
 import { Callback, exit, Pointer } from "kwx/platform";
@@ -237,16 +247,20 @@ function withString<T>(text: string, fn: (ptr: Pointer) => T): T
 /** wxBitmapBundle::FromSVGFile(name, width, height) — result is owned. */
 function loadSvgBundle(name: string, width: number, height: number): wxBitmapBundle | null
 {
-    let raw: Pointer = null;
-    withString(assetPath(name), (path) =>
+    const path = createWxString(assetPath(name));
+    let bundle: wxBitmapBundle | null = null;
+    try
     {
-        raw = wxBitmapBundle_FromSVGFile(path, width, height);
-    });
-    if (!raw)
-    {
-        return null;
+        // The free function already returns an owning wxBitmapBundle wrapper;
+        // wrapping its result again would hand the FFI a script object where a
+        // native pointer is expected.
+        bundle = wxBitmapBundle_FromSVGFile(path.ptr, width, height);
     }
-    return new wxBitmapBundle(raw);
+    finally
+    {
+        path.Delete();
+    }
+    return bundle;
 }
 
 /** SetIcon(wxICON(sample)) from ../sample.xpm converted to sample.svg. */
@@ -297,8 +311,8 @@ interface FrameState
     nPrint: number;
     toolbarPosition: number;
     pathBmp: string;
-    searchCtrl: wxSearchCtrl | null;
-    searchAttached: boolean;
+    /** Toggle &search field's toolbar tool, null until it is first shown. */
+    searchTool: wxToolBarToolBase | null;
     /** m_tbar — the extra vertical toolbar, null until toggled on. */
     mbar: wxToolBar | null;
 }
@@ -323,25 +337,32 @@ function currentToolBar(state: FrameState): wxToolBar | null
 
 function layoutChildren(state: FrameState): void
 {
+    // The size getters allocate a wxSize, so each result is released here.
     const client = state.frame.GetClientSize();
     if (!client)
     {
         return;
     }
-
     const height = client.GetHeight();
+    const width = client.GetWidth();
+    client.Delete();
+
     let offset = 0;
 
     if (state.mbar)
     {
         state.mbar.SetSize(0, 0, -1, height, SIZE_AUTO);
         const size = state.mbar.GetSize();
-        offset = size ? size.GetWidth() : 0;
+        if (size)
+        {
+            offset = size.GetWidth();
+            size.Delete();
+        }
     }
 
     if (state.panel)
     {
-        state.panel.SetSize(offset, 0, client.GetWidth() - offset, height, SIZE_AUTO);
+        state.panel.SetSize(offset, 0, width - offset, height, SIZE_AUTO);
     }
 }
 
@@ -395,18 +416,11 @@ function populateToolbar(state: FrameState, toolBar: wxToolBar): void
     const newBundle = state.icons.get("new.svg");
     if (newBundle)
     {
-        withString("New", (label) =>
-        {
-            withString("New file", (shortHelp) =>
-            {
-                withString("This is help for new file tool", (longHelp) =>
-                {
-                    lib.symbols.wxToolBarBase_AddTool(
-                        toolBar.ptr, ID_NEW, label, newBundle.ptr, newBundle.ptr,
-                        ITEM_DROPDOWN, shortHelp, longHelp, null);
-                });
-            });
-        });
+        // toolBar->AddTool(wxID_NEW, "New", bundle, wxNullBitmap,
+        //                  wxITEM_DROPDOWN, "New file", "This is help for new file tool");
+        toolBar.AddTool(ID_NEW, "New", bitmapOf(newBundle), Null_Bitmap(),
+                         ITEM_DROPDOWN, "New file",
+                         "This is help for new file tool", null);
     }
 
     // wxMenu* menu = new wxMenu; ... toolBar->SetDropdownMenu(wxID_NEW, menu);
@@ -648,20 +662,15 @@ function addCustomTool(state: FrameState, toolBar: wxToolBar): void
     if (dc)
     {
         dc.SetTextForeground(RED);
-        // wxFontInfo(wxSize(size.x/4, size.y/2)).Bold() — the pixel-size
-        // wxFontInfo ctor is not bound, so an equivalent point size is used.
-        const pointSize = Math.max(1, Math.round((pixels / 2) * 72 / 96));
-        const info = createWxFontInfo(pointSize);
-        if (info)
+        // wxFontInfo(wxSize(size.x/4, size.y/2)).Bold()
+        const font = createWxFontDefault();
+        if (font)
         {
-            info.SetBold(true);
-            const font = createWxFontFromInfo(info.ptr);
-            if (font)
-            {
-                dc.SetFont(font.ptr);
-                font.Delete();
-            }
-            info.Delete();
+            font.SetPixelSize(Math.max(1, Math.floor(pixels / 4)),
+                              Math.max(1, Math.floor(pixels / 2)));
+            font.MakeBold();
+            dc.SetFont(font.ptr);
+            font.Delete();
         }
         withString(String(pixels), (text) =>
             dc.DrawText(text, Math.floor(pixels / 4), Math.floor(pixels / 4)));
@@ -693,14 +702,13 @@ function recreateToolbar(state: FrameState): void
     const oldToolBar = currentToolBar(state);
     let style = oldToolBar ? Number(oldToolBar.GetWindowStyle()) : TOOLBAR_STYLE;
 
-    if (oldToolBar && state.searchCtrl && !state.searchAttached)
+    if (oldToolBar && state.searchTool && !state.searchTool.GetToolBar())
     {
         // see ~MyFrame(): attach the detached tool so that it is deleted with
-        // the old toolbar.
-        withString("", (label) => oldToolBar.AddControl(state.searchCtrl!.ptr, label));
+        // the old toolbar — toolBar->AddTool(m_searchTool).
+        oldToolBar.AddDetachedTool(state.searchTool.ptr);
     }
-    state.searchCtrl = null;
-    state.searchAttached = false;
+    state.searchTool = null;
 
     if (oldToolBar)
     {
@@ -826,8 +834,7 @@ function createToolbarFrame(): FrameState | null
         nPrint: 0, // set to 1 in populateToolbar()
         toolbarPosition: TOOLBAR_TOP,
         pathBmp: "",
-        searchCtrl: null,
-        searchAttached: false,
+        searchTool: null,
         mbar: null,
     };
 
@@ -983,10 +990,7 @@ function createToolbarFrame(): FrameState | null
     }
 
     // SetInitialSize(FromDIP(wxSize(650, 350)));
-    const width = frame.FromDIP(650);
-    const height = frame.FromDIP(350);
-    frame.SetMinSize(width, height);
-    frame.SetSize(-1, -1, width, height, SIZE_AUTO);
+    frame.SetInitialSize(frame.FromDIP(650), frame.FromDIP(350));
 
     return state;
 }
@@ -1068,7 +1072,10 @@ function onToggleAnotherToolbar(state: FrameState): void
             {
                 return Null_Bitmap();
             }
-            const bitmap = bundle.GetBitmap(16, 16);
+            // The bundle is rendered at the toolbar's preferred size for the
+            // current DPI, like wxToolBar does for a bundle-based AddTool.
+            const bitmapSize = state.frame.FromDIP(16);
+            const bitmap = bundle.GetBitmap(bitmapSize, bitmapSize);
             if (!bitmap)
             {
                 return Null_Bitmap();
@@ -1135,32 +1142,42 @@ function onToggleSearch(state: FrameState): void
         return;
     }
 
-    if (!state.searchCtrl)
+    if (!state.searchTool)
     {
-        const search = withString("needle", (value) =>
+        const search: wxSearchCtrl | null = withString("needle", (value) =>
             createWxSearchCtrl(toolBar.ptr, ID_ANY, value, -1, -1, -1, -1, 0));
         if (!search)
         {
             return;
         }
         search.SetMinSize(state.frame.FromDIP(80), -1);
-        withString("", (label) => toolBar.AddControl(search.ptr, label));
-        state.searchCtrl = search;
-        state.searchAttached = true;
+
+        // m_searchTool = tb->AddControl(srch);
+        const tool = withString("", (label) => toolBar.AddControl(search.ptr, label));
+        if (tool)
+        {
+            state.searchTool = tool;
+        }
     }
-    else if (state.searchAttached)
+    else if (state.searchTool.GetToolBar())
     {
         // attached now, remove it
-        state.searchCtrl.Hide();
-        toolBar.RemoveTool(state.searchCtrl.GetId());
-        state.searchAttached = false;
+        const control = state.searchTool.GetControl();
+        if (control)
+        {
+            control.Hide();
+        }
+        toolBar.RemoveTool(state.searchTool.GetId());
     }
     else
     {
-        // tool exists in detached state, attach it back
-        withString("", (label) => toolBar.AddControl(state.searchCtrl!.ptr, label));
-        state.searchCtrl.Show();
-        state.searchAttached = true;
+        // tool exists in detached state, attach it back:
+        // tb->AddTool(m_searchTool); win->Show();
+        const control = state.searchTool.GetControl();
+        if (toolBar.AddDetachedTool(state.searchTool.ptr) && control)
+        {
+            control.Show();
+        }
     }
 
     toolBar.Realize();
@@ -1258,7 +1275,12 @@ function onInsertPrint(state: FrameState): void
     {
         return;
     }
-    const bitmap = bundle.GetBitmap(16, 16);
+    // tb->InsertTool(0, wxID_PRINT, "New print", wxBITMAP_BUNDLE_2(print), ...)
+    // The bundle is rendered at the toolbar's current bitmap size, exactly like
+    // PopulateToolbar(): 16 DIP for the small toolbar, 32 for the large one.
+    const sizeBitmap = state.smallToolbar ? 16 : 32;
+    const bitmapSize = state.frame.FromDIP(sizeBitmap);
+    const bitmap = bundle.GetBitmap(bitmapSize, bitmapSize);
     if (!bitmap)
     {
         return;
@@ -1383,6 +1405,10 @@ function bindToolbarEvents(state: FrameState): void
             // delete the toolbar directly; wxFrameBase::RemoveChild() resets the
             // frame's toolbar pointer when the window is destroyed.
             lib.symbols.wxToolBar_Delete(toolBar.ptr);
+            // The search control was a child of that toolbar, so its tool handle
+            // died with it. The C++ keeps m_searchTool here and would later use a
+            // dangling pointer; the port drops the handle instead.
+            state.searchTool = null;
         }
     });
 

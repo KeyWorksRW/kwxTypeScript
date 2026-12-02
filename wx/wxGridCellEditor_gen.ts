@@ -32,7 +32,7 @@ export class wxGridCellEditor extends wxGridCellWorker {
   }
 
   GetValue(): Pointer {
-    return lib.symbols.wxGridCellEditor_GetValue(this._ptr);
+    return lib.symbols.wxGridCellEditor_GetValue(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   Clone(): wxGridCellEditor | null {

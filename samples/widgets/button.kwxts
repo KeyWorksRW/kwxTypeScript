@@ -1,11 +1,8 @@
 // button.kwxts — port of wxSamples/src/widgets/button.cpp
 //
-// Known binding gaps (see the final report):
-//  * wxValidator/wxIntegerValidator are not bound, so the image margin entries
-//    are not restricted to 0..100 while typing; invalid values are still
-//    rejected when "Horizontal and vertical" is pressed.
-//  * In this binding set wxButton derives from wxControl, not from wxAnyButton,
-//    so its bitmap setters are reached through wrapWxAnyButton(button.ptr).
+// The image margin entries carry a wxIntegerValidator<int> limited to 0..100,
+// like button.cpp; the "Horizontal and vertical" handler still parses the two
+// fields itself and rejects anything that is not a non-negative integer.
 
 import {
     ALIGN_CENTRE,
@@ -28,6 +25,7 @@ import {
     createWxBoxSizer,
     createWxButton,
     createWxCommandLinkButton,
+    createWxIntegerValidator,
     createWxRadioBox,
     createWxTextCtrl,
     EVT_BUTTON,
@@ -39,6 +37,7 @@ import {
     ID_HIGHEST,
     LEFT,
     LogWarning,
+    NUM_VAL_DEFAULT,
     readAndDeleteWxString,
     RIGHT,
     TOP,
@@ -54,7 +53,6 @@ import {
     wxTextCtrl,
     wxWindow,
     wxWindow_FindWindowById,
-    wrapWxAnyButton,
     wrapWxWindow,
 } from "kwx";
 import { Pointer, pointerOf } from "kwx/platform";
@@ -169,7 +167,7 @@ function applyAnyButtonBitmap(
         return;
     }
 
-    apply(wrapWxAnyButton(button.ptr), bitmap.ptr);
+    apply(button, bitmap.ptr);
     bitmap.Delete();
 }
 
@@ -292,6 +290,10 @@ export class ButtonPage extends WidgetsPage
             addWin(sizerImageMarginsRow, this.textImageMarginV, 1,
                 ALIGN_CENTRE_VERTICAL | LEFT, border());
         }
+
+        // wxIntegerValidator<int> validatorMargH/V; SetRange(0, 100).
+        this.applyImageMarginValidator(this.textImageMarginH);
+        this.applyImageMarginValidator(this.textImageMarginV);
 
         this.setTextValue(this.textImageMarginH, this.imageMarginH);
         this.setTextValue(this.textImageMarginV, this.imageMarginV);
@@ -677,6 +679,28 @@ export class ButtonPage extends WidgetsPage
         }
     }
 
+    /**
+     * wxIntegerValidator<int>: SetRange(0, 100) on an image margin field.
+     * wxWindowBase::SetValidator() clones the validator, so the temporary is
+     * released immediately, exactly like the stack object in button.cpp.
+     */
+    private applyImageMarginValidator(control: wxTextCtrl | null): void
+    {
+        if (!control)
+        {
+            return;
+        }
+
+        const validator = createWxIntegerValidator(0, 100, NUM_VAL_DEFAULT);
+        if (!validator)
+        {
+            return;
+        }
+
+        control.SetValidator(validator.ptr);
+        validator.Delete();
+    }
+
     /** Sets the bitmap margins of the current button. */
     private applyBitmapMargins(): void
     {
@@ -686,7 +710,7 @@ export class ButtonPage extends WidgetsPage
             return;
         }
 
-        wrapWxAnyButton(button.ptr).SetBitmapMargins(
+        button.SetBitmapMargins(
             this.imageMarginH, this.imageMarginV);
     }
 

@@ -463,6 +463,19 @@ class BookWidgetsPage extends WidgetsPage
         // deleted here: the book is always recreated right afterwards.
     }
 
+    /**
+     * BookWidgetsPage::~BookWidgetsPage(): delete m_imageList.  The book only
+     * borrows the list, so it is released here, once the frame is closing.
+     */
+    override dispose(): void
+    {
+        if (this.imageList)
+        {
+            this.imageList.Delete();
+            this.imageList = null;
+        }
+    }
+
     /** BookWidgetsPage::RecreateBook() */
     private recreateBook(): void
     {

@@ -4,5 +4,6 @@
     "defs_file":   "../kwxffi/src/kwx_defs.cpp",
 
     "lang":        "typescript",
-    "out_path":    "./wx/"
+    "out_path":    "./wx/",
+    "app_out_path": "./src"
 }

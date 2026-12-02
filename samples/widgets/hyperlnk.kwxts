@@ -2,10 +2,6 @@
 //
 // Both wxHyperlinkCtrl and wxGenericHyperlinkCtrl are selectable through the
 // "Use generic version" check box, as in the C++ sample.
-//
-// wxHyperlinkCtrl is not a wxWindow in the bindings, so the window part of
-// the control (label, sizer placement, destruction) goes through
-// wrapWxWindow().
 
 import {
     ALIGN_CENTRE,

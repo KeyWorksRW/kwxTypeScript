@@ -1,7 +1,4 @@
 // fontpicker.kwxts — port of wxSamples/src/widgets/fontpicker.cpp
-//
-// wxFontPickerCtrl does not derive from wxWindow in the bindings, so the
-// wrapper is passed to the sizer helpers through wrapWxWindow().
 
 import {
     ALIGN_CENTRE,

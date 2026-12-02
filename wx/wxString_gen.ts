@@ -95,23 +95,23 @@ export class wxString {
   }
 
   Mid(first: number, count: number): Pointer {
-    return lib.symbols.wxString_Mid(this._ptr, first, count);
+    return lib.symbols.wxString_Mid(this._ptr, first, count);  // caller-owned buffer: free with wxCFree
   }
 
   Left(count: number): Pointer {
-    return lib.symbols.wxString_Left(this._ptr, count);
+    return lib.symbols.wxString_Left(this._ptr, count);  // caller-owned buffer: free with wxCFree
   }
 
   Right(count: number): Pointer {
-    return lib.symbols.wxString_Right(this._ptr, count);
+    return lib.symbols.wxString_Right(this._ptr, count);  // caller-owned buffer: free with wxCFree
   }
 
   SubString(from_: number, to: number): Pointer {
-    return lib.symbols.wxString_SubString(this._ptr, from_, to);
+    return lib.symbols.wxString_SubString(this._ptr, from_, to);  // caller-owned buffer: free with wxCFree
   }
 
   Strip(where: number): Pointer {
-    return lib.symbols.wxString_Strip(this._ptr, where);
+    return lib.symbols.wxString_Strip(this._ptr, where);  // caller-owned buffer: free with wxCFree
   }
 
   Clone(): wxString | null {
@@ -215,26 +215,26 @@ export class wxString {
   }
 
   After(ch: number): Pointer {
-    return lib.symbols.wxString_After(this._ptr, ch);
+    return lib.symbols.wxString_After(this._ptr, ch);  // caller-owned buffer: free with wxCFree
   }
 
   AfterFirst(ch: number): Pointer {
-    return lib.symbols.wxString_AfterFirst(this._ptr, ch);
+    return lib.symbols.wxString_AfterFirst(this._ptr, ch);  // caller-owned buffer: free with wxCFree
   }
 
   AfterLast(ch: number): Pointer {
-    return lib.symbols.wxString_AfterLast(this._ptr, ch);
+    return lib.symbols.wxString_AfterLast(this._ptr, ch);  // caller-owned buffer: free with wxCFree
   }
 
   Before(ch: number): Pointer {
-    return lib.symbols.wxString_Before(this._ptr, ch);
+    return lib.symbols.wxString_Before(this._ptr, ch);  // caller-owned buffer: free with wxCFree
   }
 
   BeforeFirst(ch: number, rest: string | Pointer): Pointer {
     let __s0: ReturnType<typeof createWxString> | null = null;
     try {
       if (typeof rest === "string") __s0 = createWxString(rest);
-      return lib.symbols.wxString_BeforeFirst(this._ptr, ch, __s0 ? __s0.ptr : (rest as Pointer));
+      return lib.symbols.wxString_BeforeFirst(this._ptr, ch, __s0 ? __s0.ptr : (rest as Pointer));  // caller-owned buffer: free with wxCFree
     } finally {
       __s0?.Delete();
     }
@@ -244,7 +244,7 @@ export class wxString {
     let __s0: ReturnType<typeof createWxString> | null = null;
     try {
       if (typeof rest === "string") __s0 = createWxString(rest);
-      return lib.symbols.wxString_BeforeLast(this._ptr, ch, __s0 ? __s0.ptr : (rest as Pointer));
+      return lib.symbols.wxString_BeforeLast(this._ptr, ch, __s0 ? __s0.ptr : (rest as Pointer));  // caller-owned buffer: free with wxCFree
     } finally {
       __s0?.Delete();
     }
@@ -301,15 +301,15 @@ export class wxString {
   }
 
   Upper(): Pointer {
-    return lib.symbols.wxString_Upper(this._ptr);
+    return lib.symbols.wxString_Upper(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   Lower(): Pointer {
-    return lib.symbols.wxString_Lower(this._ptr);
+    return lib.symbols.wxString_Lower(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   Capitalize(): Pointer {
-    return lib.symbols.wxString_Capitalize(this._ptr);
+    return lib.symbols.wxString_Capitalize(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   MakeUpper(): void {
@@ -434,15 +434,15 @@ export class wxString {
   }
 
   ToAscii(replace_with: number): Pointer {
-    return lib.symbols.wxString_ToAscii(this._ptr, replace_with);
+    return lib.symbols.wxString_ToAscii(this._ptr, replace_with);  // caller-owned buffer: free with wxCFree
   }
 
   To8BitData(): Pointer {
-    return lib.symbols.wxString_To8BitData(this._ptr);
+    return lib.symbols.wxString_To8BitData(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   ToUTF8(): Pointer {
-    return lib.symbols.wxString_ToUTF8(this._ptr);
+    return lib.symbols.wxString_ToUTF8(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
 }

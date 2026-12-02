@@ -10,18 +10,16 @@
 // Icon: the C++ sample uses SetIcon(wxICON(sample)). On Windows that macro
 // resolves to the "sample" icon resource compiled into the executable; on the
 // other ports it expands to the sample_xpm[] array from ../sample.xpm. This
-// port loads the same sample.xpm artwork at run time (the artwork text is
-// identical), which is the documented wxICON fallback on non-Windows ports.
+// port converts that artwork to sample.svg (pixel-identical at 32x32) and
+// loads it through wxBitmapBundle::FromSVGFile — no XPM data is shipped.
 
 declare const __dirname: string;
 
 import {
-    BITMAP_TYPE_XPM,
     createWxClosure,
     createWxFrame,
-    createWxIconLoad,
-    createWxMenu,
     createWxMenuBar,
+    createWxMenuDefault,
     createWxString,
     DEFAULT_FRAME_STYLE,
     EVT_MENU,
@@ -29,7 +27,6 @@ import {
     ID_ABOUT,
     ID_ANY,
     ID_EXIT,
-    initAllImageHandlers,
     initialize,
     kwxMessageBox,
     OK,
@@ -39,16 +36,23 @@ import {
     setTopWindow,
     shutdown,
     STB_DEFAULT_STYLE,
+    wrapWxBitmapBundle,
+    wxBitmapBundle_FromSVGFile,
     wxClosure,
     wxFrame,
     wxGetOsDescription,
     wxVersionString,
+    withWxString,
 } from "kwx";
-import { Callback, exit, Pointer } from "kwx/platform";
+import { Callback, exit } from "kwx/platform";
 
 /** enum { Minimal_Quit = wxID_EXIT, Minimal_About = wxID_ABOUT } */
 const MINIMAL_QUIT = ID_EXIT;
 const MINIMAL_ABOUT = ID_ABOUT;
+
+/** sample.xpm pixel dimensions — also the SVG's own width/height. */
+const SVG_ICON_W = 32;
+const SVG_ICON_H = 32;
 
 /** Absolute path of an asset shipped next to this module. */
 function samplePath(name: string): string
@@ -56,43 +60,48 @@ function samplePath(name: string): string
     return __dirname.replace(/\\/g, "/") + "/" + name;
 }
 
-/** Call fn with a temporary wxString and release it on every path. */
-function withString(text: string, fn: (ptr: Pointer) => void): void
-{
-    const value = createWxString(text);
-    try
-    {
-        fn(value.ptr);
-    }
-    finally
-    {
-        value.Delete();
-    }
-}
-
-/** SetIcon(wxICON(sample)) — same sample.xpm artwork, loaded at run time. */
+/** SetIcon(wxICON(sample)) — the sample.xpm artwork, converted to sample.svg. */
 function setFrameIcon(frame: wxFrame): void
 {
-    const iconPath = createWxString(samplePath("sample.xpm"));
-    const icon = createWxIconLoad(iconPath.ptr, BigInt(BITMAP_TYPE_XPM), -1, -1);
-    iconPath.Delete();
-
-    if (!icon)
-    {
-        return;
-    }
-
+    const path = createWxString(samplePath("sample.svg"));
     try
     {
-        if (icon.IsOk())
+        // wxBitmapBundle_FromSVGFile returns an owning bundle.
+        const owned = wxBitmapBundle_FromSVGFile(path.ptr, SVG_ICON_W, SVG_ICON_H);
+        if (!owned)
         {
-            // wxTopLevelWindow::SetIcon copies the icon.
-            frame.SetIcon(icon.ptr);
+            return;
+        }
+
+        try
+        {
+            // Borrowed view of the same native object; Delete() is a no-op.
+            const bundle = wrapWxBitmapBundle(owned.ptr);
+
+            const icon = bundle.GetIcon(SVG_ICON_W, SVG_ICON_H); // owned wxIcon
+            if (!icon)
+            {
+                return;
+            }
+
+            try
+            {
+                // wxTopLevelWindow::SetIcon copies the icon.
+                frame.SetIcon(icon.ptr);
+            }
+            finally
+            {
+                icon.Delete();
+            }
+        }
+        finally
+        {
+            owned.Delete();
         }
     }
     finally
     {
-        icon.Delete();
+        path.Delete();
     }
 }
 
@@ -116,9 +125,9 @@ function showAbout(frame: wxFrame): void
         "This is the minimal wxWidgets sample\n" +
         "running under " + osDescription + ".";
 
-    withString(message, (text) =>
+    withWxString(message, (text) =>
     {
-        withString("About wxWidgets minimal sample", (caption) =>
+        withWxString("About wxWidgets minimal sample", (caption) =>
         {
             kwxMessageBox(text, caption, OK | ICON_INFORMATION, frame.ptr, -1, -1);
         });
@@ -136,8 +145,15 @@ interface MinimalFrameState
 function createMinimalFrame(): MinimalFrameState | null
 {
     const title = createWxString("Minimal wxWidgets App");
-    const frame = createWxFrame(null, ID_ANY, title.ptr, -1, -1, -1, -1, DEFAULT_FRAME_STYLE);
-    title.Delete();
+    let frame: wxFrame | null;
+    try
+    {
+        frame = createWxFrame(null, ID_ANY, title.ptr, -1, -1, -1, -1, DEFAULT_FRAME_STYLE);
+    }
+    finally
+    {
+        title.Delete();
+    }
 
     if (!frame)
     {
@@ -147,26 +163,24 @@ function createMinimalFrame(): MinimalFrameState | null
     setFrameIcon(frame);
 
     // wxMenu *fileMenu = new wxMenu; wxMenu *helpMenu = new wxMenu;
-    const noTitle = createWxString("");
-    const fileMenu = createWxMenu(noTitle.ptr, 0n);
-    const helpMenu = createWxMenu(noTitle.ptr, 0n);
-    noTitle.Delete();
+    const fileMenu = createWxMenuDefault();
+    const helpMenu = createWxMenuDefault();
 
     if (fileMenu && helpMenu)
     {
         // helpMenu->Append(Minimal_About, "&About\tF1", "Show about dialog");
-        withString("&About\tF1", (label) =>
+        withWxString("&About\tF1", (label) =>
         {
-            withString("Show about dialog", (help) =>
+            withWxString("Show about dialog", (help) =>
             {
                 helpMenu.Append(MINIMAL_ABOUT, label, help, false);
             });
         });
 
         // fileMenu->Append(Minimal_Quit, "E&xit\tAlt-X", "Quit this program");
-        withString("E&xit\tAlt-X", (label) =>
+        withWxString("E&xit\tAlt-X", (label) =>
         {
-            withString("Quit this program", (help) =>
+            withWxString("Quit this program", (help) =>
             {
                 fileMenu.Append(MINIMAL_QUIT, label, help, false);
             });
@@ -177,8 +191,8 @@ function createMinimalFrame(): MinimalFrameState | null
         const menuBar = createWxMenuBar(0);
         if (menuBar)
         {
-            withString("&File", (menuLabel) => menuBar.Append(fileMenu.ptr, menuLabel));
-            withString("&Help", (menuLabel) => menuBar.Append(helpMenu.ptr, menuLabel));
+            withWxString("&File", (menuLabel) => menuBar.Append(fileMenu.ptr, menuLabel));
+            withWxString("&Help", (menuLabel) => menuBar.Append(helpMenu.ptr, menuLabel));
             frame.SetMenuBar(menuBar.ptr);
         }
     }
@@ -186,7 +200,7 @@ function createMinimalFrame(): MinimalFrameState | null
     // CreateStatusBar(2) — defaults: wxSTB_DEFAULT_STYLE, wxWindowID 0.
     // SetStatusText("Welcome to wxWidgets!");
     frame.CreateStatusBar(2, STB_DEFAULT_STYLE, 0);
-    withString("Welcome to wxWidgets!", (statusText) => frame.SetStatusText(statusText, 0));
+    withWxString("Welcome to wxWidgets!", (statusText) => frame.SetStatusText(statusText, 0));
 
     return { frame, callbacks: [], closures: [] };
 }
@@ -237,10 +251,6 @@ export function main(): number
     }
 
     setAppName("minimal");
-
-    // Needed for the wxBITMAP_TYPE_XPM icon load (wxXPMHandler is an image
-    // handler, not one of the few registered by default).
-    initAllImageHandlers();
 
     const state = createMinimalFrame();
     if (!state)

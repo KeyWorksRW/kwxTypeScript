@@ -143,6 +143,14 @@ export class wxItemContainer {
     return lib.symbols.wxItemContainer_AppendItems(this._ptr, count, items);
   }
 
+  AppendItemsWithData(count: number, items: Pointer, data: Pointer): number {
+    return lib.symbols.wxItemContainer_AppendItemsWithData(this._ptr, count, items, data);
+  }
+
+  AppendItemsWithClientObject(count: number, items: Pointer, clientObjects: Pointer): number {
+    return lib.symbols.wxItemContainer_AppendItemsWithClientObject(this._ptr, count, items, clientObjects);
+  }
+
   Insert(item: string | Pointer, pos: number): number {
     let __s0: ReturnType<typeof createWxString> | null = null;
     try {
@@ -157,8 +165,16 @@ export class wxItemContainer {
     return lib.symbols.wxItemContainer_InsertItems(this._ptr, count, items, pos);
   }
 
+  InsertStrings(count: number, items: Pointer, pos: number): void {
+    lib.symbols.wxItemContainer_InsertStrings(this._ptr, count, items, pos);
+  }
+
   Set(count: number, items: Pointer): void {
     lib.symbols.wxItemContainer_Set(this._ptr, count, items);
+  }
+
+  SetStrings(count: number, items: Pointer): void {
+    lib.symbols.wxItemContainer_SetStrings(this._ptr, count, items);
   }
 
   Clear(): void {

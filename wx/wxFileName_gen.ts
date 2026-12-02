@@ -422,11 +422,11 @@ export class wxFileName {
   }
 
   GetShortPath(): Pointer {
-    return lib.symbols.wxFileName_GetShortPath(this._ptr);
+    return lib.symbols.wxFileName_GetShortPath(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetLongPath(): Pointer {
-    return lib.symbols.wxFileName_GetLongPath(this._ptr);
+    return lib.symbols.wxFileName_GetLongPath(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetShortcutTarget(shortcut_path: string | Pointer, target_filename: string | Pointer, arguments_: string | Pointer): boolean {

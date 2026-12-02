@@ -8,7 +8,6 @@ import { wxControl } from "./wxControl_gen.ts";
 import { wxObject } from "./wxObject_gen.ts";
 import { wxSize } from "./wxSize_gen.ts";
 import { wxString } from "./wxString_gen.ts";
-import type { wxClosure } from "./wxClosure_gen.ts";
 import type { wxToolBarToolBase } from "./wxToolBarToolBase_gen.ts";
 
 export class wxToolBarBase extends wxControl {
@@ -36,11 +35,14 @@ export class wxToolBarBase extends wxControl {
     }
   }
 
-  AddControl(control: Pointer, label: string | Pointer): Pointer {
+  AddControl(control: Pointer, label: string | Pointer): wxToolBarToolBase | null {
     let __s0: ReturnType<typeof createWxString> | null = null;
     try {
       if (typeof label === "string") __s0 = createWxString(label);
-      return lib.symbols.wxToolBarBase_AddControl(this._ptr, control, __s0 ? __s0.ptr : (label as Pointer));
+      const rawPtr = lib.symbols.wxToolBarBase_AddControl(this._ptr, control, __s0 ? __s0.ptr : (label as Pointer));
+      if (rawPtr === null) return null;
+      const WrapperClass = getClass<wxToolBarToolBase>("wxToolBarToolBase");
+      return new WrapperClass(rawPtr, true);
     } finally {
       __s0?.Delete();
     }

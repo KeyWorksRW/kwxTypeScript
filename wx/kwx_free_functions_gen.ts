@@ -24,7 +24,6 @@ import { wxGridFitMode } from "./wxGridFitMode_gen.ts";
 import { wxIcon } from "./wxIcon_gen.ts";
 import { wxIconBundle } from "./wxIconBundle_gen.ts";
 import { wxLog } from "./wxLog_gen.ts";
-import { wxMenu } from "./wxMenu_gen.ts";
 import { wxPlatform } from "./wxPlatform_gen.ts";
 import { wxPlatformInfo } from "./wxPlatformInfo_gen.ts";
 import { wxPoint } from "./wxPoint_gen.ts";
@@ -38,7 +37,6 @@ import { wxTimeSpan } from "./wxTimeSpan_gen.ts";
 import { wxUILocale } from "./wxUILocale_gen.ts";
 import { wxValidator } from "./wxValidator_gen.ts";
 import { wxVersionInfo } from "./wxVersionInfo_gen.ts";
-import { wxWebSession } from "./wxWebSession_gen.ts";
 import { wxWebViewConfiguration } from "./wxWebViewConfiguration_gen.ts";
 
 export function Null_AcceleratorTable(): Pointer {
@@ -168,7 +166,7 @@ export function kwxUtf8Buffer_Create(str: string | Pointer): Pointer {
 }
 
 export function kwxUtf8Buffer_Data(buf: Pointer): Pointer {
-    return lib.symbols.kwxUtf8Buffer_Data(buf);
+    return lib.symbols.kwxUtf8Buffer_Data(buf);  // borrowed buffer: valid only for this call; do not free
 }
 
 export function kwxUtf8Buffer_Delete(buf: Pointer): void {
@@ -806,6 +804,10 @@ export function wxCheckCast(obj: Pointer, class_info: Pointer): Pointer {
     return lib.symbols.wxCheckCast(obj, class_info);
 }
 
+export function wxDynamicCast(obj: Pointer, class_name: Pointer): Pointer {
+    return lib.symbols.wxDynamicCast(obj, class_name);
+}
+
 export function wxGetApp(): Pointer {
     return lib.symbols.wxGetApp();
 }
@@ -910,7 +912,7 @@ export function wxDegToRad(degrees: number): number {
 }
 
 export function wxFgets(buffer: Pointer, size: number, stream: Pointer): Pointer {
-    return lib.symbols.wxFgets(buffer, size, stream);
+    return lib.symbols.wxFgets(buffer, size, stream);  // borrowed buffer: valid only for this call; do not free
 }
 
 export function wxFputs(str: string | Pointer, stream: Pointer): number {
@@ -1142,7 +1144,7 @@ export function wxGetTranslationPlural(str1: string | Pointer, str2: string | Po
 }
 
 export function kwxGetCLocaleName(): Pointer {
-    return lib.symbols.kwxGetCLocaleName();
+    return lib.symbols.kwxGetCLocaleName();  // caller-owned buffer: free with wxCFree
 }
 
 export function wxGetZlibVersionInfo(): Pointer {
@@ -1173,12 +1175,16 @@ export function wxIslower(character: number): boolean {
     return (lib.symbols.wxIslower(character) as number) !== 0;
 }
 
-export function wxMakeFloatingPointValidator(value: Pointer, style: number): Pointer {
-    return lib.symbols.wxMakeFloatingPointValidator(value, style);
+export function wxMakeFloatingPointValidator(value: Pointer, style: number): wxValidator | null {
+    const rawPtr = lib.symbols.wxMakeFloatingPointValidator(value, style);
+    if (rawPtr === null) return null;
+    return new wxValidator(rawPtr);
 }
 
-export function wxMakeFloatingPointValidatorWithPrecision(precision: number, value: Pointer, style: number): Pointer {
-    return lib.symbols.wxMakeFloatingPointValidatorWithPrecision(precision, value, style);
+export function wxMakeFloatingPointValidatorWithPrecision(precision: number, value: Pointer, style: number): wxValidator | null {
+    const rawPtr = lib.symbols.wxMakeFloatingPointValidatorWithPrecision(precision, value, style);
+    if (rawPtr === null) return null;
+    return new wxValidator(rawPtr);
 }
 
 export function wxFloatingPointValidator_SetPrecision(validator: Pointer, precision: number): void {
@@ -1211,6 +1217,20 @@ export function wxFloatingPointValidator_GetMax(validator: Pointer): number {
 
 export function wxFloatingPointValidator_SetRange(validator: Pointer, min: number, max: number): void {
     lib.symbols.wxFloatingPointValidator_SetRange(validator, min, max);
+}
+
+export function wxFloatingPointValidatorFloat_Create(value: Pointer, style: number): wxValidator | null {
+    const rawPtr = lib.symbols.wxFloatingPointValidatorFloat_Create(value, style);
+    if (rawPtr === null) return null;
+    return new wxValidator(rawPtr);
+}
+
+export function wxFloatingPointValidatorFloat_SetPrecision(validator: Pointer, precision: number): void {
+    lib.symbols.wxFloatingPointValidatorFloat_SetPrecision(validator, precision);
+}
+
+export function wxFloatingPointValidatorFloat_SetFactor(validator: Pointer, factor: number): void {
+    lib.symbols.wxFloatingPointValidatorFloat_SetFactor(validator, factor);
 }
 
 export function wxMutexGuiEnter(): void {
@@ -1282,7 +1302,7 @@ export function wxStrdup(str: string | Pointer): Pointer {
     let __s0: ReturnType<typeof createWxString> | null = null;
     try {
       if (typeof str === "string") __s0 = createWxString(str);
-      return lib.symbols.wxStrdup(__s0 ? __s0.ptr : (str as Pointer));
+      return lib.symbols.wxStrdup(__s0 ? __s0.ptr : (str as Pointer));  // caller-owned buffer: free with wxCFree
     } finally {
       __s0?.Delete();
     }
@@ -1381,7 +1401,7 @@ export function kwxSetPixelRowRGBA(buffer: Pointer, width: number, x: number, y:
 }
 
 export function kwxSvgStringFromBase64(base64: Pointer, len: bigint): Pointer {
-    return lib.symbols.kwxSvgStringFromBase64(base64, len);
+    return lib.symbols.kwxSvgStringFromBase64(base64, len);  // caller-owned buffer: free with wxCFree
 }
 
 export function kwxSystemSettingsGetColour(systemColour: number): wxColour | null {
@@ -1663,7 +1683,7 @@ export function expSetAssertMode(mode: number): void {
 }
 
 export function expTakeAssertReport(): Pointer {
-    return lib.symbols.expTakeAssertReport();
+    return lib.symbols.expTakeAssertReport();  // caller-owned buffer: free with wxCFree
 }
 
 export function expTriggerAssertForTest(): void {
@@ -2255,11 +2275,11 @@ export function wxPlatform_IfNotStr(platform: number, value: string | Pointer): 
 }
 
 export function wxRegKey_GetStdKeyName(key: bigint): Pointer {
-    return lib.symbols.wxRegKey_GetStdKeyName(key);
+    return lib.symbols.wxRegKey_GetStdKeyName(key);  // caller-owned buffer: free with wxCFree
 }
 
 export function wxRegKey_GetStdKeyShortName(key: bigint): Pointer {
-    return lib.symbols.wxRegKey_GetStdKeyShortName(key);
+    return lib.symbols.wxRegKey_GetStdKeyShortName(key);  // caller-owned buffer: free with wxCFree
 }
 
 export function wxRegKey_GetStdKeyFromHkey(hkey: Pointer): number {
@@ -2318,18 +2338,6 @@ export function wxUniChar_LowSurrogate(value: number): number {
 
 export function wxWebSession_GetDefault(): Pointer {
     return lib.symbols.wxWebSession_GetDefault();
-}
-
-export function wxWebSession_New(backend: string | Pointer): wxWebSession | null {
-    let __s0: ReturnType<typeof createWxString> | null = null;
-    try {
-      if (typeof backend === "string") __s0 = createWxString(backend);
-      const rawPtr = lib.symbols.wxWebSession_New(__s0 ? __s0.ptr : (backend as Pointer));
-      if (rawPtr === null) return null;
-      return new wxWebSession(rawPtr);
-    } finally {
-      __s0?.Delete();
-    }
 }
 
 export function wxWebSession_IsBackendAvailable(backend: string | Pointer): boolean {
@@ -2846,18 +2854,6 @@ export function wxMenu_LockAccels(locked: boolean): void {
     lib.symbols.wxMenu_LockAccels(locked ? 1 : 0);
 }
 
-export function wxMenu_New(title: string | Pointer, style: number): wxMenu | null {
-    let __s0: ReturnType<typeof createWxString> | null = null;
-    try {
-      if (typeof title === "string") __s0 = createWxString(title);
-      const rawPtr = lib.symbols.wxMenu_New(__s0 ? __s0.ptr : (title as Pointer), style);
-      if (rawPtr === null) return null;
-      return new wxMenu(rawPtr);
-    } finally {
-      __s0?.Delete();
-    }
-}
-
 export function wxMenuItem_GetDefaultMarginWidth(): number {
     return lib.symbols.wxMenuItem_GetDefaultMarginWidth();
 }
@@ -2974,7 +2970,7 @@ export function wxXmlResource_Get(): Pointer {
 }
 
 export function wxXmlResource_FindXRCIDById(numId: number): Pointer {
-    return lib.symbols.wxXmlResource_FindXRCIDById(numId);
+    return lib.symbols.wxXmlResource_FindXRCIDById(numId);  // caller-owned buffer: free with wxCFree
 }
 
 export function wxPlatformInfo_Get(): wxPlatformInfo | null {
@@ -3324,7 +3320,7 @@ export function wxFileName_GetSizeForPath(file: string | Pointer): bigint {
 }
 
 export function wxFileName_GetVolumeString(drive: number, flags: number): Pointer {
-    return lib.symbols.wxFileName_GetVolumeString(drive, flags);
+    return lib.symbols.wxFileName_GetVolumeString(drive, flags);  // caller-owned buffer: free with wxCFree
 }
 
 export function wxFileName_SetCwd(cwd_path: string | Pointer): boolean {
@@ -3646,15 +3642,15 @@ export function wxUILocale_FindLanguageInfo(locale: string | Pointer): Pointer {
 }
 
 export function wxUILocale_GetSystemLocaleIdName(): Pointer {
-    return lib.symbols.wxUILocale_GetSystemLocaleIdName();
+    return lib.symbols.wxUILocale_GetSystemLocaleIdName();  // caller-owned buffer: free with wxCFree
 }
 
 export function wxUILocale_GetSystemLocaleIdTag(): Pointer {
-    return lib.symbols.wxUILocale_GetSystemLocaleIdTag();
+    return lib.symbols.wxUILocale_GetSystemLocaleIdTag();  // caller-owned buffer: free with wxCFree
 }
 
 export function wxUILocale_GetInfo(index: number, category: number): Pointer {
-    return lib.symbols.wxUILocale_GetInfo(index, category);
+    return lib.symbols.wxUILocale_GetInfo(index, category);  // caller-owned buffer: free with wxCFree
 }
 
 export function wxUILocale_IsSet(): boolean {
@@ -3780,19 +3776,19 @@ export function wxNumberFormatter_RemoveCurrencySymbolOrCode(text: string | Poin
 }
 
 export function wxNumberFormatter_GetDecimalSeparator(): Pointer {
-    return lib.symbols.wxNumberFormatter_GetDecimalSeparator();
+    return lib.symbols.wxNumberFormatter_GetDecimalSeparator();  // caller-owned buffer: free with wxCFree
 }
 
 export function wxNumberFormatter_GetThousandsSeparator(): Pointer {
-    return lib.symbols.wxNumberFormatter_GetThousandsSeparator();
+    return lib.symbols.wxNumberFormatter_GetThousandsSeparator();  // caller-owned buffer: free with wxCFree
 }
 
 export function wxNumberFormatter_ToStringDouble(value: number, precision: number, style: number): Pointer {
-    return lib.symbols.wxNumberFormatter_ToStringDouble(value, precision, style);
+    return lib.symbols.wxNumberFormatter_ToStringDouble(value, precision, style);  // caller-owned buffer: free with wxCFree
 }
 
 export function wxNumberFormatter_ToStringLongLong(value: bigint, style: number): Pointer {
-    return lib.symbols.wxNumberFormatter_ToStringLongLong(value, style);
+    return lib.symbols.wxNumberFormatter_ToStringLongLong(value, style);  // caller-owned buffer: free with wxCFree
 }
 
 export function wxNumberFormatter_FromStringLongLong(s: string | Pointer, value: Pointer): boolean {
@@ -3827,15 +3823,11 @@ export function wxGenericFileDialog_AppendExtension(filePath: string | Pointer, 
     try {
       if (typeof filePath === "string") __s0 = createWxString(filePath);
       if (typeof extensionList === "string") __s1 = createWxString(extensionList);
-      return lib.symbols.wxGenericFileDialog_AppendExtension(__s0 ? __s0.ptr : (filePath as Pointer), __s1 ? __s1.ptr : (extensionList as Pointer));
+      return lib.symbols.wxGenericFileDialog_AppendExtension(__s0 ? __s0.ptr : (filePath as Pointer), __s1 ? __s1.ptr : (extensionList as Pointer));  // caller-owned buffer: free with wxCFree
     } finally {
       __s1?.Delete();
       __s0?.Delete();
     }
-}
-
-export function wxTaskBarButton_New(parent: Pointer): Pointer {
-    return lib.symbols.wxTaskBarButton_New(parent);
 }
 
 export function wxFileDialog_AppendExtension(filePath: string | Pointer, extensionList: string | Pointer): Pointer {
@@ -3844,7 +3836,7 @@ export function wxFileDialog_AppendExtension(filePath: string | Pointer, extensi
     try {
       if (typeof filePath === "string") __s0 = createWxString(filePath);
       if (typeof extensionList === "string") __s1 = createWxString(extensionList);
-      return lib.symbols.wxFileDialog_AppendExtension(__s0 ? __s0.ptr : (filePath as Pointer), __s1 ? __s1.ptr : (extensionList as Pointer));
+      return lib.symbols.wxFileDialog_AppendExtension(__s0 ? __s0.ptr : (filePath as Pointer), __s1 ? __s1.ptr : (extensionList as Pointer));  // caller-owned buffer: free with wxCFree
     } finally {
       __s1?.Delete();
       __s0?.Delete();
@@ -3929,6 +3921,23 @@ export function wxTarInputStream_SetMaxExtendedHeaderSize(size: number): void {
     lib.symbols.wxTarInputStream_SetMaxExtendedHeaderSize(size);
 }
 
+export function kwxNativeWindow_MakeNativeHandle(parent: Pointer, class_name: string | Pointer, caption: string | Pointer, x: number, y: number, width: number, height: number, style: number, id: number): Pointer {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof class_name === "string") __s0 = createWxString(class_name);
+      if (typeof caption === "string") __s1 = createWxString(caption);
+      return lib.symbols.kwxNativeWindow_MakeNativeHandle(parent, __s0 ? __s0.ptr : (class_name as Pointer), __s1 ? __s1.ptr : (caption as Pointer), x, y, width, height, style, id);
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
+}
+
+export function kwxNativeWindow_DestroyNativeHandle(handle: Pointer): void {
+    lib.symbols.kwxNativeWindow_DestroyNativeHandle(handle);
+}
+
 export function wxPreferencesEditor_ShouldApplyChangesImmediately(): boolean {
     return (lib.symbols.wxPreferencesEditor_ShouldApplyChangesImmediately() as number) !== 0;
 }
@@ -3972,47 +3981,47 @@ export function wxModalDialogHook_GetOpenCount(): number {
 }
 
 export function wxDataViewCustomRenderer_GetDefaultType(): Pointer {
-    return lib.symbols.wxDataViewCustomRenderer_GetDefaultType();
+    return lib.symbols.wxDataViewCustomRenderer_GetDefaultType();  // caller-owned buffer: free with wxCFree
 }
 
 export function wxDataViewTextRenderer_GetDefaultType(): Pointer {
-    return lib.symbols.wxDataViewTextRenderer_GetDefaultType();
+    return lib.symbols.wxDataViewTextRenderer_GetDefaultType();  // caller-owned buffer: free with wxCFree
 }
 
 export function wxDataViewToggleRenderer_GetDefaultType(): Pointer {
-    return lib.symbols.wxDataViewToggleRenderer_GetDefaultType();
+    return lib.symbols.wxDataViewToggleRenderer_GetDefaultType();  // caller-owned buffer: free with wxCFree
 }
 
 export function wxDataViewBitmapRenderer_GetDefaultType(): Pointer {
-    return lib.symbols.wxDataViewBitmapRenderer_GetDefaultType();
+    return lib.symbols.wxDataViewBitmapRenderer_GetDefaultType();  // caller-owned buffer: free with wxCFree
 }
 
 export function wxDataViewProgressRenderer_GetDefaultType(): Pointer {
-    return lib.symbols.wxDataViewProgressRenderer_GetDefaultType();
+    return lib.symbols.wxDataViewProgressRenderer_GetDefaultType();  // caller-owned buffer: free with wxCFree
 }
 
 export function wxDataViewIconTextRenderer_GetDefaultType(): Pointer {
-    return lib.symbols.wxDataViewIconTextRenderer_GetDefaultType();
+    return lib.symbols.wxDataViewIconTextRenderer_GetDefaultType();  // caller-owned buffer: free with wxCFree
 }
 
 export function wxDataViewSpinRenderer_GetDefaultType(): Pointer {
-    return lib.symbols.wxDataViewSpinRenderer_GetDefaultType();
+    return lib.symbols.wxDataViewSpinRenderer_GetDefaultType();  // caller-owned buffer: free with wxCFree
 }
 
 export function wxDataViewChoiceRenderer_GetDefaultType(): Pointer {
-    return lib.symbols.wxDataViewChoiceRenderer_GetDefaultType();
+    return lib.symbols.wxDataViewChoiceRenderer_GetDefaultType();  // caller-owned buffer: free with wxCFree
 }
 
 export function wxDataViewChoiceByIndexRenderer_GetDefaultType(): Pointer {
-    return lib.symbols.wxDataViewChoiceByIndexRenderer_GetDefaultType();
+    return lib.symbols.wxDataViewChoiceByIndexRenderer_GetDefaultType();  // caller-owned buffer: free with wxCFree
 }
 
 export function wxDataViewDateRenderer_GetDefaultType(): Pointer {
-    return lib.symbols.wxDataViewDateRenderer_GetDefaultType();
+    return lib.symbols.wxDataViewDateRenderer_GetDefaultType();  // caller-owned buffer: free with wxCFree
 }
 
 export function wxDataViewCheckIconTextRenderer_GetDefaultType(): Pointer {
-    return lib.symbols.wxDataViewCheckIconTextRenderer_GetDefaultType();
+    return lib.symbols.wxDataViewCheckIconTextRenderer_GetDefaultType();  // caller-owned buffer: free with wxCFree
 }
 
 export function wxLog_SetThreadActiveTarget(logger: Pointer): Pointer {
@@ -4145,18 +4154,6 @@ export function wxFont_AddPrivateFont(filename: string | Pointer): boolean {
     }
 }
 
-export function wxFont_New(nativeFontDesc: string | Pointer): wxFont | null {
-    let __s0: ReturnType<typeof createWxString> | null = null;
-    try {
-      if (typeof nativeFontDesc === "string") __s0 = createWxString(nativeFontDesc);
-      const rawPtr = lib.symbols.wxFont_New(__s0 ? __s0.ptr : (nativeFontDesc as Pointer));
-      if (rawPtr === null) return null;
-      return new wxFont(rawPtr);
-    } finally {
-      __s0?.Delete();
-    }
-}
-
 export function wxControl_FindAccelIndex(label: string | Pointer): number {
     let __s0: ReturnType<typeof createWxString> | null = null;
     try {
@@ -4171,7 +4168,7 @@ export function wxControl_GetLabelTextOf(label: string | Pointer): Pointer {
     let __s0: ReturnType<typeof createWxString> | null = null;
     try {
       if (typeof label === "string") __s0 = createWxString(label);
-      return lib.symbols.wxControl_GetLabelTextOf(__s0 ? __s0.ptr : (label as Pointer));
+      return lib.symbols.wxControl_GetLabelTextOf(__s0 ? __s0.ptr : (label as Pointer));  // caller-owned buffer: free with wxCFree
     } finally {
       __s0?.Delete();
     }
@@ -4241,16 +4238,6 @@ export function wxAnimationCtrl_GetCompatibleAnimation(anim: Pointer): void {
     lib.symbols.wxAnimationCtrl_GetCompatibleAnimation(anim);
 }
 
-export function wxTipWindow_New(parent: Pointer, text: string | Pointer, maxLength: number, rectBound: Pointer): Pointer {
-    let __s0: ReturnType<typeof createWxString> | null = null;
-    try {
-      if (typeof text === "string") __s0 = createWxString(text);
-      return lib.symbols.wxTipWindow_New(parent, __s0 ? __s0.ptr : (text as Pointer), maxLength, rectBound);
-    } finally {
-      __s0?.Delete();
-    }
-}
-
 export function wxGridCellNumberRenderer_CtorRange(minValue: bigint, maxValue: bigint): Pointer {
     return lib.symbols.wxGridCellNumberRenderer_CtorRange(minValue, maxValue);
 }
@@ -4315,35 +4302,35 @@ export function kwxMSAA_GetChildCount(accessible: Pointer): number {
 }
 
 export function kwxMSAA_GetName(accessible: Pointer, childId: number): Pointer {
-    return lib.symbols.kwxMSAA_GetName(accessible, childId);
+    return lib.symbols.kwxMSAA_GetName(accessible, childId);  // caller-owned buffer: free with wxCFree
 }
 
 export function kwxMSAA_GetRoleText(accessible: Pointer, childId: number): Pointer {
-    return lib.symbols.kwxMSAA_GetRoleText(accessible, childId);
+    return lib.symbols.kwxMSAA_GetRoleText(accessible, childId);  // caller-owned buffer: free with wxCFree
 }
 
 export function kwxMSAA_GetValue(accessible: Pointer, childId: number): Pointer {
-    return lib.symbols.kwxMSAA_GetValue(accessible, childId);
+    return lib.symbols.kwxMSAA_GetValue(accessible, childId);  // caller-owned buffer: free with wxCFree
 }
 
 export function kwxMSAA_GetDescription(accessible: Pointer, childId: number): Pointer {
-    return lib.symbols.kwxMSAA_GetDescription(accessible, childId);
+    return lib.symbols.kwxMSAA_GetDescription(accessible, childId);  // caller-owned buffer: free with wxCFree
 }
 
 export function kwxMSAA_GetNameWithStatus(accessible: Pointer, childId: number, result: Pointer): Pointer {
-    return lib.symbols.kwxMSAA_GetNameWithStatus(accessible, childId, result);
+    return lib.symbols.kwxMSAA_GetNameWithStatus(accessible, childId, result);  // caller-owned buffer: free with wxCFree
 }
 
 export function kwxMSAA_GetRoleTextWithStatus(accessible: Pointer, childId: number, result: Pointer): Pointer {
-    return lib.symbols.kwxMSAA_GetRoleTextWithStatus(accessible, childId, result);
+    return lib.symbols.kwxMSAA_GetRoleTextWithStatus(accessible, childId, result);  // caller-owned buffer: free with wxCFree
 }
 
 export function kwxMSAA_GetValueWithStatus(accessible: Pointer, childId: number, result: Pointer): Pointer {
-    return lib.symbols.kwxMSAA_GetValueWithStatus(accessible, childId, result);
+    return lib.symbols.kwxMSAA_GetValueWithStatus(accessible, childId, result);  // caller-owned buffer: free with wxCFree
 }
 
 export function kwxMSAA_GetDescriptionWithStatus(accessible: Pointer, childId: number, result: Pointer): Pointer {
-    return lib.symbols.kwxMSAA_GetDescriptionWithStatus(accessible, childId, result);
+    return lib.symbols.kwxMSAA_GetDescriptionWithStatus(accessible, childId, result);  // caller-owned buffer: free with wxCFree
 }
 
 export function kwxMSAA_GetState(accessible: Pointer, childId: number): number {
@@ -4474,7 +4461,7 @@ export function wxRegEx_QuoteMeta(str: string | Pointer): Pointer {
     let __s0: ReturnType<typeof createWxString> | null = null;
     try {
       if (typeof str === "string") __s0 = createWxString(str);
-      return lib.symbols.wxRegEx_QuoteMeta(__s0 ? __s0.ptr : (str as Pointer));
+      return lib.symbols.wxRegEx_QuoteMeta(__s0 ? __s0.ptr : (str as Pointer));  // caller-owned buffer: free with wxCFree
     } finally {
       __s0?.Delete();
     }
@@ -4484,7 +4471,7 @@ export function wxRegEx_ConvertFromBasic(basic_expr: string | Pointer): Pointer 
     let __s0: ReturnType<typeof createWxString> | null = null;
     try {
       if (typeof basic_expr === "string") __s0 = createWxString(basic_expr);
-      return lib.symbols.wxRegEx_ConvertFromBasic(__s0 ? __s0.ptr : (basic_expr as Pointer));
+      return lib.symbols.wxRegEx_ConvertFromBasic(__s0 ? __s0.ptr : (basic_expr as Pointer));  // caller-owned buffer: free with wxCFree
     } finally {
       __s0?.Delete();
     }
@@ -4524,19 +4511,6 @@ export function wxWebView_GetBackendVersionInfo(backend: string | Pointer, conte
       if (rawPtr === null) return null;
       return new wxVersionInfo(rawPtr);
     } finally {
-      __s0?.Delete();
-    }
-}
-
-export function wxWebView_New(parent: Pointer, id: number, url: string | Pointer, x: number, y: number, width: number, height: number, backend: string | Pointer, style: number): Pointer {
-    let __s0: ReturnType<typeof createWxString> | null = null;
-    let __s1: ReturnType<typeof createWxString> | null = null;
-    try {
-      if (typeof url === "string") __s0 = createWxString(url);
-      if (typeof backend === "string") __s1 = createWxString(backend);
-      return lib.symbols.wxWebView_New(parent, id, __s0 ? __s0.ptr : (url as Pointer), x, y, width, height, __s1 ? __s1.ptr : (backend as Pointer), style);
-    } finally {
-      __s1?.Delete();
       __s0?.Delete();
     }
 }
@@ -4859,7 +4833,7 @@ export function wxArtProvider_GetBitmapBundleDefault(id: string | Pointer): wxBi
 }
 
 export function wxArtProvider_MakeClientId(id: Pointer): Pointer {
-    return lib.symbols.wxArtProvider_MakeClientId(id);
+    return lib.symbols.wxArtProvider_MakeClientId(id);  // caller-owned buffer: free with wxCFree
 }
 
 export function wxArtProvider_GetIcon(id: string | Pointer, client: string | Pointer, width: number, height: number): wxIcon | null {
@@ -4935,7 +4909,7 @@ export function wxArtProvider_GetMessageBoxIcon(flags: number): wxIcon | null {
 }
 
 export function wxArtProvider_GetMessageBoxIconId(flags: number): Pointer {
-    return lib.symbols.wxArtProvider_GetMessageBoxIconId(flags);
+    return lib.symbols.wxArtProvider_GetMessageBoxIconId(flags);  // caller-owned buffer: free with wxCFree
 }
 
 export function wxSystemOptions_SetOption(name: string | Pointer, value: string | Pointer): void {
@@ -5069,6 +5043,10 @@ export function wxBitmapBundle_FromFilesPath(path: string | Pointer, filename: s
       __s1?.Delete();
       __s0?.Delete();
     }
+}
+
+export function wxBitmapBundle_FromImplFactory(callbacks: Pointer, userData: Pointer): Pointer {
+    return lib.symbols.wxBitmapBundle_FromImplFactory(callbacks, userData);
 }
 
 export function wxAppConsoleBase_CheckBuildOptions(options_signature: Pointer, component_name: Pointer): boolean {
@@ -5260,7 +5238,7 @@ export function wxDynamicLibrary_MSWGetModuleHandle(name: string | Pointer, addr
 }
 
 export function wxDynamicLibrary_GetPluginsDirectory(): Pointer {
-    return lib.symbols.wxDynamicLibrary_GetPluginsDirectory();
+    return lib.symbols.wxDynamicLibrary_GetPluginsDirectory();  // caller-owned buffer: free with wxCFree
 }
 
 export function wxDynamicLibrary_GetProgramHandle(): Pointer {
@@ -5321,7 +5299,7 @@ export function wxFileSystemHandler_GetMimeTypeFromExt(location: string | Pointe
     let __s0: ReturnType<typeof createWxString> | null = null;
     try {
       if (typeof location === "string") __s0 = createWxString(location);
-      return lib.symbols.wxFileSystemHandler_GetMimeTypeFromExt(__s0 ? __s0.ptr : (location as Pointer));
+      return lib.symbols.wxFileSystemHandler_GetMimeTypeFromExt(__s0 ? __s0.ptr : (location as Pointer));  // caller-owned buffer: free with wxCFree
     } finally {
       __s0?.Delete();
     }
@@ -5348,7 +5326,7 @@ export function wxFontMapper_GetSupportedEncodingsCount(): bigint {
 }
 
 export function wxFontMapper_GetDefaultConfigPath(): Pointer {
-    return lib.symbols.wxFontMapper_GetDefaultConfigPath();
+    return lib.symbols.wxFontMapper_GetDefaultConfigPath();  // caller-owned buffer: free with wxCFree
 }
 
 export function wxFontMapper_GetEncodingFromName(name: string | Pointer): number {

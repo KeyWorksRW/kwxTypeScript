@@ -3,9 +3,6 @@
 // The C++ sample is a wxApp subclass + wxFrame + wxScrolledWindow canvas that
 // exercises the wxDC API.  This port keeps the same frame, menus, status bar,
 // canvas, drawing routines and event behaviour.
-//
-// Known binding gaps are documented in the final report; see also the comments
-// marked "BINDING GAP" below.
 
 declare const __dirname: string;
 
@@ -22,7 +19,6 @@ import {
     ART_OTHER,
     BITMAP_SCREEN_DEPTH,
     BITMAP_TYPE_ANY,
-    BITMAP_TYPE_XPM,
     BLACK,
     BLACK_BRUSH,
     BLUE,
@@ -41,6 +37,10 @@ import {
     CAP_PROJECTING,
     CAP_ROUND,
     CLEAR,
+    CMD_LINE_OPTION_HELP,
+    CMD_LINE_VAL_STRING,
+    ColourDatabase_CSS,
+    ColourDatabase_Traditional,
     COPY,
     CYAN,
     CYAN_BRUSH,
@@ -80,6 +80,7 @@ import {
     ID_HIGHEST,
     ID_OK,
     INVERT,
+    JOIN_BEVEL,
     LEFT,
     MEDIUM_GREY_PEN,
     MM_LOMETRIC,
@@ -89,9 +90,13 @@ import {
     MM_TWIPS,
     NAND,
     NO_OP,
+    NUM_VAL_NO_TRAILING_ZEROES,
     NORTH,
     ODDEVEN_RULE,
     OK,
+    PAPER_A4,
+    PORTRAIT,
+    PRINT_MODE_FILE,
     OR,
     OR_INVERT,
     OR_REVERSE,
@@ -115,6 +120,7 @@ import {
     SOUTH,
     SRC_INVERT,
     SWISS_FONT,
+    SysMetric_CursorSize,
     SYS_CURSOR_X,
     SYS_CURSOR_Y,
     SYS_COLOUR_3DDKSHADOW,
@@ -197,8 +203,10 @@ import {
     createWxAffineMatrix2D,
     createWxBitmapDefault,
     createWxBitmapEmpty,
+    createWxBitmapFromIcon,
     createWxBitmapFromImage,
     createWxBitmapLoad,
+    createWxBitmapVector,
     createWxBoxSizer,
     createWxBrushDefault,
     createWxBrushFromBitmap,
@@ -206,13 +214,15 @@ import {
     createWxBufferedPaintDC,
     createWxClientDC,
     createWxClosure,
+    createWxCmdLineParser,
     createWxColourByName,
     createWxColourData,
     createWxColourDialog,
     createWxColourEmpty,
     createWxColourRGB,
-    createWxCursorFromImage,
+    createWxCursorBundle,
     createWxCursorFromStock,
+    createWxDCOverlayFull,
     createWxDialog,
     createWxFileDialog,
     createWxFlexGridSizer,
@@ -222,55 +232,79 @@ import {
     createWxFontInfoDefault,
     createWxFrame,
     createWxGCDC,
-    createWxImageFromFile,
+    createWxGraphicsGradientStops,
+    createWxGraphicsPenInfo,
+    createWxIconDefault,
     createWxImageSized,
+    createWxLog,
     createWxMaskColoured,
     createWxMemoryDCWithBitmap,
     createWxMenu,
     createWxMenuBar,
-    createWxMetafileDC,
+    createWxMetafileDCDefault,
+    createWxOverlay,
     createWxPaintDC,
     createWxPenDefault,
     createWxPenFromColour,
+    createWxPostScriptDC,
+    createWxPrintData,
     createWxRegionFromRect,
     createWxScrolledWindow,
     createWxSize,
     createWxStaticText,
     createWxString,
-    createWxSVGFileDCWithSize,
+    createWxSVGFileDCFromSize,
+    createWxSVGFileDCFromSizeWithFileAndTitle,
     createWxTextCtrl,
     exitMainLoop,
     initAllImageHandlers,
     initialize,
     kwxMessageBox,
-    lib,
+    LogError,
     LogMessage,
     LogStatus,
+    LogWarning,
     readAndDeleteWxString,
     run,
     setAppName,
     setTopWindow,
     shutdown,
+    wrapWxApp,
+    wrapWxColourDatabase,
+    wrapWxEvtHandler,
     wrapWxGraphicsContext,
-    wrapWxMenuItem,
-    wrapWxSystemAppearance,
+    wrapWxGraphicsRenderer,
+    wxApp_GetInstance,
     wxArtProvider_GetIcon,
+    wxBitmapBundle_FromBitmaps,
+    wxBitmapBundle_FromSVGFile,
+    wxColourDatabase_Get,
+    wxCreateSVGBitmapEmbedHandler,
+    wxMakeFloatingPointValidatorWithPrecision,
     wxSystemSettings_GetAppearance,
     wxSystemSettings_GetColour,
     wxSystemSettings_GetFont,
     wxSystemSettings_GetMetric,
 } from "kwx";
-import { Callback, exit, Pointer, platform, pointerOf } from "kwx/platform";
+import { args, Callback, exit, Pointer, platform, pointerOf } from "kwx/platform";
 
 import { wxBitmap } from "kwx";
+import { wxBitmapBundle } from "kwx";
 import { wxBrush } from "kwx";
 import { wxColour } from "kwx";
+import { wxColourDatabase } from "kwx";
 import { wxCursor } from "kwx";
+import { wxCursorBundle } from "kwx";
+import { wxValidator } from "kwx";
 import { wxDC } from "kwx";
+import { wxEvtHandler } from "kwx";
+import { wxEvent } from "kwx";
 import { wxFont } from "kwx";
 import { wxFrame } from "kwx";
 import { wxGCDC } from "kwx";
 import { wxGraphicsPath } from "kwx";
+import { wxGraphicsRenderer } from "kwx";
+import { wxOverlay } from "kwx";
 import { wxIcon } from "kwx";
 import { wxImage } from "kwx";
 import { wxMenu } from "kwx";
@@ -283,6 +317,7 @@ import { wxTextCtrl } from "kwx";
 import { wxCommandEvent } from "kwx";
 import { wxMouseEvent } from "kwx";
 import { wxSetCursorEvent } from "kwx";
+import { wxSysMetricChangedEvent } from "kwx";
 import { wxUpdateUIEvent } from "kwx";
 
 // ---------------------------------------------------------------------------
@@ -363,6 +398,10 @@ const Colour_BackgroundMode = nextMenuId++;
 const Colour_TextureBackgound = nextMenuId++;
 const MenuOption_Last = Colour_TextureBackgound;
 
+// MyApp::m_initialAppearanceMenuId: set from the command line before the frame
+// exists, then used for the initial check of the appearance radio items.
+let initialAppearanceMenuId = Colour_AppearanceSystem;
+
 // The C++ sample has no compile-time alpha support on MSW, so a wxGraphicsContext
 // is required for the Alpha screen there.  GTK3/macOS wxDC supports alpha.
 const dcSupportsAlpha = platform !== "windows";
@@ -419,9 +458,11 @@ function connectEvent(
     if (!closure) return;
     closures.push(closure);
 
-    lib.symbols.wxEvtHandler_Connect(
-        owner, first, last, eventType, closure.ptr,
-    );
+    // Bind on the same object that owns the handler. wxFrame and
+    // wxScrolledWindow both derive from wxEvtHandler, so the raw window
+    // pointer is also a valid wxEvtHandler pointer.
+    const evtHandler: wxEvtHandler = wrapWxEvtHandler(owner);
+    evtHandler.Bind(first, last, eventType, closure.ptr);
 }
 
 function colourRGB(r: number, g: number, b: number, a: number = 255): wxColour | null
@@ -608,13 +649,15 @@ interface DrawingState
     anchorY: number;
     currentX: number;
     currentY: number;
-    renderer: Pointer | null;
+    renderer: wxGraphicsRenderer | null;
     useAntiAliasing: boolean;
     useBuffer: boolean;
     showBBox: boolean;
     sizeDIPW: number;
     sizeDIPH: number;
-    customCursor: wxCursor | null;
+    customCursorBundle: wxCursorBundle | null;
+    smileBundle: wxBitmapBundle | null;
+    overlay: wxOverlay | null;
     stockCursors: (wxCursor | null)[];
     cursorRects: Rect[];
 
@@ -642,6 +685,14 @@ function loadBitmap(fileName: string, type: number): wxBitmap | null
         return null;
     }
     return bitmap;
+}
+
+function loadSvgBundle(
+    fileName: string, width: number, height: number,
+): wxBitmapBundle | null
+{
+    const path = `${__dirname}/${fileName}`;
+    return withString(path, (ptr) => wxBitmapBundle_FromSVGFile(ptr, width, height));
 }
 
 function loadImages(state: DrawingState): boolean
@@ -986,8 +1037,16 @@ function drawDefault(dc: wxDC): void
     dc.DrawRectangle(x, dc.FromDIP(10), rectSize, rectSize);
     if (state_bitmaps.stdIcon)
     {
-        dc.DrawBitmap(state_bitmaps.stdIcon.ptr,
-            x + dc.FromDIP(5), dc.FromDIP(15), true);
+        // The C++ passes the icon straight to wxDC::DrawBitmap(), which builds
+        // a temporary wxBitmap(wxIcon) for it.  A wxIcon is not a wxBitmap on
+        // MSW, so the conversion has to be made explicitly here.
+        const iconBitmap = createWxBitmapFromIcon(state_bitmaps.stdIcon.ptr);
+        if (iconBitmap)
+        {
+            dc.DrawBitmap(iconBitmap.ptr,
+                x + dc.FromDIP(5), dc.FromDIP(15), true);
+            iconBitmap.Delete();
+        }
     }
     x += rectSize + dc.FromDIP(10);
     dc.DrawRectangle(x, dc.FromDIP(10), rectSize, rectSize);
@@ -1051,16 +1110,19 @@ function drawDefault(dc: wxDC): void
 
         dc.DrawBitmap(bitmap.ptr, dc.FromDIP(10), dc.FromDIP(170), false);
 
-        const image = new wxImage(bitmap.ConvertToImage());
-        image.Rescale(dc.FromDIP(60), dc.FromDIP(210));
-        const rescaled = createWxBitmapFromImage(image.ptr, BITMAP_SCREEN_DEPTH);
-        image.Delete();
-        bitmap.Delete();
-        if (rescaled)
+        const image = bitmap.ConvertToImage();
+        if (image)
         {
-            dc.DrawBitmap(rescaled.ptr, dc.FromDIP(50), dc.FromDIP(170), false);
-            rescaled.Delete();
+            image.Rescale(dc.FromDIP(60), dc.FromDIP(210));
+            const rescaled = createWxBitmapFromImage(image.ptr, BITMAP_SCREEN_DEPTH);
+            image.Delete();
+            if (rescaled)
+            {
+                dc.DrawBitmap(rescaled.ptr, dc.FromDIP(50), dc.FromDIP(170), false);
+                rescaled.Delete();
+            }
         }
+        bitmap.Delete();
     }
 
     // test the rectangle outline drawing
@@ -1473,9 +1535,8 @@ function drawGraphics(
         defaultFont.Delete();
     }
 
-    const pathPtr = gc.CreatePath();
-    if (!pathPtr) return;
-    const path = new wxGraphicsPath(pathPtr);
+    const path = gc.CreatePath();
+    if (!path) return;
 
     path.AddCircle(0, 0, BASE2);
     path.MoveToPoint(0, -BASE2);
@@ -1590,17 +1651,21 @@ function drawGraphics(
     gcDrawText(gc, labelText, 0, 0);
 
     const textWidth = new Float64Array(1);
+    const textHeight = new Float64Array(1);
+    const textDescent = new Float64Array(1);
+    const textLeading = new Float64Array(1);
     withString(labelText, (ptr) =>
     {
-        gc.GetTextExtent(ptr, pointerOf(textWidth), null, null, null);
+        gc.GetTextExtent(ptr, pointerOf(textWidth), pointerOf(textHeight),
+            pointerOf(textDescent), pointerOf(textLeading));
     });
     const rectSize = dip(100);
     const x0 = (textWidth[0] - rectSize) / 2;
     gc.DrawRectangle(x0, BASE2, rectSize, rectSize);
     if (state.smileBmp && state.smileBmp.IsOk())
     {
-        const gbmp = gc.CreateBitmap(state.smileBmp.ptr);
-        if (gbmp) gc.DrawBitmap(gbmp, x0, BASE2, rectSize, rectSize);
+        // The C++ passes the wxBitmap itself to wxGraphicsContext::DrawBitmap.
+        gc.DrawBitmap(state.smileBmp.ptr, x0, BASE2, rectSize, rectSize);
     }
     gc.PopState();
 
@@ -1614,16 +1679,18 @@ function drawGraphics(
         const gbmp1 = gc.CreateBitmap(state.smileBmp.ptr);
         if (gbmp1)
         {
-            gc.DrawBitmap(gbmp1, 0, BASE2, dip(50), dip(50));
+            gc.DrawGraphicsBitmap(gbmp1.ptr, 0, BASE2, dip(50), dip(50));
             const bmpw = state.smileBmp.GetWidth();
             const bmph = state.smileBmp.GetHeight();
-            const gbmp2 = gc.CreateSubBitmap(gbmp1, 0, Math.trunc(bmph / 5),
+            const gbmp2 = gc.CreateSubBitmap(gbmp1.ptr, 0, Math.trunc(bmph / 5),
                 Math.trunc(bmpw / 2), Math.trunc(bmph / 2));
             if (gbmp2)
             {
-                gc.DrawBitmap(gbmp2, dip(80), BASE2, dip(50),
+                gc.DrawGraphicsBitmap(gbmp2.ptr, dip(80), BASE2, dip(50),
                     dip(50) * (bmph / 2) / (bmpw / 2));
+                gbmp2.Delete();
             }
+            gbmp1.Delete();
         }
     }
     gc.PopState();
@@ -1810,6 +1877,8 @@ function drawGradients(dc: wxDC): void
     offsetRect(r, 0, TEXT_HEIGHT);
     dc.GradientFillLinear(r.x, r.y, r.w, r.h, WHITE, BLUE, UP);
 
+    const gfr: Rect = { ...r };
+
     // RHS: concentric
     r = { x: dc.FromDIP(200), y: dc.FromDIP(10), w: dc.FromDIP(50), h: dc.FromDIP(50) };
     drawText(dc, "Blue inside", r.x, r.y);
@@ -1859,8 +1928,283 @@ function drawGradients(dc: wxDC): void
     deflateRect(r4, 1);
     dc.GradientFillLinear(r4.x, r4.y, r4.w, r4.h, BLACK, GREEN, WEST);
 
-    // BINDING GAP: the wxGraphicsGradientStops-based gradient demos need
-    // wxGraphicsGradientStops / wxGraphicsPenInfo, which are not bound.
+    // Gradient-stop demos: these need the wxGraphicsContext of the wxGCDC and
+    // are only drawn when a renderer is in use, exactly like the original.
+    const gc = state_bitmaps.renderer ? dc.GetGraphicsContext() : null;
+    if (gc)
+    {
+        drawGradientStops(dc, gc, gfr);
+    }
+}
+
+// The wxGraphicsGradientStops part of MyCanvas::DrawGradients.
+function drawGradientStops(
+    dc: wxDC,
+    gc: ReturnType<typeof wrapWxGraphicsContext>,
+    gfrIn: Rect,
+): void
+{
+    const gfr: Rect = { ...gfrIn };
+    const dip = dc.FromDIP(10);
+    const textHeight = dc.GetCharHeight();
+    const bx = new Float64Array(1);
+    const by = new Float64Array(1);
+    const bw = new Float64Array(1);
+    const bh = new Float64Array(1);
+
+    const quad = (): wxGraphicsPath | null =>
+    {
+        const path = gc.CreatePath();
+        if (!path) return null;
+        path.MoveToPoint(gfr.x, gfr.y);
+        path.AddLineToPoint(gfr.x + gfr.w, gfr.y);
+        path.AddLineToPoint(gfr.x + gfr.w, gfr.y + gfr.h);
+        path.AddLineToPoint(gfr.x, gfr.y + gfr.h);
+        path.CloseSubpath();
+        return path;
+    };
+
+    const measure = (path: wxGraphicsPath | null): void =>
+    {
+        if (!path) return;
+        path.GetBox(pointerOf(bx), pointerOf(by), pointerOf(bw), pointerOf(bh));
+        dc.CalcBoundingBox(Math.round(bx[0]), Math.round(by[0]));
+        dc.CalcBoundingBox(Math.round(bx[0] + bw[0]), Math.round(by[0] + bh[0]));
+    };
+
+    const setLinear = (
+        x1: number, y1: number, x2: number, y2: number, stops: Pointer,
+    ): void =>
+    {
+        const brush = gc.CreateLinearGradientBrushFromStops(
+            x1, y1, x2, y2, stops, null);
+        if (!brush) return;
+        gc.SetBrush(brush.ptr);
+        brush.Delete();
+    };
+
+    const setRadial = (
+        sx: number, sy: number, ex: number, ey: number, radius: number,
+        stops: Pointer,
+    ): void =>
+    {
+        const brush = gc.CreateRadialGradientBrushFromStops(
+            sx, sy, ex, ey, radius, stops, null);
+        if (!brush) return;
+        gc.SetBrush(brush.ptr);
+        brush.Delete();
+    };
+
+    // 1. Linear gradient with stops.
+    gfr.y += gfr.h + dip;
+    drawText(dc, "Linear Gradient with Stops", gfr.x, gfr.y);
+    gfr.y += textHeight;
+    {
+        const yellow = colourRGB(255, 255, 0);
+        const stops = createWxGraphicsGradientStops(RED, BLUE);
+        if (stops && yellow)
+        {
+            stops.Add(yellow.ptr, 0.33);
+            stops.Add(GREEN, 0.67);
+            setLinear(gfr.x, gfr.y, gfr.x + gfr.w, gfr.y + gfr.h, stops.ptr);
+            const path = quad();
+            if (path)
+            {
+                gc.FillPath(path.ptr, ODDEVEN_RULE);
+                measure(path);
+                path.Delete();
+            }
+            stops.Delete();
+        }
+        yellow?.Delete();
+    }
+
+    // 2. Radial gradient from red to blue without intermediary stops.
+    gfr.y += gfr.h + dip;
+    drawText(dc, "Radial Gradient from Red to Blue without intermediary Stops",
+        gfr.x, gfr.y);
+    gfr.y += textHeight;
+    {
+        const stops = createWxGraphicsGradientStops(RED, BLUE);
+        if (stops)
+        {
+            setRadial(gfr.x + gfr.w / 2, gfr.y + gfr.h / 2,
+                gfr.x + gfr.w / 2, gfr.y + gfr.h / 2, gfr.w / 2, stops.ptr);
+            const path = quad();
+            if (path)
+            {
+                gc.FillPath(path.ptr, ODDEVEN_RULE);
+                measure(path);
+                path.Delete();
+            }
+            stops.Delete();
+        }
+    }
+
+    // 3. Radial gradient with yellow and green stops.
+    gfr.y += gfr.h + dip;
+    drawText(dc, "Radial Gradient from Red to Blue with Yellow and Green Stops",
+        gfr.x, gfr.y);
+    gfr.y += textHeight;
+    {
+        const yellow = colourRGB(255, 255, 0);
+        const stops = createWxGraphicsGradientStops(RED, BLUE);
+        if (stops && yellow)
+        {
+            stops.Add(yellow.ptr, 0.33);
+            stops.Add(GREEN, 0.67);
+            setRadial(gfr.x + gfr.w / 2, gfr.y + gfr.h / 2,
+                gfr.x + gfr.w / 2, gfr.y + gfr.h / 2, gfr.w / 2, stops.ptr);
+            const path = quad();
+            if (path)
+            {
+                gc.FillPath(path.ptr, ODDEVEN_RULE);
+                measure(path);
+                path.Delete();
+            }
+            stops.Delete();
+        }
+        yellow?.Delete();
+    }
+
+    // 4/5. Stops with gaps, linear then radial.
+    const transparent = colourRGB(0, 0, 0, 0);
+    const gapStops = createWxGraphicsGradientStops(RED, BLUE);
+    if (transparent && gapStops)
+    {
+        const yellowGap = colourRGB(255, 255, 0);
+        gapStops.Add(yellowGap ? yellowGap.ptr : GREEN, 0.33);
+        gapStops.Add(transparent.ptr, 0.33);
+        gapStops.Add(transparent.ptr, 0.67);
+        gapStops.Add(GREEN, 0.67);
+
+        gfr.y += gfr.h + dip;
+        drawText(dc, "Linear Gradient with Stops and Gaps", gfr.x, gfr.y);
+        gfr.y += textHeight;
+        setLinear(gfr.x, gfr.y + gfr.h, gfr.x + gfr.w, gfr.y, gapStops.ptr);
+        {
+            const path = quad();
+            if (path)
+            {
+                gc.FillPath(path.ptr, ODDEVEN_RULE);
+                measure(path);
+                path.Delete();
+            }
+        }
+
+        gfr.y += gfr.h + dip;
+        drawText(dc, "Radial Gradient with Stops and Gaps", gfr.x, gfr.y);
+        gfr.y += textHeight;
+        setRadial(gfr.x + gfr.w / 2, gfr.y + gfr.h / 2,
+            gfr.x + gfr.w / 2, gfr.y + gfr.h / 2, gfr.w / 2, gapStops.ptr);
+        {
+            const path = quad();
+            if (path)
+            {
+                gc.FillPath(path.ptr, ODDEVEN_RULE);
+                measure(path);
+                path.Delete();
+            }
+        }
+        gapStops.Delete();
+        yellowGap?.Delete();
+    }
+    transparent?.Delete();
+
+    // 6. Stops with transparency, filled twice into one path.
+    gfr.y += gfr.h + dip;
+    drawText(dc, "Gradients with Stops and Transparency", gfr.x, gfr.y);
+    gfr.y += textHeight;
+    {
+        const path = quad();
+        const clear = colourRGB(0, 0, 0, 0);
+        if (path && clear)
+        {
+            const stops = createWxGraphicsGradientStops(RED, clear.ptr);
+            if (stops)
+            {
+                stops.Add(RED, 0.33);
+                stops.Add(clear.ptr, 0.33);
+                stops.Add(clear.ptr, 0.67);
+                stops.Add(BLUE, 0.67);
+                stops.Add(BLUE, 1.0);
+                setRadial(gfr.x + gfr.w / 2, gfr.y + gfr.h / 2,
+                    gfr.x + gfr.w / 2, gfr.y + gfr.h / 2, gfr.w / 2, stops.ptr);
+                gc.FillPath(path.ptr, ODDEVEN_RULE);
+                stops.Delete();
+            }
+
+            const startAlpha = colourRGB(255, 0, 0, 128);
+            const endAlpha = colourRGB(0, 0, 255, 128);
+            const yellowAlpha = colourRGB(255, 255, 0, 128);
+            const greenAlpha = colourRGB(0, 255, 0, 128);
+            if (startAlpha && endAlpha && yellowAlpha && greenAlpha)
+            {
+                const stops2 = createWxGraphicsGradientStops(
+                    startAlpha.ptr, endAlpha.ptr);
+                if (stops2)
+                {
+                    stops2.Add(yellowAlpha.ptr, 0.33);
+                    stops2.Add(greenAlpha.ptr, 0.67);
+                    setLinear(gfr.x, gfr.y, gfr.x + gfr.w, gfr.y, stops2.ptr);
+                    gc.FillPath(path.ptr, ODDEVEN_RULE);
+                    stops2.Delete();
+                }
+            }
+            startAlpha?.Delete();
+            endAlpha?.Delete();
+            yellowAlpha?.Delete();
+            greenAlpha?.Delete();
+
+            measure(path);
+            path.Delete();
+        }
+        clear?.Delete();
+    }
+
+    // 7. Stroked path with a gradient pen.
+    gfr.y += gfr.h + dip;
+    drawText(dc, "Stroked path with a gradient pen", gfr.x, gfr.y);
+    gfr.y += textHeight;
+    {
+        const path = gc.CreatePath();
+        const black = colourRGB(0, 0, 0);
+        const yellow = colourRGB(255, 255, 0);
+        const stops = createWxGraphicsGradientStops(RED, BLUE);
+        const info = black
+            ? createWxGraphicsPenInfo(black.ptr, 1, PENSTYLE_SOLID)
+            : null;
+        if (path && stops && info)
+        {
+            path.MoveToPoint(gfr.x + gfr.w / 2, gfr.y);
+            path.AddLineToPoint(gfr.x + gfr.w, gfr.y + gfr.h / 2);
+            path.AddLineToPoint(gfr.x + gfr.w / 2, gfr.y + gfr.h);
+            path.AddLineToPoint(gfr.x, gfr.y + gfr.h / 2);
+            path.CloseSubpath();
+
+            stops.Add(yellow ? yellow.ptr : RED, 0.33);
+            stops.Add(GREEN, 0.67);
+
+            info.SetWidth(6);
+            info.Join(JOIN_BEVEL);
+            info.LinearGradientStops(
+                gfr.x + gfr.w / 2, gfr.y,
+                gfr.x + gfr.w / 2, gfr.y + gfr.h, stops.ptr);
+
+            const pen = gc.CreatePenFromInfo(info.ptr);
+            if (pen)
+            {
+                gc.SetPen(pen.ptr);
+                gc.StrokePath(path.ptr);
+                pen.Delete();
+            }
+        }
+        stops?.Delete();
+        info?.Delete();
+        black?.Delete();
+        yellow?.Delete();
+        path?.Delete();
+    }
 }
 
 function drawColour(
@@ -1877,7 +2221,8 @@ function drawColour(
     const prev = getFontCopy(dc);
     if (mono) dc.SetFont(mono.ptr);
 
-    const html = readAndDeleteWxString(col.GetAsString(BigInt(C2S_HTML_SYNTAX)));
+    const htmlPtr = col.GetAsString(BigInt(C2S_HTML_SYNTAX));
+    const html = htmlPtr ? readAndDeleteWxString(htmlPtr.ptr) : "";
     drawText(dc, html, x, r.y);
 
     if (prev)
@@ -1961,26 +2306,29 @@ function drawSystemColours(dc: wxDC): void
     drawText(dc, "System colours", x, r.y);
     r.y += 2 * lineHeight;
 
-    const appearancePtr = wxSystemSettings_GetAppearance();
-    if (appearancePtr)
+    const appearance = wxSystemSettings_GetAppearance();
+    if (appearance)
     {
-        const appearance = wrapWxSystemAppearance(appearancePtr);
-        const appearanceName = readAndDeleteWxString(appearance.GetName());
+        const namePtr = appearance.GetName();
+        const appearanceName = namePtr ? readAndDeleteWxString(namePtr.ptr) : "";
         if (appearanceName)
         {
             drawText(dc, `System appearance: ${appearanceName}`, x, r.y);
             r.y += lineHeight;
         }
 
-        // BINDING GAP: wxSystemAppearance only exposes IsDark() and
-        // IsUsingDarkBackground(); IsSystemDark()/AreAppsDark() are not bound.
         const showDarkOrLight = (what: string, dark: boolean): void =>
         {
             drawText(dc, `${what}: ${dark ? "dark" : "light"}`, x, r.y);
             r.y += Math.trunc(lineHeight * 3 / 2);
         };
+        showDarkOrLight("System", appearance.IsSystemDark());
+        showDarkOrLight("App default", appearance.AreAppsDark());
         showDarkOrLight("Current app", appearance.IsDark());
         showDarkOrLight("Background", appearance.IsUsingDarkBackground());
+
+        // wxSystemSettings::GetAppearance() returns an owned object here.
+        appearance.Delete();
     }
 
     r.y += lineHeight;
@@ -2002,13 +2350,74 @@ function drawSystemColours(dc: wxDC): void
     if (mono) mono.Delete();
 }
 
+// wxTheColourDatabase: the only wxColourDatabase instance.
+function colourDatabase(): wxColourDatabase | null
+{
+    const ptr = wxColourDatabase_Get();
+    if (!ptr) return null;
+    return wrapWxColourDatabase(ptr);
+}
+
 function drawDatabaseColours(dc: wxDC): void
 {
-    // BINDING GAP: wxColourDatabase (wxTheColourDatabase->GetAllNames()) is
-    // not bound, so the list of database colour names cannot be produced.
-    // The title is drawn at the same position as the original.
+    // Initial setup to compute coordinates is the same as DrawSystemColours.
+    const mono = makeFontInfo(null, FONTFAMILY_TELETYPE);
+    const textWidth = new Int32Array(1);
+    const textHeight = new Int32Array(1);
+
+    {
+        const prev = getFontCopy(dc);
+        if (mono) dc.SetFont(mono.ptr);
+        withString("#01234567", (ptr) =>
+        {
+            dc.GetTextExtent(ptr, pointerOf(textWidth), pointerOf(textHeight), null, null, null);
+        });
+        if (prev)
+        {
+            dc.SetFont(prev.ptr);
+            prev.Delete();
+        }
+    }
+
+    const lineHeight = textHeight[0];
     const x = dc.FromDIP(10);
-    drawText(dc, "wxColourDatabase colours", x, x);
+    const r: Rect = {
+        x: textWidth[0] + x, y: x, w: dc.FromDIP(100), h: lineHeight,
+    };
+
+    drawText(dc, "wxColourDatabase colours", x, r.y);
+    r.y += 3 * lineHeight;
+
+    const database = colourDatabase();
+    if (!database)
+    {
+        if (mono) mono.Delete();
+        return;
+    }
+
+    const names: string[] = [];
+    const count = database.GetNameCount();
+    for (let i = 0; i < count; i++)
+    {
+        const namePtr = database.GetNameAt(i);
+        if (!namePtr) continue;
+        const name = readAndDeleteWxString(namePtr.ptr);
+        if (name) names.push(name);
+    }
+    names.sort();
+
+    for (const name of names)
+    {
+        const colour = database.Find(name);
+        if (colour)
+        {
+            drawColour(dc, mono, x, r, name, colour);
+            colour.Delete();
+        }
+        r.y += lineHeight;
+    }
+
+    if (mono) mono.Delete();
 }
 
 const stockNames: string[] = [
@@ -2187,14 +2596,11 @@ function drawCanvas(state: DrawingState, pdc: wxDC, screen: boolean): void
         const candidate = createWxGCDC(pdc.ptr);
         if (candidate)
         {
-            const gcPtr = lib.symbols.wxGraphicsRenderer_CreateContext(
-                state.renderer, pdc.ptr);
-            if (gcPtr)
+            const context = state.renderer.CreateContext(pdc.ptr);
+            if (context)
             {
-                const gc = wrapWxGraphicsContext(gcPtr);
-                gc.SetAntialiasMode(
+                context.SetAntialiasMode(
                     state.useAntiAliasing ? ANTIALIAS_DEFAULT : ANTIALIAS_NONE);
-                candidate.SetGraphicsContext(gc.ptr);
 
                 const bgColour = createWxColourEmpty();
                 if (bgColour)
@@ -2208,6 +2614,9 @@ function drawCanvas(state: DrawingState, pdc: wxDC, screen: boolean): void
                     }
                     bgColour.Delete();
                 }
+
+                // wxGCDC takes ownership of the context.
+                candidate.SetGraphicsContext(context.ptr);
             }
             gcdc = candidate;
             dc = candidate;
@@ -2309,10 +2718,9 @@ function drawCanvas(state: DrawingState, pdc: wxDC, screen: boolean): void
                 break;
             case File_ShowGraphics:
                 {
-                    const gcPtr = dc.GetGraphicsContext();
-                    if (gcPtr)
+                    const gc = dc.GetGraphicsContext();
+                    if (gc)
                     {
-                        const gc = wrapWxGraphicsContext(gcPtr);
                         drawGraphics(state, gc, (value) => dc.FromDIP(value));
                     }
                 }
@@ -2333,26 +2741,7 @@ function drawCanvas(state: DrawingState, pdc: wxDC, screen: boolean): void
                 break;
         }
 
-        // Rubber band instead of the C++ wxOverlay: the selection rectangle is
-        // stored and repainted with the canvas, giving the same visual result.
-        if (state.rubberBand)
-        {
-            const band = normalizeRect(
-                state.anchorX, state.anchorY, state.currentX, state.currentY);
-            dc.SetPen(GREY_PEN);
-            const fill = colourRGB(192, 192, 192, 64);
-            if (fill)
-            {
-                const brush = createWxBrushFromColour(fill.ptr, BRUSHSTYLE_SOLID);
-                if (brush)
-                {
-                    dc.SetBrush(brush.ptr);
-                    brush.Delete();
-                }
-                fill.Delete();
-            }
-            dc.DrawRectangle(band.x, band.y, band.w, band.h);
-        }
+        // Rubber band is drawn on the wxOverlay during motion, never here.
 
         // For drawing with raw wxGraphicsContext there is no bounding box.
         if (state.showBBox && state.show !== File_ShowGraphics)
@@ -2412,11 +2801,77 @@ function onPaint(state: DrawingState): void
 // Mouse handling
 // ---------------------------------------------------------------------------
 
+// wxOverlayDC equivalent: a wxClientDC plus a wxDCOverlay over the whole
+// window, cleared on entry exactly like the C++ helper.
+function overlayClear(state: DrawingState): void
+{
+    if (!state.overlay) return;
+
+    const cdc = createWxClientDC(state.canvas.ptr);
+    if (!cdc) return;
+    const overlayDC = createWxDCOverlayFull(state.overlay.ptr, cdc.ptr);
+    try
+    {
+        state.canvas.PrepareDC(cdc.ptr);
+        cdc.Clear();
+    }
+    finally
+    {
+        overlayDC?.Delete();
+        cdc.Delete();
+    }
+}
+
+function overlayDrawBand(state: DrawingState, band: Rect): void
+{
+    if (!state.overlay) return;
+
+    // Required with wxMSW to allow per-pixel transparency.
+    state.overlay.SetOpacity(-1);
+
+    const cdc = createWxClientDC(state.canvas.ptr);
+    if (!cdc) return;
+    const overlayDC = createWxDCOverlayFull(state.overlay.ptr, cdc.ptr);
+    try
+    {
+        state.canvas.PrepareDC(cdc.ptr);
+        cdc.Clear();
+
+        // A wxGCDC makes the brush transparency work under wxMSW too.
+        const gdc = createWxGCDC(cdc.ptr);
+        if (gdc)
+        {
+            gdc.SetPen(GREY_PEN);
+            const fill = colourRGB(192, 192, 192, 64);
+            if (fill)
+            {
+                const brush = createWxBrushFromColour(fill.ptr, BRUSHSTYLE_SOLID);
+                if (brush)
+                {
+                    gdc.SetBrush(brush.ptr);
+                    brush.Delete();
+                }
+                fill.Delete();
+            }
+            gdc.DrawRectangle(band.x, band.y, band.w, band.h);
+            gdc.Delete();
+        }
+    }
+    finally
+    {
+        overlayDC?.Delete();
+        cdc.Delete();
+    }
+}
+
 function stopRubberBanding(state: DrawingState): boolean
 {
     if (!state.rubberBand) return false;
+
+    overlayClear(state);
+    state.overlay?.Reset();
     state.rubberBand = false;
-    state.canvas.Refresh(true);
+
     return true;
 }
 
@@ -2451,7 +2906,9 @@ function onMouseMove(state: DrawingState, event: wxMouseEvent): void
             pointerOf(xx), pointerOf(yy));
         state.currentX = xx[0];
         state.currentY = yy[0];
-        state.canvas.Refresh(true);
+
+        overlayDrawBand(state, normalizeRect(
+            state.anchorX, state.anchorY, state.currentX, state.currentY));
     }
 }
 
@@ -2511,8 +2968,23 @@ function onSetCursor(state: DrawingState, event: wxSetCursorEvent): void
         const rect = state.cursorRects[n];
         if (rect && rectContains(rect, posX, posY))
         {
-            const cursor = n === 0 ? state.customCursor : state.stockCursors[n];
-            if (cursor) event.SetCursor(cursor.ptr);
+            if (n === 0)
+            {
+                // First index is special, it corresponds to the custom cursor.
+                const cursor = state.customCursorBundle
+                    ? state.customCursorBundle.GetCursorFor(state.canvas.ptr)
+                    : null;
+                if (cursor)
+                {
+                    event.SetCursor(cursor.ptr);
+                    cursor.Delete();
+                }
+            }
+            else
+            {
+                const cursor = state.stockCursors[n];
+                if (cursor) event.SetCursor(cursor.ptr);
+            }
             return;
         }
     }
@@ -2529,23 +3001,42 @@ function setStatus(state: DrawingState, text: string, pane: number): void
     withString(text, (ptr) => state.frame.SetStatusText(ptr, pane));
 }
 
-function defaultRenderer(): Pointer
+// wxGraphicsRenderer's factories are static in C++.  The C export takes a self
+// pointer and ignores it, so a null-pointer wrapper reaches them.
+function rendererHandle(): wxGraphicsRenderer
 {
-    return lib.symbols.wxGraphicsRenderer_GetDefaultRenderer(null);
+    return wrapWxGraphicsRenderer(null);
 }
 
-function useGraphicRenderer(state: DrawingState, renderer: Pointer): void
+function defaultRenderer(): wxGraphicsRenderer | null
+{
+    return rendererHandle().GetDefaultRenderer();
+}
+
+function gdiPlusRenderer(): wxGraphicsRenderer | null
+{
+    return rendererHandle().GetGDIPlusRenderer();
+}
+
+function direct2DRenderer(): wxGraphicsRenderer | null
+{
+    return rendererHandle().GetDirect2DRenderer();
+}
+
+function useGraphicRenderer(
+    state: DrawingState, renderer: wxGraphicsRenderer | null,
+): void
 {
     state.renderer = renderer;
 
     if (renderer)
     {
-        const rendererName = readAndDeleteWxString(
-            lib.symbols.wxGraphicsRenderer_GetName(renderer));
+        const namePtr = renderer.GetName();
+        const rendererName = namePtr ? readAndDeleteWxString(namePtr.ptr) : "";
         const major = new Int32Array(1);
         const minor = new Int32Array(1);
         const micro = new Int32Array(1);
-        lib.symbols.wxGraphicsRenderer_GetVersion(renderer,
+        renderer.GetVersion(
             pointerOf(major), pointerOf(minor), pointerOf(micro));
         setStatus(state,
             `Graphics renderer: ${rendererName} ${major[0]}.${minor[0]}.${micro[0]}`,
@@ -2629,6 +3120,15 @@ function showTransformDialog(
     ];
     const controls: wxTextCtrl[] = [];
 
+    // wxFloatingPointValidator<wxDouble> is a template in C++; wxMake
+    // FloatingPointValidatorWithPrecision builds it and wxWindow::SetValidator
+    // clones it into the control, so the original is released right away.
+    const precisions = [1, 1, 2, 2, 1];
+    const initialValues = [state.transformDx, state.transformDy,
+        state.transformScx, state.transformScy, state.transformRot];
+    // The validators point at these buffers, so they must outlive the dialog.
+    const valueBuffers: Float64Array[] = [];
+
     for (let i = 0; i < labels.length; i++)
     {
         const staticText = withString(labels[i], (text) =>
@@ -2642,6 +3142,19 @@ function showTransformDialog(
             createWxTextCtrl(dialog.ptr, ID_ANY, text, -1, -1, -1, -1, 0n));
         if (ctrl)
         {
+            const valueBuffer = new Float64Array([initialValues[i]]);
+            valueBuffers.push(valueBuffer);
+            const validator = wxMakeFloatingPointValidatorWithPrecision(
+                precisions[i], pointerOf(valueBuffer),
+                NUM_VAL_NO_TRAILING_ZEROES);
+            if (validator)
+            {
+                // wxWindow::SetValidator clones the validator, so the original
+                // heap object is ours and is released with wxValidator_Delete.
+                ctrl.SetValidator(validator);
+                new wxValidator(validator).Delete();
+            }
+
             controls.push(ctrl);
             paramSizer.AddWindow(ctrl.ptr, 0, ALIGN_CENTER_VERTICAL, 0, null);
         }
@@ -2651,7 +3164,7 @@ function showTransformDialog(
     const buttons = dialog.CreateSeparatedButtonSizer(BigInt(OK | CANCEL));
     if (buttons)
     {
-        sizer.AddSizer(buttons, 0, EXPAND | ALL, BORDER_DEFAULT, null);
+        sizer.AddSizer(buttons.ptr, 0, EXPAND | ALL, BORDER_DEFAULT, null);
     }
     dialog.SetSizerAndFit(sizer.ptr, true);
 
@@ -2663,7 +3176,10 @@ function showTransformDialog(
         }
 
         const values = controls.map((ctrl) =>
-            parseFloat(readAndDeleteWxString(ctrl.GetValue())));
+        {
+            const valuePtr = ctrl.GetValue();
+            return valuePtr ? parseFloat(readAndDeleteWxString(valuePtr.ptr)) : NaN;
+        });
 
         const valid = values.every((v) => Number.isFinite(v)) &&
             values[2] >= 0.2 && values[2] <= 5.0 &&
@@ -2777,14 +3293,20 @@ function onOption(state: DrawingState, id: number): void
         case Colour_AppearanceSystem:
         case Colour_AppearanceLight:
         case Colour_AppearanceDark:
-            // BINDING GAP: wxApp::SetAppearance() needs a wxApp instance and
-            // the runtime exposes no wxTheApp pointer, so switching the
-            // appearance cannot be performed.
+            if (doSetAppearance(id)) state.frame.Refresh(true);
             break;
 
         case Colour_DatabaseCSS:
         case Colour_DatabaseTraditional:
-            // BINDING GAP: wxTheColourDatabase is not bound.
+            {
+                const database = colourDatabase();
+                if (database)
+                {
+                    database.UseScheme(id === Colour_DatabaseCSS
+                        ? ColourDatabase_CSS
+                        : ColourDatabase_Traditional);
+                }
+            }
             break;
 
         case Colour_TextForeground:
@@ -2836,12 +3358,134 @@ function onOption(state: DrawingState, id: number): void
     state.canvas.Refresh(true);
 }
 
+// MyApp::DoSetAppearance: wxApp::SetAppearance plus the result logging.
+function doSetAppearance(menuId: number): boolean
+{
+    const appPtr = wxApp_GetInstance();
+    if (!appPtr) return false;
+    const app = wrapWxApp(appPtr);
+
+    // wxApp::AppearanceResult: 0 = Failure, 1 = Ok, 2 = CannotChange.
+    const result = app.SetAppearance(menuId - Colour_AppearanceSystem);
+
+    if (result === 0)
+    {
+        withString("Appearance couldn't be changed.", (ptr) => LogWarning(ptr));
+        return false;
+    }
+    if (result === 1)
+    {
+        withString("Appearance changed successfully.", (ptr) => LogStatus(ptr));
+        return true;
+    }
+
+    withString("Appearance cannot be changed dynamically.",
+        (ptr) => LogWarning(ptr));
+    return false;
+}
+
+// MyApp::OnInitCmdLine / MyApp::OnCmdLineParsed.
+//
+// The C++ sample declares the long option "appearance" on top of the two
+// switches wxAppConsoleBase::OnInitCmdLine installs, and applies the value
+// before the frame is created.  The runtime hands the program the arguments
+// that follow the entry module -- what a C++ program sees as argv[1..] -- so
+// they are joined into one Windows-format command line and parsed with the
+// same wxCmdLineParser the C++ sample uses.
+function quoteCommandLineArg(arg: string): string
+{
+    if (!/[ \t"]/.test(arg))
+    {
+        return arg;
+    }
+    return `"${arg.replace(/"/g, "\"\"")}"`;
+}
+
+function parseCommandLine(): boolean
+{
+    if (args.length === 0)
+    {
+        return true;
+    }
+
+    const parser = createWxCmdLineParser();
+    if (!parser)
+    {
+        return true;
+    }
+
+    // wxAppConsoleBase::OnInitCmdLine.
+    parser.AddSwitch("h", "help", "show this help message",
+        CMD_LINE_OPTION_HELP);
+    parser.AddSwitch("", "verbose", "generate verbose log messages", 0);
+
+    // MyApp::OnInitCmdLine.
+    parser.AddLongOption("appearance",
+        "Set the appearance (\"system\", \"light\" or \"dark\")",
+        CMD_LINE_VAL_STRING, 0);
+
+    let ok = true;
+    const parsed = parser.ParseString(args.map(quoteCommandLineArg).join(" "));
+
+    if (parsed === 0)
+    {
+        const valuePtr = parser.GetOptionValue("appearance");
+        if (valuePtr)
+        {
+            const value = readAndDeleteWxString(valuePtr.ptr);
+            if (value === "light")
+            {
+                initialAppearanceMenuId = Colour_AppearanceLight;
+            }
+            else if (value === "dark")
+            {
+                initialAppearanceMenuId = Colour_AppearanceDark;
+            }
+            else if (value !== "system")
+            {
+                withString(`Invalid appearance value "${value}".`,
+                    (ptr) => LogError(ptr));
+                ok = false;
+            }
+
+            if (ok)
+            {
+                doSetAppearance(initialAppearanceMenuId);
+            }
+        }
+
+        // wxAppConsoleBase::OnCmdLineParsed.
+        if (ok && parser.Found("verbose"))
+        {
+            const log = createWxLog();
+            if (log)
+            {
+                log.SetVerbose(true);
+                log.Delete();
+            }
+        }
+    }
+    else
+    {
+        // wxAppConsoleBase::OnCmdLineHelp / OnCmdLineError.
+        if (parsed === -1)
+        {
+            parser.Usage();
+        }
+        ok = false;
+    }
+
+    parser.Delete();
+    return ok;
+}
+
 function onSave(state: DrawingState): void
 {
     const wildcard =
         "Bitmap image (*.bmp)|*.bmp;*.BMP" +
         "|PNG image (*.png)|*.png;*.PNG" +
-        "|SVG image (*.svg)|*.svg;*.SVG";
+        "|SVG image (*.svg)|*.svg;*.SVG" +
+        "|PostScript file (*.ps)|*.ps;*.PS";
 
     const dialog = withFourStrings("Save as bitmap", "", "", wildcard,
         (message, directory, files, filter) => createWxFileDialog(
@@ -2858,7 +3502,8 @@ function onSave(state: DrawingState): void
 
     if (dialog.ShowModal() === ID_OK)
     {
-        const path = readAndDeleteWxString(dialog.GetPath());
+        const pathPtr = dialog.GetPath();
+        const path = pathPtr ? readAndDeleteWxString(pathPtr.ptr) : "";
         const lower = path.toLowerCase();
         const width = state.sizeDIPW;
         const height = state.sizeDIPH;
@@ -2867,16 +3512,31 @@ function onSave(state: DrawingState): void
         {
             if (lower.endsWith(".svg"))
             {
-                // The two-pass sizing of the original cannot be reproduced
-                // without a default-constructed wxSVGFileDC; the canvas DIP
-                // size plus the pen margin is used instead.
-                const svg = withString(path, (ptr) =>
-                    createWxSVGFileDCWithSize(ptr, width + 15, height + 15));
-                if (svg)
+                // Two passes, like the original: measure the drawing with a
+                // file-less DC (default size), then write it with the measured
+                // extent plus the pen width margin.
+                const measure = createWxSVGFileDCFromSize(-1, -1);
+                if (measure)
                 {
-                    drawCanvasNoRenderer(state, svg);
-                    svg.Delete();
+                    drawCanvasNoRenderer(state, measure);
+                    const svgW = measure.MaxX() + 15;
+                    const svgH = measure.MaxY() + 15;
+                    measure.Delete();
+
+                    const svg = withString(path, (ptr) =>
+                        createWxSVGFileDCFromSizeWithFileAndTitle(
+                            svgW, svgH, ptr, "Drawing sample"));
+                    if (svg)
+                    {
+                        svg.SetBitmapHandler(wxCreateSVGBitmapEmbedHandler());
+                        drawCanvasNoRenderer(state, svg);
+                        svg.Delete();
+                    }
                 }
+            }
+            else if (lower.endsWith(".ps"))
+            {
+                savePostScript(state, path, width, height);
             }
             else
             {
@@ -2897,9 +3557,12 @@ function onSave(state: DrawingState): void
                         mdc.Delete();
                     }
 
-                    const image = new wxImage(bitmap.ConvertToImage());
-                    withString(path, (ptr) => image.SaveFile(ptr, BITMAP_TYPE_ANY));
-                    image.Delete();
+                    const image = bitmap.ConvertToImage();
+                    if (image)
+                    {
+                        withString(path, (ptr) => image.SaveFile(ptr, BITMAP_TYPE_ANY));
+                        image.Delete();
+                    }
                     bitmap.Delete();
                 }
                 else
@@ -2930,6 +3593,71 @@ function drawCanvasNoRenderer(state: DrawingState, dc: wxDC): void
     }
 }
 
+// MyFrame::OnSave, PostScript branch.
+function savePostScript(
+    state: DrawingState, path: string, canvasW: number, canvasH: number,
+): void
+{
+    // The graphics screen can only be drawn using wxGraphicsContext.
+    if (state.show === File_ShowGraphics)
+    {
+        withString("Graphics screen can not be saved as PostScript file.",
+            (ptr) => LogMessage(ptr));
+        return;
+    }
+
+    const savedRenderer = state.renderer;
+    state.renderer = null;
+
+    const printData = createWxPrintData();
+    if (!printData)
+    {
+        state.renderer = savedRenderer;
+        return;
+    }
+    printData.SetPrintMode(PRINT_MODE_FILE);
+    printData.SetFilename(path);
+    printData.SetOrientation(PORTRAIT);
+    printData.SetPaperId(PAPER_A4);
+
+    const psdc = createWxPostScriptDC(printData.ptr);
+    if (psdc)
+    {
+        // Change the scale temporarily to fit the drawing into the page.
+        const savedX = state.xUserScale;
+        const savedY = state.yUserScale;
+        const pageSize = psdc.GetSize();
+        if (pageSize)
+        {
+            const sc = Math.min(
+                pageSize.GetWidth() / canvasW,
+                pageSize.GetHeight() / canvasH);
+            state.xUserScale *= sc;
+            state.yUserScale *= sc;
+            pageSize.Delete();
+        }
+
+        psdc.StartDoc("Drawing sample");
+        const font = makeFontInfo(10, FONTFAMILY_MODERN);
+        if (font)
+        {
+            psdc.SetFont(font.ptr);
+            font.Delete();
+        }
+        psdc.StartPage();
+        drawCanvas(state, psdc, false);
+        psdc.EndPage();
+        psdc.EndDoc();
+
+        state.xUserScale = savedX;
+        state.yUserScale = savedY;
+        psdc.Delete();
+    }
+
+    printData.Delete();
+    state.renderer = savedRenderer;
+}
+
 function onCopy(state: DrawingState): void
 {
     if (platform !== "windows")
@@ -2937,7 +3665,7 @@ function onCopy(state: DrawingState): void
         return; // enhanced metafiles are only used on MSW in the sample
     }
 
-    const mdc = withString("", (ptr) => createWxMetafileDC(ptr));
+    const mdc = createWxMetafileDCDefault();
     if (!mdc || !mdc.IsOk())
     {
         if (mdc) mdc.Delete();
@@ -2946,17 +3674,14 @@ function onCopy(state: DrawingState): void
 
     drawCanvasNoRenderer(state, mdc);
 
-    const metafilePtr = mdc.Close();
+    const metafile = mdc.Close();
     mdc.Delete();
 
-    if (!metafilePtr)
+    if (metafile)
     {
-        return;
+        metafile.SetClipboard(0, 0);
+        metafile.Delete();
     }
-
-    const metafile = new wxMetafile(metafilePtr);
-    metafile.SetClipboard(0, 0);
-    metafile.Delete();
 }
 
 // ---------------------------------------------------------------------------
@@ -2980,9 +3705,9 @@ function appendRadioItem(menu: wxMenu, id: number, text: string, help: string = 
 
 function checkMenuItem(menu: wxMenu, id: number): void
 {
-    const itemPtr = menu.FindItem(id);
-    if (!itemPtr) return;
-    wrapWxMenuItem(itemPtr).Check(true);
+    const item = menu.FindItem(id);
+    if (!item) return;
+    item.Check(true);
 }
 
 // ---------------------------------------------------------------------------
@@ -2996,6 +3721,24 @@ function createDrawingFrame(): DrawingState
         -1, -1, -1, -1, DEFAULT_FRAME_STYLE);
     titlePtr.Delete();
     if (!frame) throw new Error("Failed to create the main frame");
+
+    // SetIcon(wxICON(sample)): the frame icon from the converted sample.svg.
+    {
+        const bundle = loadSvgBundle("sample.svg", 32, 32);
+        if (bundle)
+        {
+            const bmp = bundle.GetBitmap(32, 32);
+            const icon = createWxIconDefault();
+            if (icon)
+            {
+                if (bmp) icon.CopyFromBitmap(bmp.ptr);
+                frame.SetIcon(icon.ptr);
+                icon.Delete();
+            }
+            bmp?.Delete();
+            bundle.Delete();
+        }
+    }
 
     const canvas = createWxScrolledWindow(frame.ptr, ID_ANY,
         -1, -1, -1, -1, HSCROLL | VSCROLL);
@@ -3031,7 +3774,8 @@ function createDrawingFrame(): DrawingState
         innerScrollWidth: 0,
 
         show: File_ShowDefault,
-        smileBmp: loadBitmap("smile.xpm", BITMAP_TYPE_XPM),
+        smileBmp: null,
+        smileBundle: null,
         stdIcon: null,
         clip: false,
         rubberBand: false,
@@ -3045,7 +3789,8 @@ function createDrawingFrame(): DrawingState
         showBBox: false,
         sizeDIPW: 0,
         sizeDIPH: 0,
-        customCursor: null,
+        customCursorBundle: null,
+        overlay: createWxOverlay(),
         stockCursors: [],
         cursorRects: [],
 
@@ -3060,26 +3805,46 @@ function createDrawingFrame(): DrawingState
 
     state_bitmaps = state;
 
-    // MyCanvas::MyCanvas: m_smile_bmp and m_std_icon
+    // MyCanvas::MyCanvas: m_smile_bmp and m_std_icon.  The XPM artwork is
+    // loaded from the converted SVG at its original 32x32 pixel size.
     {
-        const iconPtr = wxArtProvider_GetIcon(
+        const bundle = loadSvgBundle("smile.svg", 32, 32);
+        state.smileBundle = bundle;
+        if (bundle) state.smileBmp = bundle.GetBitmap(32, 32);
+    }
+    {
+        state.stdIcon = wxArtProvider_GetIcon(
             ART_INFORMATION, ART_OTHER, -1, -1);
-        if (iconPtr)
-        {
-            state.stdIcon = new wxIcon(iconPtr);
-        }
     }
 
-    // wxCursorBundle(cursor.xpm, cursor_2x.xpm, hotSpot(4,4)).  The bundle and
-    // the hotspot are not bound; a wxCursor created from cursor.xpm is used.
+    // m_customCursor: a wxCursorBundle over the 24x24 and 48x48 artwork, built
+    // exactly as the C++ sample does with wxBitmapBundle::FromBitmaps.
     {
-        const path = `${__dirname}/cursor.xpm`;
-        const image = withString(path, (ptr) => createWxImageFromFile(ptr));
-        if (image)
+        const oneX = loadSvgBundle("cursor.svg", 24, 24);
+        const twoX = loadSvgBundle("cursor_2x.svg", 48, 48);
+        if (oneX && twoX)
         {
-            state.customCursor = createWxCursorFromImage(image.ptr);
-            image.Delete();
+            const bitmaps = createWxBitmapVector();
+            const oneXBitmap = bitmaps ? oneX.GetBitmap(24, 24) : null;
+            const twoXBitmap = bitmaps ? twoX.GetBitmap(48, 48) : null;
+            if (bitmaps && oneXBitmap && twoXBitmap)
+            {
+                bitmaps.Add(oneXBitmap.ptr);
+                bitmaps.Add(twoXBitmap.ptr);
+                const bundle = wxBitmapBundle_FromBitmaps(bitmaps.ptr);
+                if (bundle)
+                {
+                    state.customCursorBundle =
+                        createWxCursorBundle(bundle.ptr, 4, 4);
+                    bundle.Delete();
+                }
+            }
+            oneXBitmap?.Delete();
+            twoXBitmap?.Delete();
+            bitmaps?.Delete();
         }
+        oneX?.Delete();
+        twoX?.Delete();
     }
 
     // Stock cursors for the cursors screen (index 0 holds the custom cursor).
@@ -3135,15 +3900,13 @@ function createDrawingFrame(): DrawingState
 
         if (platform === "windows")
         {
-            const gdiPlusPtr = lib.symbols.wxGraphicsRenderer_GetGDIPlusRenderer(null);
-            if (gdiPlusPtr)
+            if (gdiPlusRenderer())
             {
                 appendRadioItem(menuFile, File_GC_GDIPlus,
                     `Use &GDI+\t${accel++}`);
             }
 
-            const direct2DPtr = lib.symbols.wxGraphicsRenderer_GetDirect2DRenderer(null);
-            if (direct2DPtr)
+            if (direct2DRenderer())
             {
                 appendRadioItem(menuFile, File_GC_Direct2D,
                     `Use &Direct2D\t${accel++}`);
@@ -3246,28 +4009,30 @@ function createDrawingFrame(): DrawingState
         (label) => menuBar.Append(menuTransformMatrix.ptr, label));
     withString("&Colours", (label) => menuBar.Append(menuColour.ptr, label));
 
-    menuBar.Check(Colour_AppearanceSystem, true);
+    menuBar.Check(initialAppearanceMenuId, true);
     frame.SetMenuBar(menuBar.ptr);
 
-    {
-        const dcItemPtr = menuFile.FindItem(File_DC);
-        state.menuItemUseDC = dcItemPtr ? wrapWxMenuItem(dcItemPtr) : null;
-    }
+    state.menuItemUseDC = menuFile.FindItem(File_DC);
 
     // ----- Status bar -----
     frame.CreateStatusBar(2, 0, ID_ANY);
     setStatus(state, "Welcome to wxWidgets!", 0);
 
     // ----- wxEVT_SYS_COLOUR_CHANGED / wxEVT_SYS_METRIC_CHANGED -----
-    connectEvent(canvas.ptr, ID_ANY, ID_ANY, EVT_SYS_COLOUR_CHANGED, () =>
+    connectEvent(canvas.ptr, ID_ANY, ID_ANY, EVT_SYS_COLOUR_CHANGED, (eventPtr) =>
     {
+        new wxEvent(eventPtr).Skip(true);
         if (state.show === File_ShowSystemColours) canvas.Refresh(true);
     });
-    connectEvent(canvas.ptr, ID_ANY, ID_ANY, EVT_SYS_METRIC_CHANGED, () =>
+    connectEvent(canvas.ptr, ID_ANY, ID_ANY, EVT_SYS_METRIC_CHANGED, (eventPtr) =>
     {
-        // wxSysMetricChangedEvent is not bound, so the metric kind cannot be
-        // checked; refresh for any metric change on the cursors screen.
-        if (state.show === File_ShowCursors) canvas.Refresh(true);
+        const event = new wxSysMetricChangedEvent(eventPtr);
+        event.Skip(true);
+        if (state.show === File_ShowCursors &&
+            event.GetMetric() === SysMetric_CursorSize)
+        {
+            canvas.Refresh(true);
+        }
     });
 
     // ----- Canvas event table -----
@@ -3353,8 +4118,7 @@ function createDrawingFrame(): DrawingState
         EVT_MENU, () =>
         {
             state.outerScrollEnabled = false;
-            // BINDING GAP: wxScrolledWindow::DisableAutoScrollOutside() is not
-            // bound, so only the menu state is updated.
+            canvas.DisableAutoScrollOutside();
         });
     connectEvent(frame.ptr, File_AutoscrollOuter, File_AutoscrollOuter,
         EVT_UPDATE_UI, (eventPtr) =>
@@ -3368,8 +4132,7 @@ function createDrawingFrame(): DrawingState
         {
             state.innerScrollWidth =
                 state.canvas.FromDIP(16) - state.innerScrollWidth;
-            // BINDING GAP: wxScrolledWindow::EnableAutoScrollInside() is not
-            // bound, so only the menu state is updated.
+            canvas.EnableAutoScrollInside(state.innerScrollWidth);
         });
     connectEvent(frame.ptr, File_AutoscrollInner, File_AutoscrollInner,
         EVT_UPDATE_UI, (eventPtr) =>
@@ -3387,22 +4150,18 @@ function createDrawingFrame(): DrawingState
     {
         useGraphicRenderer(state, defaultRenderer());
     });
-    if (File_GC_GDIPlus >= 0 &&
-        lib.symbols.wxGraphicsRenderer_GetGDIPlusRenderer(null))
+    if (File_GC_GDIPlus >= 0 && gdiPlusRenderer())
     {
         connectEvent(frame.ptr, File_GC_GDIPlus, File_GC_GDIPlus, EVT_MENU, () =>
         {
-            useGraphicRenderer(state,
-                lib.symbols.wxGraphicsRenderer_GetGDIPlusRenderer(null));
+            useGraphicRenderer(state, gdiPlusRenderer());
         });
     }
-    if (File_GC_Direct2D >= 0 &&
-        lib.symbols.wxGraphicsRenderer_GetDirect2DRenderer(null))
+    if (File_GC_Direct2D >= 0 && direct2DRenderer())
     {
         connectEvent(frame.ptr, File_GC_Direct2D, File_GC_Direct2D, EVT_MENU, () =>
         {
-            useGraphicRenderer(state,
-                lib.symbols.wxGraphicsRenderer_GetDirect2DRenderer(null));
+            useGraphicRenderer(state, direct2DRenderer());
         });
     }
 
@@ -3469,8 +4228,10 @@ function cleanup(state: DrawingState): void
     state.bmp36?.Delete();
 
     state.smileBmp?.Delete();
+    state.smileBundle?.Delete();
     state.stdIcon?.Delete();
-    state.customCursor?.Delete();
+    state.customCursorBundle?.Delete();
+    state.overlay?.Delete();
     for (const cursor of state.stockCursors)
     {
         cursor?.Delete();
@@ -3490,6 +4251,14 @@ export function main(): number
     }
 
     setAppName("Drawing sample");
+
+    // MyApp::OnCmdLineParsed runs before MyApp::OnInit creates the frame.
+    if (!parseCommandLine())
+    {
+        shutdown();
+        return 1;
+    }
+
     initAllImageHandlers();
 
     const state = createDrawingFrame();

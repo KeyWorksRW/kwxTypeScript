@@ -61,6 +61,7 @@ import {
     YES,
     YES_NO,
     createKwxWizardPage,
+    createKwxWizardPageSimple,
     createWxBoxSizer,
     createWxCheckBox,
     createWxCheckListBox,
@@ -83,9 +84,7 @@ import {
     setAppName,
     setTopWindow,
     shutdown,
-    wrapWxBitmapBundle,
     wrapWxkwxWizardPage,
-    wrapWxRect,
     wxBitmapBundle_FromSVGFile,
     wxGetClientDisplayRect,
     wxWizardEvent,
@@ -337,13 +336,16 @@ let iconBundle: wxBitmapBundle | null = null;
 function loadBundle(name: string, width: number, height: number): wxBitmapBundle | null
 {
     const path = samplePath(name);
-    const raw = withString(path, (ptr) => wxBitmapBundle_FromSVGFile(ptr, width, height));
-    if (raw === null)
+    // wxBitmapBundle_FromSVGFile() already returns an owning wxBitmapBundle
+    // wrapper (kwx_free_functions_gen.ts:4988). Re-wrapping it would pass an
+    // object where a native pointer is expected and leak the owning wrapper.
+    const bundle = withString(path, (ptr) => wxBitmapBundle_FromSVGFile(ptr, width, height));
+    if (bundle === null)
     {
         console.error(`wizard: failed to load ${name}`);
         return null;
     }
-    return wrapWxBitmapBundle(raw);
+    return bundle;
 }
 
 function getWizardBundle(): wxBitmapBundle | null
@@ -428,15 +430,14 @@ function createValidationPage(
     };
     const data = registerContext(context);
 
-    // wxWizardPageSimple(parent) + m_bitmap = FromSVGFile("wiztest2.svg", ...)
-    const raw = createKwxWizardPage(data);
-    if (raw === null)
-    {
-        return null;
-    }
-    const page = wrapWxkwxWizardPage(raw);
+    // wxValidationPage derives from wxWizardPageSimple, so the page is built as
+    // one: the previous page and the m_bitmap override both go through the
+    // constructor (createKwxWizardPageSimple -> kwxWizardPageSimple_Create).
     const bundle = getValidationBundle();
-    if (!page.Create2(wizard.ptr, bundle ? bundle.ptr : null))
+    const page = createKwxWizardPageSimple(
+        data, wizard.ptr, prevPage.ptr, null, bundle ? bundle.ptr : null,
+    );
+    if (page === null)
     {
         return null;
     }
@@ -474,10 +475,10 @@ function createValidationPage(
     context.page = page;
     context.checkbox = checkbox;
 
-    // The C++ override of TransferDataFromWindow(); GetNext() stays null
-    // because this is the last page, and GetPrev() points at page 3.
+    // The C++ override of TransferDataFromWindow(). GetPrev()/GetNext() come
+    // from wxWizardPageSimple itself: prev is page 3 (constructor argument) and
+    // next is null, which makes this the last page.
     page.SetOnTransferDataFromWindowOut(transferFromWindowCallback().pointer);
-    page.SetOnGetPrevOut(pageGetPrevCallback().pointer);
 
     return page;
 }
@@ -670,13 +671,13 @@ function createCheckboxPage(
     const menuBar = frame ? frame.GetMenuBar() : null;
     if (menuBar && menuBar.IsChecked(WIZARD_LARGE_WIZARD))
     {
-        // wxGetClientDisplayRect().GetHeight() - 200
-        const rectPtr = wxGetClientDisplayRect();
-        if (rectPtr !== null)
+        // wxGetClientDisplayRect() already returns an owning wxRect wrapper
+        // (kwx_free_functions_gen.ts:1022), so read it and release it directly.
+        const rect = wxGetClientDisplayRect();
+        if (rect !== null)
         {
-            const rect = wrapWxRect(rectPtr);
             textHeight = rect.GetHeight() - 200;
-            rect.DeleteItem(rectPtr);
+            rect.DeleteItem(rect.ptr);
         }
     }
 

@@ -11,7 +11,6 @@ import { wxRichTextRange } from "./wxRichTextRange_gen.ts";
 import { wxSize } from "./wxSize_gen.ts";
 import { wxString } from "./wxString_gen.ts";
 import { wxTextAttrSize } from "./wxTextAttrSize_gen.ts";
-import type { wxClosure } from "./wxClosure_gen.ts";
 import type { wxRichTextBuffer } from "./wxRichTextBuffer_gen.ts";
 import type { wxRichTextParagraphLayoutBox } from "./wxRichTextParagraphLayoutBox_gen.ts";
 
@@ -241,7 +240,7 @@ export class wxRichTextObject extends wxObject {
   }
 
   GetPropertiesMenuLabel(): Pointer {
-    return lib.symbols.wxRichTextObject_GetPropertiesMenuLabel(this._ptr);
+    return lib.symbols.wxRichTextObject_GetPropertiesMenuLabel(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetRightMargin(): number {

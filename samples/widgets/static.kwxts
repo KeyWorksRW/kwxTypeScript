@@ -3,9 +3,6 @@
 // Both wxStaticText and wxGenericStaticText are created according to the
 // "Generic wxStaticText" check box, wxStaticBox can use a window label, and
 // CreateStatic() holds a wxWindowUpdateLocker, all as in the C++ sample.
-//
-// wxLI_VERTICAL/wxLI_HORIZONTAL are not exported as such, but wx/defs.h
-// defines them as aliases of wxVERTICAL/wxHORIZONTAL, which are used here.
 
 import {
     ALIGN_BOTTOM,
@@ -38,6 +35,8 @@ import {
     HSCROLL,
     ID_ANY,
     LEFT,
+    LI_HORIZONTAL,
+    LI_VERTICAL,
     readAndDeleteWxString,
     RIGHT,
     ST_ELLIPSIZE_END,
@@ -569,9 +568,9 @@ export class StaticPage extends WidgetsPage
             statMarkup.SetBackgroundColour(GREEN);
         }
 
-        // wxLI_VERTICAL/wxLI_HORIZONTAL are aliases of wxVERTICAL/wxHORIZONTAL.
         const statLine = createWxStaticLine(
-            box.ptr, ID_ANY, -1, -1, -1, -1, isVert ? VERTICAL : HORIZONTAL)!;
+            box.ptr, ID_ANY, -1, -1, -1, -1,
+            isVert ? LI_VERTICAL : LI_HORIZONTAL)!;
 
         withString("Tooltip for a label inside the box", (ptr) => statText.SetToolTip(ptr));
 

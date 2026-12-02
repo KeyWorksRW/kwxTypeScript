@@ -22,7 +22,6 @@ import {
     createWxImageSized,
     createWxRadioBox,
     createWxSizerFlags,
-    createWxSize,
     createWxStaticText,
     createWxTextCtrl,
     EVT_BUTTON,
@@ -64,7 +63,6 @@ import {
     wxTextCtrl,
     wxUpdateUIEvent,
     wxWindow,
-    wrapWxBitmapBundle,
 } from "kwx";
 import { pointerOf, Pointer } from "kwx/platform";
 
@@ -871,14 +869,14 @@ export class BitmapComboBoxPage extends WidgetsPage
         for (const name of WIDGET_ICON_NAMES)
         {
             const path = samplePath("icons/" + name + ".svg");
-            const bundlePtr = withString(path, (ptr) =>
-                wxBitmapBundle_FromSVGFile(ptr, width, height));
-            if (!bundlePtr)
+            // wxBitmapBundle_FromSVGFile() is a first-class factory returning an
+            // owned wxBitmapBundle wrapper, so it is used directly here.
+            const bundle = wxBitmapBundle_FromSVGFile(path, width, height);
+            if (!bundle)
             {
                 continue;
             }
 
-            const bundle = wrapWxBitmapBundle(bundlePtr);
             const bitmap = bundle.GetBitmap(width, height);
             bundle.Delete();
 

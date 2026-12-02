@@ -1,8 +1,4 @@
 // filepicker.kwxts — port of wxSamples/src/widgets/filepicker.cpp
-//
-// wxFilePickerCtrl does not derive from wxWindow in the bindings, so the
-// wrapper goes through wrapWxWindow() for GetWidget()/sizer insertion and the
-// owned window is destroyed through a plain wxWindow view.
 
 import {
     ALIGN_CENTRE_HORIZONTAL,

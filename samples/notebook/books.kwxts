@@ -34,22 +34,33 @@ import {
     EXPAND,
     HORIZONTAL,
     ID_ANY,
-    lib,
     RA_SPECIFY_COLS,
     RA_SPECIFY_ROWS,
     readAndDeleteWxString,
     TAB_TRAVERSAL,
     TE_MULTILINE,
     VERTICAL,
+    wxSizerFlags_GetDefaultBorder,
+    wrapWxAuiNotebook,
+    wrapWxChoicebook,
+    wrapWxListbook,
+    wrapWxNotebook,
+    wrapWxSimplebook,
+    wrapWxToolbook,
+    wrapWxTreebook,
+    wrapWxWindow,
     wxAuiNotebook,
     wxBookCtrlBase,
     wxChoicebook,
     wxListbook,
     wxNotebook,
+    wxPanel,
+    wxRadioBox,
     wxSimplebook,
-    wxSize,
+    wxTextCtrl,
     wxToolbook,
     wxTreebook,
+    wxWindow,
 } from "kwx";
 import { Pointer, pointerOf } from "kwx/platform";
 
@@ -75,6 +86,8 @@ export const ADDED_PAGE_NAME = "Added ";
 export const ADDED_PAGE_NAME_BEFORE = " Inserted before ";
 export const ADDED_SUB_PAGE_NAME = " Inserted sub-page ";
 
+export type PageWindow = wxPanel | wxTextCtrl;
+
 type BookImpl =
     | wxNotebook
     | wxListbook
@@ -98,31 +111,32 @@ function withString(text: string, fn: (ptr: Pointer) => void): void
     }
 }
 
-/** wxWindow::FromDIP() — used for the wxSizerFlags default borders. */
-export function fromDIP(window: Pointer, value: number): number
+/**
+ * wxSizerFlags().Border() default pixel border.
+ *
+ * wxSizer::GetDefaultBorder() is DPI-scaled on MSW, so a literal width would
+ * be wrong on a high-DPI display; the value comes from wxWidgets itself.
+ */
+export function defaultBorder(): number
 {
-    if (!window)
-    {
-        return value;
-    }
-    return lib.symbols.wxWindow_FromDIP(window, value);
+    return wxSizerFlags_GetDefaultBorder();
 }
 
-/** wxWindow::GetSize() of an arbitrary window pointer. */
-export function windowSize(window: Pointer): { width: number; height: number }
+/** wxSizerFlags().DoubleBorder() — 2 * wxSizer::GetDefaultBorder(). */
+export function doubleBorder(): number
 {
-    if (!window)
+    return 2 * wxSizerFlags_GetDefaultBorder();
+}
+
+/** wxWindow::GetSize() of a page window wrapper. */
+export function sizeOf(window: wxWindow): { width: number; height: number }
+{
+    const size = window.GetSize();
+    if (!size)
     {
         return { width: 0, height: 0 };
     }
 
-    const sizePtr = lib.symbols.wxWindow_GetSize(window);
-    if (!sizePtr)
-    {
-        return { width: 0, height: 0 };
-    }
-
-    const size = new wxSize(sizePtr);
     const result = { width: size.GetWidth(), height: size.GetHeight() };
     size.Delete();
     return result;
@@ -135,17 +149,27 @@ export function windowSize(window: Pointer): { width: number; height: number }
 export class Book
 {
     readonly kind: number;
+
+    /** The real native book pointer. */
+    private readonly bookPtr: Pointer;
+
+    /** Borrowed wrapper of the concrete class, used for every method call. */
     private readonly impl: BookImpl;
 
-    constructor(kind: number, impl: BookImpl)
+    /** The wrapper owning the native object; freed by destroy(). */
+    private readonly owned: BookImpl;
+
+    constructor(ptr: Pointer, kind: number, impl: BookImpl, owned: BookImpl)
     {
+        this.bookPtr = ptr;
         this.kind = kind;
         this.impl = impl;
+        this.owned = owned;
     }
 
     get ptr(): Pointer
     {
-        return this.impl.ptr;
+        return this.bookPtr;
     }
 
     hide(): void
@@ -210,15 +234,12 @@ export class Book
 
     getPageText(index: number): string
     {
-        if (this.kind === BOOK_NOTEBOOK)
-        {
-            return readAndDeleteWxString(
-                (this.impl as wxNotebook).GetPageText(index),
-            );
-        }
-        return readAndDeleteWxString(
-            (this.impl as wxBookCtrlBase).GetPageText(index),
-        );
+        const text = this.kind === BOOK_NOTEBOOK
+            ? (this.impl as wxNotebook).GetPageText(index)
+            : (this.impl as wxBookCtrlBase).GetPageText(index);
+        // A wxString* returned by a getter is consumed with
+        // readAndDeleteWxString().
+        return text ? readAndDeleteWxString(text.ptr) : "";
     }
 
     getPageCount(): number
@@ -230,7 +251,8 @@ export class Book
         return (this.impl as wxBookCtrlBase).GetPageCount();
     }
 
-    getPage(index: number): Pointer
+    /** wxBookCtrlBase::GetPage() — returns a borrowed wrapper (no Delete). */
+    getPage(index: number): wxWindow | null
     {
         if (this.kind === BOOK_NOTEBOOK)
         {
@@ -283,68 +305,77 @@ export class Book
 
     getSize(): { width: number; height: number }
     {
-        return windowSize(this.ptr);
+        return sizeOf(wrapWxWindow(this.bookPtr));
     }
 
     /** wxBookCtrlBase::HitTest(): returns the page and the hit flags. */
     hitTest(x: number, y: number): { page: number; flags: number }
     {
-        // The native signature is `long* flags`: `long` is 8 bytes on the
-        // 64-bit platforms kwx_ts supports, so the out-parameter buffer is
-        // 8 bytes wide. ArrayBuffer is zero-initialized, which keeps the value
-        // correct on Windows as well, where only the first 4 bytes are written.
-        const flagsBuffer = new ArrayBuffer(8);
-        const page = this.impl.HitTestPage(x, y, pointerOf(flagsBuffer));
-        const flags = Number(new DataView(flagsBuffer).getBigInt64(0, true));
-        return { page, flags };
+        // The C++ call is book->HitTest(pt, &flags) with a `long` out-parameter.
+        // The generated HitTestFlags() wrapper performs the same native HitTest
+        // call and normalises the result to an `int*` out-parameter, so it is
+        // used here: an Int32Array is the correct width on every platform,
+        // whereas `long` is 4 bytes on Windows and 8 on Linux/macOS.
+        const flagsBuffer = new Int32Array(1);
+        const page = this.impl.HitTestFlags(x, y, pointerOf(flagsBuffer));
+        return { page, flags: flagsBuffer[0] };
     }
 
     /** `delete oldBook` — Detach() must have been called by the caller. */
     destroy(): void
     {
-        this.impl.Delete();
+        // Delete() through the borrowed wrapper would be a no-op, so the object
+        // is freed through the wrapper the factory handed out.
+        this.owned.Delete();
     }
 }
 
-/** Creates the concrete book control for `kind` (DISPATCH_ON_TYPE macro). */
+/**
+ * Creates the concrete book control for `kind` (DISPATCH_ON_TYPE macro).
+ *
+ * The createWx* factory and the wrapper handed to Book are separate: the
+ * factory's own object is only used to read the native pointer back, and Book
+ * keeps a borrowed wrapper of the exact concrete class so that the
+ * treebook-only members the sample forwards really exist.
+ */
 export function createBook(
     parent: Pointer,
     kind: number,
     style: number,
 ): Book | null
 {
-    let impl: BookImpl | null = null;
+    let created: BookImpl | null = null;
 
     switch (kind)
     {
         case BOOK_NOTEBOOK:
-            impl = createWxNotebook(parent, ID_ANY, -1, -1, -1, -1, style);
+            created = createWxNotebook(parent, ID_ANY, -1, -1, -1, -1, style);
             break;
 
         case BOOK_LISTBOOK:
-            impl = createWxListbook(parent, ID_ANY, -1, -1, -1, -1, style);
+            created = createWxListbook(parent, ID_ANY, -1, -1, -1, -1, style);
             break;
 
         case BOOK_CHOICEBOOK:
-            impl = createWxChoicebook(parent, ID_ANY, -1, -1, -1, -1, style);
+            created = createWxChoicebook(parent, ID_ANY, -1, -1, -1, -1, style);
             break;
 
         case BOOK_TREEBOOK:
-            impl = createWxTreebook(parent, ID_ANY, -1, -1, -1, -1, style);
+            created = createWxTreebook(parent, ID_ANY, -1, -1, -1, -1, style);
             break;
 
         case BOOK_TOOLBOOK:
-            impl = createWxToolbook(parent, ID_ANY, -1, -1, -1, -1, style);
+            created = createWxToolbook(parent, ID_ANY, -1, -1, -1, -1, style);
             break;
 
         case BOOK_AUINOTEBOOK:
-            impl = createWxAuiNotebook(
+            created = createWxAuiNotebook(
                 parent, ID_ANY, -1, -1, -1, -1, BigInt(style),
             );
             break;
 
         case BOOK_SIMPLEBOOK:
-            impl = createWxSimplebook(parent, ID_ANY, -1, -1, -1, -1, style);
+            created = createWxSimplebook(parent, ID_ANY, -1, -1, -1, -1, style);
             break;
 
         default:
@@ -352,16 +383,45 @@ export function createBook(
             return null;
     }
 
-    if (!impl)
+    if (!created)
     {
         return null;
     }
 
-    return new Book(kind, impl);
+    const ptr = created.ptr;
+    return new Book(ptr, kind, wrapImpl(kind, ptr), created);
+}
+
+/** Borrowed wrapper of the concrete class for `kind` (wxDynamicCast target). */
+function wrapImpl(kind: number, ptr: Pointer): BookImpl
+{
+    switch (kind)
+    {
+        case BOOK_LISTBOOK:
+            return wrapWxListbook(ptr);
+
+        case BOOK_CHOICEBOOK:
+            return wrapWxChoicebook(ptr);
+
+        case BOOK_TREEBOOK:
+            return wrapWxTreebook(ptr);
+
+        case BOOK_TOOLBOOK:
+            return wrapWxToolbook(ptr);
+
+        case BOOK_AUINOTEBOOK:
+            return wrapWxAuiNotebook(ptr);
+
+        case BOOK_SIMPLEBOOK:
+            return wrapWxSimplebook(ptr);
+
+        default:
+            return wrapWxNotebook(ptr);
+    }
 }
 
 /** wxPanel *CreateUserCreatedPage(wxBookCtrlBase *parent) */
-function createUserCreatedPage(parent: Pointer): Pointer
+function createUserCreatedPage(parent: Pointer): wxPanel | null
 {
     const panel = createWxPanel(parent, ID_ANY, -1, -1, -1, -1, TAB_TRAVERSAL);
     if (!panel)
@@ -377,11 +437,11 @@ function createUserCreatedPage(parent: Pointer): Pointer
         createWxButton(panel.ptr, ID_ANY, label, 10, 10, -1, -1, 0);
     });
 
-    return panel.ptr;
+    return panel;
 }
 
 /** wxPanel *CreateRadioButtonsPage(wxBookCtrlBase *parent) */
-function createRadioButtonsPage(parent: Pointer): Pointer
+function createRadioButtonsPage(parent: Pointer): wxPanel | null
 {
     const panel = createWxPanel(parent, ID_ANY, -1, -1, -1, -1, TAB_TRAVERSAL);
     if (!panel)
@@ -407,16 +467,16 @@ function createRadioButtonsPage(parent: Pointer): Pointer
     if (sizerPanel && radiobox1 && radiobox2)
     {
         // wxSizerFlags(2).Expand() / wxSizerFlags(1).Expand()
-        sizerPanel.AddWindow(radiobox1, 2, EXPAND, 0, null);
-        sizerPanel.AddWindow(radiobox2, 1, EXPAND, 0, null);
+        sizerPanel.AddWindow(radiobox1.ptr, 2, EXPAND, 0, null);
+        sizerPanel.AddWindow(radiobox2.ptr, 1, EXPAND, 0, null);
         panel.SetSizer(sizerPanel.ptr, true);
     }
 
-    return panel.ptr;
+    return panel;
 }
 
 /**
- * wxRadioBox creation with a wxString caption; returns the window pointer.
+ * wxRadioBox creation with a wxString caption.
  *
  * kwxFFI's wxRadioBox_Create takes a `char**` choice array (see
  * build/_deps/kwx_ffi/src/wx_radiobox.cpp), so the strings are encoded as
@@ -430,7 +490,7 @@ function createRadioBox(
     choices: string[],
     dimension: number,
     style: number,
-): Pointer
+): wxRadioBox | null
 {
     const buffers: Uint8Array[] = [];
     const pointers = new BigUint64Array(choices.length);
@@ -445,14 +505,13 @@ function createRadioBox(
 
     const choicesPtr = pointerOf(pointers);
 
-    let result: Pointer = null;
+    let result: wxRadioBox | null = null;
     withString(caption, (text) =>
     {
-        const box = createWxRadioBox(
+        result = createWxRadioBox(
             parent, ID_ANY, text, -1, -1, -1, -1,
             choices.length, choicesPtr, dimension, style,
         );
-        result = box ? box.ptr : null;
     });
 
     // Keep the native buffers alive until the constructor returns.
@@ -461,7 +520,7 @@ function createRadioBox(
 }
 
 /** wxPanel *CreateVetoPage(wxBookCtrlBase *parent) */
-function createVetoPage(parent: Pointer): Pointer
+function createVetoPage(parent: Pointer): wxPanel | null
 {
     const panel = createWxPanel(parent, ID_ANY, -1, -1, -1, -1, TAB_TRAVERSAL);
     if (!panel)
@@ -483,40 +542,37 @@ function createVetoPage(parent: Pointer): Pointer
             if (text)
             {
                 sizer.AddWindow(
-                    text.ptr, 0, EXPAND | ALL, fromDIP(panel.ptr, 10), null,
+                    text.ptr, 0, EXPAND | ALL, doubleBorder(), null,
                 );
             }
         });
         panel.SetSizer(sizer.ptr, true);
     }
 
-    return panel.ptr;
+    return panel;
 }
 
 /** wxWindow *CreateFullPageText(wxBookCtrlBase *parent) */
-function createFullPageText(parent: Pointer): Pointer
+function createFullPageText(parent: Pointer): wxTextCtrl | null
 {
-    let result: Pointer = null;
-    withString("Full page text", (label) =>
+    const text = createWxTextCtrl(
+        parent, ID_ANY, "Full page text", -1, -1, -1, -1, BigInt(TE_MULTILINE),
+    );
+    if (!text)
     {
-        // new wxTextCtrl(parent, wxID_ANY, "Full page text", ..., wxTE_MULTILINE)
-        const text = createWxTextCtrl(
-            parent, ID_ANY, label, -1, -1, -1, -1, BigInt(TE_MULTILINE),
-        );
-        if (text)
-        {
-            withString(
-                "Page consisting of just a text control",
-                (help) => text.SetHelpText(help),
-            );
-            result = text.ptr;
-        }
-    });
-    return result;
+        return null;
+    }
+
+    withString(
+        "Page consisting of just a text control",
+        (help) => text.SetHelpText(help),
+    );
+
+    return text;
 }
 
 /** wxPanel *CreateInsertPage(wxBookCtrlBase *parent) */
-function createInsertPage(parent: Pointer): Pointer
+function createInsertPage(parent: Pointer): wxPanel | null
 {
     const panel = createWxPanel(parent, ID_ANY, -1, -1, -1, -1, TAB_TRAVERSAL);
     if (!panel)
@@ -548,14 +604,14 @@ function createInsertPage(parent: Pointer): Pointer
             if (text)
             {
                 sizer.AddWindow(
-                    text.ptr, 0, EXPAND | ALL, fromDIP(panel.ptr, 10), null,
+                    text.ptr, 0, EXPAND | ALL, doubleBorder(), null,
                 );
             }
         });
         panel.SetSizer(sizer.ptr, true);
     }
 
-    return panel.ptr;
+    return panel;
 }
 
 /** int GetIconIndex(wxBookCtrlBase* bookCtrl) */
@@ -570,7 +626,7 @@ export function getIconIndex(book: Book): number
 }
 
 /** wxWindow *CreatePage(wxBookCtrlBase *parent, const wxString& pageName) */
-export function createPage(book: Book, pageName: string): Pointer
+export function createPage(book: Book, pageName: string): PageWindow | null
 {
     if (pageName.includes(INSERTED_PAGE_NAME) ||
             pageName.includes(ADDED_PAGE_NAME) ||
@@ -607,7 +663,7 @@ export function createPage(book: Book, pageName: string): Pointer
 /** Adds a page and releases the temporary wxString used for its label. */
 export function addPageWithLabel(
     book: Book,
-    page: Pointer,
+    page: PageWindow,
     label: string,
     select: boolean,
 ): void
@@ -615,7 +671,7 @@ export function addPageWithLabel(
     const text = createWxString(label);
     try
     {
-        book.addPage(page, text.ptr, select, getIconIndex(book));
+        book.addPage(page.ptr, text.ptr, select, getIconIndex(book));
     }
     finally
     {
@@ -627,7 +683,7 @@ export function addPageWithLabel(
 export function insertPageWithLabel(
     book: Book,
     index: number,
-    page: Pointer,
+    page: PageWindow,
     label: string,
     select: boolean,
 ): void
@@ -635,7 +691,7 @@ export function insertPageWithLabel(
     const text = createWxString(label);
     try
     {
-        book.insertPage(index, page, text.ptr, select, getIconIndex(book));
+        book.insertPage(index, page.ptr, text.ptr, select, getIconIndex(book));
     }
     finally
     {
@@ -647,7 +703,7 @@ export function insertPageWithLabel(
 export function insertSubPageWithLabel(
     book: Book,
     parent: number,
-    page: Pointer,
+    page: PageWindow,
     label: string,
     select: boolean,
 ): void
@@ -655,7 +711,7 @@ export function insertSubPageWithLabel(
     const text = createWxString(label);
     try
     {
-        book.insertSubPage(parent, page, text.ptr, select, getIconIndex(book));
+        book.insertSubPage(parent, page.ptr, text.ptr, select, getIconIndex(book));
     }
     finally
     {
@@ -694,7 +750,7 @@ export function createInitialPages(book: Book): void
 }
 
 /** MyFrame::CreateNewPage() — panel with "First"/"Second" buttons. */
-export function createNewPage(book: Book): Pointer
+export function createNewPage(book: Book): wxPanel | null
 {
     const panel = createWxPanel(
         book.ptr, ID_ANY, -1, -1, -1, -1, TAB_TRAVERSAL,
@@ -712,11 +768,11 @@ export function createNewPage(book: Book): Pointer
     const sizer = createWxBoxSizer(HORIZONTAL);
     if (!sizer)
     {
-        return panel.ptr;
+        return panel;
     }
     panel.SetSizer(sizer.ptr, true);
 
-    const border = fromDIP(panel.ptr, 5);
+    const border = defaultBorder();
 
     withString("First button", (label) =>
     {
@@ -740,11 +796,11 @@ export function createNewPage(book: Book): Pointer
         }
     });
 
-    return panel.ptr;
+    return panel;
 }
 
 /** wxPanel *CreateUserCreatedPage() for the "Insert page" menu command. */
-export function createUserPage(book: Book): Pointer
+export function createUserPage(book: Book): wxPanel | null
 {
     return createUserCreatedPage(book.ptr);
 }

@@ -92,6 +92,12 @@ export class wxTaskBarButton {
 
 }
 
+export function createWxTaskBarButtonNew(parent: Pointer): wxTaskBarButton | null {
+    const rawPtr = lib.symbols.wxTaskBarButton_New(parent);
+    if (rawPtr === null) return null;
+    return new wxTaskBarButton(rawPtr);
+}
+
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */
 export function wrapWxTaskBarButton(ptr: Pointer): wxTaskBarButton {
     return new wxTaskBarButton(ptr, true);

@@ -1,22 +1,25 @@
 // itemcontainer.kwxts — shared "Run tests" logic for the item-container pages.
 //
 // Port of ItemContainerWidgetsPage::OnButtonTestItemContainer() and its
-// helpers.  The C++ version tracks the lifetime of a custom wxClientData
-// subclass; wxClientData cannot be subclassed through the bindings, so this
-// port uses the built-in wxStringClientData for object data and verifies the
-// strings and the stored data values, without the destruction counter (see the
-// final report).
+// helpers.  Like the C++, every data object is a tracked wxClientData whose
+// destruction is counted, so the suite asserts that the container really
+// deletes the objects it owns.
 
 import {
-    createWxStringClientData,
+    createKwxClientDataTracked,
     readAndDeleteWxString,
+    wxClientData,
     wxItemContainer,
-    wxStringClientData,
     wxWindow,
 } from "kwx";
-import { Pointer } from "kwx/platform";
+import { Callback } from "kwx/platform";
 
-import { logMessage, windowClassName, withString } from "./common.kwxts";
+import {
+    keepCallback,
+    logMessage,
+    windowClassName,
+    withString,
+} from "./common.kwxts";
 
 export const ITEM_CONTAINER_ITEMS: string[] = [
     "This", "is", "a", "List", "of", "strings",
@@ -39,6 +42,49 @@ function describe(container: wxItemContainer): string
     return container.IsSorted() ? "Sorted" : "Unsorted";
 }
 
+// ---------------------------------------------------------------------------
+// TrackedClientData (itemcontainer.cpp:33-59)
+// ---------------------------------------------------------------------------
+
+let deleteCallback: Callback | null = null;
+let trackedObjects = 0;
+
+/** Value each live tracked object was created with, keyed by its pointer. */
+const trackedValues = new Map<bigint, number>();
+
+/** One shared destruction hook: TrackedClientData::~TrackedClientData(). */
+function trackedDataEntry(): Callback
+{
+    if (!deleteCallback)
+    {
+        deleteCallback = keepCallback(new Callback(
+            { parameters: ["pointer", "pointer", "pointer"], result: "void" },
+            () =>
+            {
+                trackedObjects -= 1;
+            }));
+    }
+    return deleteCallback;
+}
+
+/** ItemContainerWidgetsPage::CreateClientData(int) */
+function createClientData(value: number): wxClientData | null
+{
+    const data = createKwxClientDataTracked(null);
+    if (!data)
+    {
+        return null;
+    }
+
+    data.SetOnDelete(trackedDataEntry().pointer);
+    trackedObjects += 1;
+    if (data.ptr)
+    {
+        trackedValues.set(data.ptr, value);
+    }
+    return data;
+}
+
 function startTest(container: wxItemContainer, label: string): void
 {
     container.Clear();
@@ -51,15 +97,16 @@ function valueAt(container: wxItemContainer, index: number): string
     return value ? readAndDeleteWxString(value.ptr) : "";
 }
 
-function objectValue(container: wxItemContainer, index: number): string
+/** Value recorded for the tracked object at `index`, or null when absent. */
+function objectValue(container: wxItemContainer, index: number): number | null
 {
     const object = container.GetClientObject(index);
-    if (!object)
+    if (!object || !object.ptr)
     {
-        return "";
+        return null;
     }
-    const data = new wxStringClientData(object.ptr, true).GetData();
-    return data ? readAndDeleteWxString(data.ptr) : "";
+    const value = trackedValues.get(object.ptr);
+    return value === undefined ? null : value;
 }
 
 function untypedValue(container: wxItemContainer, index: number): number
@@ -92,9 +139,11 @@ function endTest(
 
             if (checkObjectData)
             {
+                // VerifyClientData(): the attached object must still report the
+                // index of the item it belongs to.
                 const data = objectValue(container, i);
-                const expectedData = String(ITEM_CONTAINER_ITEMS.indexOf(value));
-                if (data !== "" && data !== expectedData)
+                if (data !== null &&
+                    data !== ITEM_CONTAINER_ITEMS.indexOf(value))
                 {
                     logMessage(`Client data for '${value}' does not match.`);
                     ok = false;
@@ -122,7 +171,8 @@ function endTest(
             dump += ` - ${valueAt(container, i)} [`;
             if (container.HasClientObjectData())
             {
-                dump += objectValue(container, i);
+                const data = objectValue(container, i);
+                dump += data === null ? "" : String(data);
             }
             else if (container.HasClientUntypedData())
             {
@@ -139,6 +189,17 @@ function endTest(
     }
 
     container.Clear();
+
+    // VerifyAllClientDataDestroyed(): every tracked object must be gone now.
+    if (trackedObjects !== 0)
+    {
+        const count = trackedObjects > 0
+            ? `${trackedObjects} lost objects`
+            : `${-trackedObjects} extra deletes`;
+        logMessage(`Bug in managing wxClientData: ${count}`);
+        ok = false;
+    }
+
     logMessage(`...${ok ? "passed" : "failed"}`);
 }
 
@@ -150,10 +211,9 @@ function appendWithObject(
 {
     withString(item, (ptr) => container.Append(ptr));
     const index = container.GetCount() - 1;
-    const object = createWxStringClientData();
+    const object = createClientData(value);
     if (object)
     {
-        withString(String(value), (ptr) => object.SetData(ptr));
         container.SetClientObject(index, object.ptr);
     }
 }

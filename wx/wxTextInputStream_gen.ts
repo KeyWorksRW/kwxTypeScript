@@ -45,7 +45,7 @@ export class wxTextInputStream {
   }
 
   GetStringSeparators(): Pointer {
-    return lib.symbols.wxTextInputStream_GetStringSeparators(this._ptr);
+    return lib.symbols.wxTextInputStream_GetStringSeparators(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   SetStringSeparators(separators: string | Pointer): void {
@@ -95,7 +95,7 @@ export class wxTextInputStream {
   }
 
   ReadWord(): Pointer {
-    return lib.symbols.wxTextInputStream_ReadWord(this._ptr);
+    return lib.symbols.wxTextInputStream_ReadWord(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
 }

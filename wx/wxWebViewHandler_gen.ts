@@ -51,11 +51,11 @@ export class wxWebViewHandler {
   }
 
   GetSecurityURL(): Pointer {
-    return lib.symbols.wxWebViewHandler_GetSecurityURL(this._ptr);
+    return lib.symbols.wxWebViewHandler_GetSecurityURL(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   GetVirtualHost(): Pointer {
-    return lib.symbols.wxWebViewHandler_GetVirtualHost(this._ptr);
+    return lib.symbols.wxWebViewHandler_GetVirtualHost(this._ptr);  // caller-owned buffer: free with wxCFree
   }
 
   SetSecurityURL(url: string | Pointer): void {

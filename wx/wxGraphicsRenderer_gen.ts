@@ -5,7 +5,6 @@ import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxObject } from "./wxObject_gen.ts";
 import { wxString } from "./wxString_gen.ts";
-import type { wxClosure } from "./wxClosure_gen.ts";
 import type { wxGraphicsContext } from "./wxGraphicsContext_gen.ts";
 import type { wxGraphicsPath } from "./wxGraphicsPath_gen.ts";
 

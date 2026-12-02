@@ -221,6 +221,11 @@ export const pageEntries: PageEntry[] = [
     },
     {
         label: "Static",
+        // static.cpp: wxPlatform(GENERIC_CTRLS).If(wxOS_WINDOWS, NATIVE_CTRLS).
+        // wxPlatform::If() is a static helper that returns the empty platform
+        // when the test fails (src/common/utilscmn.cpp:224-230), so the
+        // GENERIC default of the temporary is discarded: on MSW this mask is
+        // NATIVE_CTRLS alone, and on other platforms it is 0 (ALL_CTRLS only).
         categories: ALL_CTRLS | NATIVE_CTRLS,
         create: createStaticPage,
     },

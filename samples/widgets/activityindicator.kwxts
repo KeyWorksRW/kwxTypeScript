@@ -15,8 +15,6 @@ import {
     ID_HIGHEST,
     VERTICAL,
     wxActivityIndicator,
-    wxButton,
-    wxStaticText,
     wxUpdateUIEvent,
     wxWindow,
 } from "kwx";

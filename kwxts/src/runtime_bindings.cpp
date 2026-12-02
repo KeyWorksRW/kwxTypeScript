@@ -37,8 +37,8 @@
 #include <wx/timer.h>
 
 #include "bindings_gen.h"
-#include "kwx_host_app.h"
 #include "kwx_js_marshal.h"
+#include "kwxapp_host.h"
 #include "quickjs_host.h"
 
 /* TypeScript -> CommonJS transformer, built from kwxts/third_party/
