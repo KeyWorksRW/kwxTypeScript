@@ -1,18 +1,13 @@
 name: Build
 
-# Builds kwxFFI and kwxts against the MSVC toolchain, using the published
-# win-msvc prebuilt bundle when the opt-in workflow_dispatch input is selected.
+# Builds kwxts against the MSVC toolchain using the published win-msvc prebuilt
+# kwxFFI bundle. Pass -DKWXFFI_USE_PREBUILT=OFF to build from source instead.
 
 on:
   pull_request:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      use_prebuilt:
-        description: 'Consume the published kwxffi-win-msvc-latest bundle instead of compiling wxWidgets'
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -49,8 +44,7 @@ jobs:
       - name: Set up MSVC
         uses: ilammy/msvc-dev-cmd@v1
 
-      - name: Download prebuilt kwxFFI bundle (opt-in)
-        if: ${{ inputs.use_prebuilt }}
+      - name: Download prebuilt kwxFFI bundle
         working-directory: kwxTypeScript
         shell: pwsh
         env:
@@ -72,14 +66,10 @@ jobs:
           KWXFFI_PREBUILT_BUNDLE: ${{ runner.temp }}/kwxffi-prebuilt/bundle
         run: |
           $configureArgs = @('--preset', 'ninja-multi')
-          if ('${{ inputs.use_prebuilt }}' -eq 'true') {
-            if (-not (Test-Path "$env:KWXFFI_PREBUILT_BUNDLE/kwx-prebuilt-targets.cmake")) {
-              throw "Prebuilt bundle was not extracted to $env:KWXFFI_PREBUILT_BUNDLE."
-            }
-            $configureArgs += "-DKWXFFI_USE_PREBUILT=$env:KWXFFI_PREBUILT_BUNDLE"
-          } else {
-            $configureArgs += "-DKWXFFI_USE_PREBUILT=OFF"
+          if (-not (Test-Path "$env:KWXFFI_PREBUILT_BUNDLE/kwx-prebuilt-targets.cmake")) {
+            throw "Prebuilt bundle was not extracted to $env:KWXFFI_PREBUILT_BUNDLE."
           }
+          $configureArgs += "-DKWXFFI_USE_PREBUILT=$env:KWXFFI_PREBUILT_BUNDLE"
           & cmake @configureArgs
           if ($LASTEXITCODE -ne 0) { throw "cmake configure failed (exit $LASTEXITCODE)." }
 

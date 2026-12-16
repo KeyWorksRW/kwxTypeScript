@@ -59,12 +59,16 @@ extern "C"
 /* QuickJS bytecode for runtime/kwx_runtime.js, generated at build time by qjsc
  * (see CMakeLists.txt) and compiled as C. The bytecode is a small script that
  * publishes the CommonJS factory on globalThis, so the module body itself is
- * never parsed at startup. */
-extern const std::uint8_t kwx_runtime_bytecode[];
-extern const std::uint32_t kwx_runtime_bytecode_size;
+ * never parsed at startup. The definitions are C symbols, so the declarations
+ * must have C language linkage. */
+extern "C"
+{
+    extern const std::uint8_t kwx_runtime_bytecode[];
+    extern const std::uint32_t kwx_runtime_bytecode_size;
 
-extern const std::uint8_t kwx_platform_bytecode[];
-extern const std::uint32_t kwx_platform_bytecode_size;
+    extern const std::uint8_t kwx_platform_bytecode[];
+    extern const std::uint32_t kwx_platform_bytecode_size;
+}
 
 namespace
 {

@@ -67,7 +67,9 @@ KWX_COMPAT_WEAK wxBitness wxPlatformInfo::GetBitness(const wxString& bitness)
 
 // ---------------------------------------------------------------------------
 // kwxFFI PR #59: declared in kwx_classes_sync.h / kwx_grid_extra.h, but the
-// implementing wrappers were never added to src/.
+// implementing wrappers were never added to src/. wxGridCellAutoWrapStringEditor_Ctor
+// is now provided by kwxFFI itself (src/wx_grid.cpp), so defining it here would
+// be a duplicate symbol on MSVC, where the weak attribute is unavailable.
 // ---------------------------------------------------------------------------
 
 extern "C"
@@ -78,10 +80,5 @@ extern "C"
     KWX_COMPAT_WEAK wxGraphicsRenderer* wxGraphicsRenderer_Create()
     {
         return wxGraphicsRenderer::GetDefaultRenderer();
-    }
-
-    KWX_COMPAT_WEAK wxGridCellAutoWrapStringEditor* wxGridCellAutoWrapStringEditor_Ctor()
-    {
-        return new wxGridCellAutoWrapStringEditor();
     }
 }
