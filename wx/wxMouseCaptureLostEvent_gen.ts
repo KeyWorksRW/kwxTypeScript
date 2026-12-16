@@ -19,6 +19,18 @@ export class wxMouseCaptureLostEvent extends wxEvent {
 
 }
 
+export function createWxMouseCaptureLostEventDefault(winid: number): wxMouseCaptureLostEvent | null {
+    const rawPtr = lib.symbols.wxMouseCaptureLostEvent_CreateDefault(winid);
+    if (rawPtr === null) return null;
+    return new wxMouseCaptureLostEvent(rawPtr);
+}
+
+export function createWxMouseCaptureLostEvent(event: Pointer): wxMouseCaptureLostEvent | null {
+    const rawPtr = lib.symbols.wxMouseCaptureLostEvent_Create(event);
+    if (rawPtr === null) return null;
+    return new wxMouseCaptureLostEvent(rawPtr);
+}
+
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */
 export function wrapWxMouseCaptureLostEvent(ptr: Pointer): wxMouseCaptureLostEvent {
     return new wxMouseCaptureLostEvent(ptr, true);

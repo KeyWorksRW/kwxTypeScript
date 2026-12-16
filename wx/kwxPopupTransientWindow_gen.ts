@@ -37,6 +37,10 @@ export class kwxPopupTransientWindow extends wxPopupTransientWindow {
     lib.symbols.kwxPopupTransientWindow_SetOnOnDismiss(this._ptr, pFunction);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxPopupTransientWindow_SetHookResult(this._ptr, result);
+  }
+
   CallBasePopup(focus: Pointer): void {
     lib.symbols.kwxPopupTransientWindow_CallBasePopup(this._ptr, focus);
   }

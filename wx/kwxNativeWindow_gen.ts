@@ -38,6 +38,10 @@ export class kwxNativeWindow extends wxNativeWindow {
     lib.symbols.kwxNativeWindow_SetNotifyResult(this._ptr, result, value);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxNativeWindow_SetHookResult(this._ptr, result);
+  }
+
 }
 
 export function createKwxNativeWindow(pObject: Pointer, parent: Pointer, id: number, handle: Pointer): kwxNativeWindow | null {

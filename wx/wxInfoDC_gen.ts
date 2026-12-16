@@ -25,6 +25,16 @@ export class wxInfoDC {
     return this._ptr;
   }
 
+  Delete(): void {
+    if (this._disposed || this._borrowed) return;
+    this._disposed = true;
+    lib.symbols.wxInfoDC_Delete(this._ptr);
+  }
+
+  [Symbol.dispose](): void {
+    this.Delete();
+  }
+
   GetWindow(): wxWindow | null {
     const rawPtr = lib.symbols.wxInfoDC_GetWindow(this._ptr);
     if (rawPtr === null) return null;

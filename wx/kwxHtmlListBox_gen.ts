@@ -29,6 +29,10 @@ export class kwxHtmlListBox extends wxHtmlListBox {
     lib.symbols.kwxHtmlListBox_SetOnGetSelectedTextColour(this._ptr, pFunction);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxHtmlListBox_SetHookResult(this._ptr, result);
+  }
+
 }
 
 export function createKwxHtmlListBox(pObject: Pointer, parent: Pointer, id: number, x: number, y: number, width: number, height: number, style: bigint): kwxHtmlListBox | null {

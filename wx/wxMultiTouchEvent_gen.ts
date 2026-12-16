@@ -49,6 +49,18 @@ export class wxMultiTouchEvent extends wxEvent {
 
 }
 
+export function createWxMultiTouchEventDefault(winid: number, type_: number): wxMultiTouchEvent | null {
+    const rawPtr = lib.symbols.wxMultiTouchEvent_CreateDefault(winid, type_);
+    if (rawPtr === null) return null;
+    return new wxMultiTouchEvent(rawPtr);
+}
+
+export function createWxMultiTouchEvent(event: Pointer): wxMultiTouchEvent | null {
+    const rawPtr = lib.symbols.wxMultiTouchEvent_Create(event);
+    if (rawPtr === null) return null;
+    return new wxMultiTouchEvent(rawPtr);
+}
+
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */
 export function wrapWxMultiTouchEvent(ptr: Pointer): wxMultiTouchEvent {
     return new wxMultiTouchEvent(ptr, true);

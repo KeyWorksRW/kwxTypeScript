@@ -13,6 +13,16 @@ export class wxRibbonGalleryEvent extends wxCommandEvent {
     return this._ptr;
   }
 
+  override Delete(): void {
+    if (this._disposed || this._borrowed) return;
+    this._disposed = true;
+    lib.symbols.wxRibbonGalleryEvent_Delete(this._ptr);
+  }
+
+  override [Symbol.dispose](): void {
+    this.Delete();
+  }
+
   GetGallery(): wxRibbonGallery | null {
     const rawPtr = lib.symbols.wxRibbonGalleryEvent_GetGallery(this._ptr);
     if (rawPtr === null) return null;
@@ -33,6 +43,12 @@ export class wxRibbonGalleryEvent extends wxCommandEvent {
     lib.symbols.wxRibbonGalleryEvent_SetGalleryItem(this._ptr, item);
   }
 
+}
+
+export function createWxRibbonGalleryEvent(command_type: number, win_id: number, gallery: Pointer, item: Pointer): wxRibbonGalleryEvent | null {
+    const rawPtr = lib.symbols.wxRibbonGalleryEvent_Create(command_type, win_id, gallery, item);
+    if (rawPtr === null) return null;
+    return new wxRibbonGalleryEvent(rawPtr);
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

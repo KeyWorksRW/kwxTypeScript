@@ -308,10 +308,6 @@ export class wxMenu extends wxEvtHandler {
     }
   }
 
-  RemoveById(id: number, item: Pointer): void {
-    lib.symbols.wxMenu_RemoveById(this._ptr, id, item);
-  }
-
   RemoveByItem(item: Pointer): void {
     lib.symbols.wxMenu_RemoveByItem(this._ptr, item);
   }

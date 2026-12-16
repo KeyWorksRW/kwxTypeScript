@@ -3,6 +3,10 @@
 import { dlopen } from "kwx/platform";
 
 export const lib = dlopen("kwxFFI", {
+  wxAcceleratorKeyEvent_Create: {
+    parameters: ["pointer", "i32", "pointer"],
+    result: "pointer",
+  },
   wxAcceleratorKeyEvent_GetCommand: {
     parameters: ["pointer"],
     result: "i32",
@@ -160,7 +164,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxAny_SetLong: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxAny_GetAsDouble: {
@@ -353,13 +357,21 @@ export const lib = dlopen("kwxFFI", {
   },
   wxAutomationObject_GetConvertVariantFlags: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxAutomationObject_SetConvertVariantFlags: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
+  wxBackstage_CreateDefault: {
+    parameters: [],
+    result: "pointer",
+  },
   wxBackstage_Create: {
+    parameters: ["pointer", "i32"],
+    result: "pointer",
+  },
+  wxBackstage_CreateOnExisting: {
     parameters: ["pointer", "pointer", "i32"],
     result: "i32",
   },
@@ -452,6 +464,14 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxBackstageButton_Create: {
+    parameters: ["pointer", "i32", "pointer", "pointer", "i32", "pointer"],
+    result: "pointer",
+  },
+  wxBackstageButton_CreateDefault: {
+    parameters: [],
+    result: "pointer",
+  },
+  wxBackstageButton_CreateOnExisting: {
     parameters: ["pointer", "pointer", "i32", "pointer", "pointer", "i32", "pointer"],
     result: "i32",
   },
@@ -508,6 +528,14 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxBackstageHeading_Create: {
+    parameters: ["pointer", "i32", "pointer", "i32"],
+    result: "pointer",
+  },
+  wxBackstageHeading_CreateDefault: {
+    parameters: [],
+    result: "pointer",
+  },
+  wxBackstageHeading_CreateOnExisting: {
     parameters: ["pointer", "pointer", "i32", "pointer", "i32"],
     result: "i32",
   },
@@ -595,6 +623,14 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer", "pointer"],
     result: "pointer",
   },
+  wxBackstagePage_Create: {
+    parameters: ["pointer"],
+    result: "pointer",
+  },
+  wxBestHelpController_CreateDefault: {
+    parameters: ["pointer", "i32"],
+    result: "pointer",
+  },
   wxBestHelpController_Initialize: {
     parameters: ["pointer", "pointer"],
     result: "i32",
@@ -620,7 +656,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxBestHelpController_DisplayBlock: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "i32",
   },
   wxBestHelpController_DisplayContextPopup: {
@@ -675,6 +711,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer"],
     result: "void",
   },
+  wxCHMHelpController_CreateDefault: {
+    parameters: ["pointer"],
+    result: "pointer",
+  },
   wxCHMHelpController_Initialize: {
     parameters: ["pointer", "pointer"],
     result: "i32",
@@ -700,7 +740,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxCHMHelpController_DisplayBlock: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "i32",
   },
   wxCHMHelpController_DisplayContextPopup: {
@@ -751,6 +791,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "usize"],
     result: "void",
   },
+  wxChildFocusEvent_CreateDefault: {
+    parameters: ["pointer"],
+    result: "pointer",
+  },
   wxChildFocusEvent_GetWindow: {
     parameters: ["pointer"],
     result: "pointer",
@@ -767,12 +811,28 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer"],
     result: "void",
   },
+  wxClipboardTextEvent_CreateDefault: {
+    parameters: ["i32", "i32"],
+    result: "pointer",
+  },
+  wxClipboardTextEvent_Create: {
+    parameters: ["pointer"],
+    result: "pointer",
+  },
   wxClipboardTextEvent_Clone: {
     parameters: ["pointer"],
     result: "pointer",
   },
+  wxColourPickerCtrl_CreateDefault: {
+    parameters: [],
+    result: "pointer",
+  },
   wxColourPickerCtrl_Create: {
-    parameters: ["pointer", "pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64", "pointer", "pointer"],
+    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long", "pointer", "pointer"],
+    result: "pointer",
+  },
+  wxColourPickerCtrl_CreateOnExisting: {
+    parameters: ["pointer", "pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long", "pointer", "pointer"],
     result: "i32",
   },
   wxColourPickerCtrl_GetColour: {
@@ -804,7 +864,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxColourPickerCtrl_New: {
-    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxDatagramSocket_Create: {
@@ -812,11 +872,11 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxDatagramSocket_RecvFrom: {
-    parameters: ["pointer", "pointer", "pointer", "i32"],
+    parameters: ["pointer", "pointer", "pointer", "u32"],
     result: "pointer",
   },
   wxDatagramSocket_SendTo: {
-    parameters: ["pointer", "pointer", "pointer", "i32"],
+    parameters: ["pointer", "pointer", "pointer", "u32"],
     result: "pointer",
   },
   wxDatePickerCtrlGeneric_CreateDefault: {
@@ -824,11 +884,11 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxDatePickerCtrlGeneric_Create: {
-    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64", "pointer", "pointer"],
+    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long", "pointer", "pointer"],
     result: "pointer",
   },
   wxDatePickerCtrlGeneric_CreateOnExisting: {
-    parameters: ["pointer", "pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64", "pointer", "pointer"],
+    parameters: ["pointer", "pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long", "pointer", "pointer"],
     result: "i32",
   },
   wxDatePickerCtrlGeneric_SetValue: {
@@ -866,6 +926,10 @@ export const lib = dlopen("kwxFFI", {
   wxDatePickerCtrlGeneric_SetFocus: {
     parameters: ["pointer"],
     result: "void",
+  },
+  wxDelegateRendererNative_CreateDefault: {
+    parameters: [],
+    result: "pointer",
   },
   wxDelegateRendererNative_DrawHeaderButton: {
     parameters: ["pointer", "pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i32", "pointer"],
@@ -1108,7 +1172,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxEventLoopBase_DispatchTimeout: {
-    parameters: ["pointer", "u64"],
+    parameters: ["pointer", "c_ulong"],
     result: "i32",
   },
   wxEventLoopBase_WakeUp: {
@@ -1128,7 +1192,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxEventLoopBase_YieldFor: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "i32",
   },
   wxEventLoopBase_IsYielding: {
@@ -1147,8 +1211,16 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer"],
     result: "void",
   },
+  wxFileDialogBase_CreateDefault: {
+    parameters: [],
+    result: "pointer",
+  },
   wxFileDialogBase_Create: {
-    parameters: ["pointer", "pointer", "pointer", "pointer", "pointer", "pointer", "i64", "i32", "i32", "i32", "i32", "pointer"],
+    parameters: ["pointer", "pointer", "pointer", "pointer", "pointer", "c_long", "i32", "i32", "i32", "i32", "pointer"],
+    result: "pointer",
+  },
+  wxFileDialogBase_CreateOnExisting: {
+    parameters: ["pointer", "pointer", "pointer", "pointer", "pointer", "pointer", "c_long", "i32", "i32", "i32", "i32", "pointer"],
     result: "i32",
   },
   wxFileDialogBase_HasFdFlag: {
@@ -1303,6 +1375,14 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer"],
     result: "pointer",
   },
+  wxFileSystemWatcherEvent_CreateDefault: {
+    parameters: ["i32", "i32"],
+    result: "pointer",
+  },
+  wxFileSystemWatcherEvent_Create2: {
+    parameters: ["i32", "pointer", "pointer", "i32"],
+    result: "pointer",
+  },
   wxFileSystemWatcherEvent_GetPath: {
     parameters: ["pointer"],
     result: "pointer",
@@ -1431,6 +1511,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer"],
     result: "i32",
   },
+  wxFileTypeInfo_Delete: {
+    parameters: ["pointer"],
+    result: "void",
+  },
   wxGBPosition_CreateDefault: {
     parameters: [],
     result: "pointer",
@@ -1453,6 +1537,10 @@ export const lib = dlopen("kwxFFI", {
   },
   wxGBPosition_SetCol: {
     parameters: ["pointer", "i32"],
+    result: "void",
+  },
+  wxGBPosition_Delete: {
+    parameters: ["pointer"],
     result: "void",
   },
   wxGBSpan_CreateDefault: {
@@ -1481,6 +1569,10 @@ export const lib = dlopen("kwxFFI", {
   },
   wxGBSpan_SetColspan: {
     parameters: ["pointer", "i32"],
+    result: "void",
+  },
+  wxGBSpan_Delete: {
+    parameters: ["pointer"],
     result: "void",
   },
   wxGLAttributes_RGBA: {
@@ -1663,12 +1755,20 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "i32"],
     result: "void",
   },
+  wxGenericAnimationCtrl_CreateDefault: {
+    parameters: [],
+    result: "pointer",
+  },
+  wxGenericAnimationCtrl_Create: {
+    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long", "pointer"],
+    result: "pointer",
+  },
   wxGenericAnimationCtrl_Init: {
     parameters: ["pointer"],
     result: "void",
   },
-  wxGenericAnimationCtrl_Create: {
-    parameters: ["pointer", "pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64", "pointer"],
+  wxGenericAnimationCtrl_CreateOnExisting: {
+    parameters: ["pointer", "pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long", "pointer"],
     result: "i32",
   },
   wxGenericAnimationCtrl_LoadFile: {
@@ -1740,7 +1840,11 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxGenericAnimationCtrl_CreateWithAnimation: {
-    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64", "pointer"],
+    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long", "pointer"],
+    result: "pointer",
+  },
+  wxGenericPageSetupDialog_CreateDefault: {
+    parameters: ["pointer", "pointer"],
     result: "pointer",
   },
   wxGenericPageSetupDialog_TransferDataFromWindow: {
@@ -1763,8 +1867,16 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer", "pointer"],
     result: "pointer",
   },
+  wxGenericTreeCtrl_CreateDefault: {
+    parameters: [],
+    result: "pointer",
+  },
   wxGenericTreeCtrl_Create: {
-    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i64", "pointer", "pointer"],
+    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "c_long", "pointer", "pointer"],
+    result: "pointer",
+  },
+  wxGenericTreeCtrl_CreateOnExisting: {
+    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "c_long", "pointer", "pointer"],
     result: "i32",
   },
   wxGenericTreeCtrl_GetCount: {
@@ -2052,7 +2164,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxGenericTreeCtrl_SetWindowStyleFlag: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxGenericTreeCtrl_OnPaint: {
@@ -2327,6 +2439,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "pointer",
   },
+  wxGridBlockCoords_Delete: {
+    parameters: ["pointer"],
+    result: "void",
+  },
   wxGridCellCoords_CreateDefault: {
     parameters: [],
     result: "pointer",
@@ -2363,6 +2479,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer"],
     result: "void",
   },
+  wxGridSizesInfo_Create: {
+    parameters: ["i32", "pointer"],
+    result: "pointer",
+  },
   wxGridSizesInfo_CreateDefault: {
     parameters: [],
     result: "pointer",
@@ -2391,9 +2511,77 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer"],
     result: "void",
   },
+  wxHeaderButtonParams_CreateDefault: {
+    parameters: [],
+    result: "pointer",
+  },
+  wxHeaderButtonParams_Delete: {
+    parameters: ["pointer"],
+    result: "void",
+  },
+  wxHeaderButtonParams_SetLabelText: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  wxHeaderButtonParams_GetLabelText: {
+    parameters: ["pointer"],
+    result: "pointer",
+  },
+  wxHeaderButtonParams_SetLabelBitmap: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  wxHeaderButtonParams_GetLabelBitmap: {
+    parameters: ["pointer"],
+    result: "pointer",
+  },
+  wxHeaderButtonParams_SetLabelAlignment: {
+    parameters: ["pointer", "i32"],
+    result: "void",
+  },
+  wxHeaderButtonParams_GetLabelAlignment: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
+  wxHeaderButtonParams_SetLabelFont: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  wxHeaderButtonParams_GetLabelFont: {
+    parameters: ["pointer"],
+    result: "pointer",
+  },
+  wxHeaderButtonParams_SetLabelColour: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  wxHeaderButtonParams_GetLabelColour: {
+    parameters: ["pointer"],
+    result: "pointer",
+  },
+  wxHeaderButtonParams_SetArrowColour: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  wxHeaderButtonParams_GetArrowColour: {
+    parameters: ["pointer"],
+    result: "pointer",
+  },
+  wxHeaderButtonParams_SetSelectionColour: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  wxHeaderButtonParams_GetSelectionColour: {
+    parameters: ["pointer"],
+    result: "pointer",
+  },
   wxHtmlModalHelp_Create: {
     parameters: ["pointer", "pointer", "pointer", "i32"],
     result: "pointer",
+  },
+  wxHtmlModalHelp_Delete: {
+    parameters: ["pointer"],
+    result: "void",
   },
   wxHtmlProcessor_Process: {
     parameters: ["pointer", "pointer"],
@@ -2691,6 +2879,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "i32", "i32"],
     result: "void",
   },
+  wxInfoDC_Delete: {
+    parameters: ["pointer"],
+    result: "void",
+  },
   wxInitializer_IsOk: {
     parameters: ["pointer"],
     result: "i32",
@@ -2720,7 +2912,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxLongLong_Create2: {
-    parameters: ["i32", "i32"],
+    parameters: ["i32", "u32"],
     result: "pointer",
   },
   wxLongLong_Assign: {
@@ -2733,7 +2925,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxLongLong_GetLo: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxLongLong_Abs: {
     parameters: ["pointer"],
@@ -2749,7 +2941,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxLongLong_ToLong: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxLongLong_ToDouble: {
     parameters: ["pointer"],
@@ -2778,6 +2970,14 @@ export const lib = dlopen("kwxFFI", {
   wxLongLong_GetValue64: {
     parameters: ["pointer"],
     result: "i64",
+  },
+  wxMessageDialogBase_CreateDefault: {
+    parameters: [],
+    result: "pointer",
+  },
+  wxMessageDialogBase_Create: {
+    parameters: ["pointer", "pointer", "pointer", "c_long"],
+    result: "pointer",
   },
   wxMessageDialogBase_GetCaption: {
     parameters: ["pointer"],
@@ -2808,12 +3008,12 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxMessageDialogBase_SetMessageDialogStyle: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxMessageDialogBase_GetMessageDialogStyle: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxMessageDialogBase_HasCustomLabels: {
     parameters: ["pointer"],
@@ -2841,9 +3041,25 @@ export const lib = dlopen("kwxFFI", {
   },
   wxMessageDialogBase_GetEffectiveIcon: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
+  },
+  wxMouseCaptureLostEvent_CreateDefault: {
+    parameters: ["i32"],
+    result: "pointer",
+  },
+  wxMouseCaptureLostEvent_Create: {
+    parameters: ["pointer"],
+    result: "pointer",
   },
   wxMouseCaptureLostEvent_Clone: {
+    parameters: ["pointer"],
+    result: "pointer",
+  },
+  wxMultiTouchEvent_CreateDefault: {
+    parameters: ["i32", "i32"],
+    result: "pointer",
+  },
+  wxMultiTouchEvent_Create: {
     parameters: ["pointer"],
     result: "pointer",
   },
@@ -2904,7 +3120,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxNativeContainerWindow_ShowFullScreen: {
-    parameters: ["pointer", "i32", "i64"],
+    parameters: ["pointer", "i32", "c_long"],
     result: "i32",
   },
   wxNativeContainerWindow_IsFullScreen: {
@@ -3023,6 +3239,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer"],
     result: "pointer",
   },
+  wxPGWindowList_Delete: {
+    parameters: ["pointer"],
+    result: "void",
+  },
   wxPenInfo_CreateDefault: {
     parameters: ["pointer", "i32", "i32"],
     result: "pointer",
@@ -3096,7 +3316,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxPlatform_Create3: {
-    parameters: ["i64"],
+    parameters: ["c_long"],
     result: "pointer",
   },
   wxPlatform_Create4: {
@@ -3108,23 +3328,23 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxPlatform_If: {
-    parameters: ["i32", "i64"],
+    parameters: ["i32", "c_long"],
     result: "pointer",
   },
   wxPlatform_IfNot: {
-    parameters: ["i32", "i64"],
+    parameters: ["i32", "c_long"],
     result: "pointer",
   },
   wxPlatform_ElseIf: {
-    parameters: ["pointer", "i32", "i64"],
+    parameters: ["pointer", "i32", "c_long"],
     result: "pointer",
   },
   wxPlatform_ElseIfNot: {
-    parameters: ["pointer", "i32", "i64"],
+    parameters: ["pointer", "i32", "c_long"],
     result: "pointer",
   },
   wxPlatform_Else: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxPlatform_If2: {
@@ -3189,7 +3409,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxPlatform_GetInteger: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxPlatform_GetString: {
     parameters: ["pointer"],
@@ -3209,6 +3429,10 @@ export const lib = dlopen("kwxFFI", {
   },
   wxPlatform_ClearPlatforms: {
     parameters: [],
+    result: "void",
+  },
+  wxPlatform_Delete: {
+    parameters: ["pointer"],
     result: "void",
   },
   wxPlatform_IfNotInt: {
@@ -3235,6 +3459,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "i32", "pointer"],
     result: "pointer",
   },
+  wxPostScriptPrinter_CreateDefault: {
+    parameters: ["pointer"],
+    result: "pointer",
+  },
   wxPostScriptPrinter_Print: {
     parameters: ["pointer", "pointer", "pointer", "i32"],
     result: "i32",
@@ -3246,6 +3474,10 @@ export const lib = dlopen("kwxFFI", {
   wxPostScriptPrinter_Setup: {
     parameters: ["pointer", "pointer"],
     result: "i32",
+  },
+  wxPowerEvent_Create: {
+    parameters: ["i32"],
+    result: "pointer",
   },
   wxPowerEvent_Veto: {
     parameters: ["pointer"],
@@ -3290,6 +3522,10 @@ export const lib = dlopen("kwxFFI", {
   wxPrintPageRange_GetNumberOfPages: {
     parameters: ["pointer"],
     result: "i32",
+  },
+  wxPrintPageRange_Delete: {
+    parameters: ["pointer"],
+    result: "void",
   },
   wxPrintPageRange_GetFromPage: {
     parameters: ["pointer"],
@@ -3496,7 +3732,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxRegKey_SetValue2: {
-    parameters: ["pointer", "pointer", "i64"],
+    parameters: ["pointer", "pointer", "c_long"],
     result: "i32",
   },
   wxRegKey_QueryValue3: {
@@ -3576,8 +3812,32 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxRegKey_SetValueLong: {
-    parameters: ["pointer", "pointer", "i64"],
+    parameters: ["pointer", "pointer", "c_long"],
     result: "i32",
+  },
+  wxRendererVersion_Create: {
+    parameters: ["i32", "i32"],
+    result: "pointer",
+  },
+  wxRendererVersion_IsCompatible: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
+  wxRendererVersion_Delete: {
+    parameters: ["pointer"],
+    result: "void",
+  },
+  wxRendererVersion_GetVersion: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
+  wxRendererVersion_GetAge: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
+  wxRibbonAUIArtProvider_CreateDefault: {
+    parameters: [],
+    result: "pointer",
   },
   wxRibbonAUIArtProvider_Clone: {
     parameters: ["pointer"],
@@ -3600,11 +3860,11 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRibbonAUIArtProvider_GetScrollButtonMinimumSize: {
-    parameters: ["pointer", "pointer", "pointer", "i64"],
+    parameters: ["pointer", "pointer", "pointer", "c_long"],
     result: "pointer",
   },
   wxRibbonAUIArtProvider_DrawScrollButton: {
-    parameters: ["pointer", "pointer", "pointer", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "pointer", "pointer", "i32", "i32", "i32", "i32", "c_long"],
     result: "void",
   },
   wxRibbonAUIArtProvider_GetPanelSize: {
@@ -3664,7 +3924,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRibbonAUIArtProvider_DrawButtonBarButton: {
-    parameters: ["pointer", "pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i64", "pointer", "pointer", "pointer"],
+    parameters: ["pointer", "pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "c_long", "pointer", "pointer", "pointer"],
     result: "void",
   },
   wxRibbonAUIArtProvider_DrawToolBarBackground: {
@@ -3676,20 +3936,24 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRibbonAUIArtProvider_DrawTool: {
-    parameters: ["pointer", "pointer", "pointer", "i32", "i32", "i32", "i32", "pointer", "i32", "i64"],
+    parameters: ["pointer", "pointer", "pointer", "i32", "i32", "i32", "i32", "pointer", "i32", "c_long"],
     result: "void",
+  },
+  wxRibbonMSWArtProvider_CreateDefault: {
+    parameters: ["i32"],
+    result: "pointer",
   },
   wxRibbonMSWArtProvider_Clone: {
     parameters: ["pointer"],
     result: "pointer",
   },
   wxRibbonMSWArtProvider_SetFlags: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxRibbonMSWArtProvider_GetFlags: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxRibbonMSWArtProvider_GetMetric: {
     parameters: ["pointer", "i32"],
@@ -3748,7 +4012,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRibbonMSWArtProvider_DrawScrollButton: {
-    parameters: ["pointer", "pointer", "pointer", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "pointer", "pointer", "i32", "i32", "i32", "i32", "c_long"],
     result: "void",
   },
   wxRibbonMSWArtProvider_DrawPanelBackground: {
@@ -3772,7 +4036,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRibbonMSWArtProvider_DrawButtonBarButton: {
-    parameters: ["pointer", "pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i64", "pointer", "pointer", "pointer"],
+    parameters: ["pointer", "pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "c_long", "pointer", "pointer", "pointer"],
     result: "void",
   },
   wxRibbonMSWArtProvider_DrawToolBarBackground: {
@@ -3784,7 +4048,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRibbonMSWArtProvider_DrawTool: {
-    parameters: ["pointer", "pointer", "pointer", "i32", "i32", "i32", "i32", "pointer", "i32", "i64"],
+    parameters: ["pointer", "pointer", "pointer", "i32", "i32", "i32", "i32", "pointer", "i32", "c_long"],
     result: "void",
   },
   wxRibbonMSWArtProvider_DrawToggleButton: {
@@ -3804,7 +4068,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRibbonMSWArtProvider_GetScrollButtonMinimumSize: {
-    parameters: ["pointer", "pointer", "pointer", "i64"],
+    parameters: ["pointer", "pointer", "pointer", "c_long"],
     result: "pointer",
   },
   wxRibbonMSWArtProvider_GetPanelSize: {
@@ -3855,6 +4119,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "i32", "i32", "i32", "i32"],
     result: "pointer",
   },
+  wxRibbonMSWFlatArtProvider_CreateDefault: {
+    parameters: [],
+    result: "pointer",
+  },
   wxRibbonMSWFlatArtProvider_Clone: {
     parameters: ["pointer"],
     result: "pointer",
@@ -3872,7 +4140,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRibbonMSWFlatArtProvider_DrawScrollButton: {
-    parameters: ["pointer", "pointer", "pointer", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "pointer", "pointer", "i32", "i32", "i32", "i32", "c_long"],
     result: "void",
   },
   wxRibbonMSWFlatArtProvider_DrawPanelBackground: {
@@ -3896,7 +4164,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRibbonMSWFlatArtProvider_DrawButtonBarButton: {
-    parameters: ["pointer", "pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i64", "pointer", "pointer", "pointer"],
+    parameters: ["pointer", "pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "c_long", "pointer", "pointer", "pointer"],
     result: "void",
   },
   wxRibbonMSWFlatArtProvider_DrawToolBarBackground: {
@@ -3904,7 +4172,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRibbonMSWFlatArtProvider_DrawTool: {
-    parameters: ["pointer", "pointer", "pointer", "i32", "i32", "i32", "i32", "pointer", "i32", "i64"],
+    parameters: ["pointer", "pointer", "pointer", "i32", "i32", "i32", "i32", "pointer", "i32", "c_long"],
     result: "void",
   },
   wxRibbonMSWFlatArtProvider_DrawToggleButton: {
@@ -3982,6 +4250,10 @@ export const lib = dlopen("kwxFFI", {
   wxSelectionStore_GetSelectedCount: {
     parameters: ["pointer"],
     result: "u32",
+  },
+  wxSelectionStore_Delete: {
+    parameters: ["pointer"],
+    result: "void",
   },
   wxSortedArrayString_CreateDefault: {
     parameters: [],
@@ -4136,7 +4408,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxStaticTextBase_SetWindowStyleFlag: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxStaticTextBase_IsEllipsized: {
@@ -4144,6 +4416,10 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxStyledTextCtrlMiniMap_Create: {
+    parameters: ["pointer", "pointer"],
+    result: "pointer",
+  },
+  wxStyledTextCtrlMiniMap_CreateOnExisting: {
     parameters: ["pointer", "pointer", "pointer"],
     result: "i32",
   },
@@ -4157,6 +4433,14 @@ export const lib = dlopen("kwxFFI", {
   },
   wxStyledTextCtrlMiniMap_CreateDefault: {
     parameters: ["pointer", "pointer"],
+    result: "pointer",
+  },
+  wxStylusEvent_CreateDefault: {
+    parameters: ["i32", "i32"],
+    result: "pointer",
+  },
+  wxStylusEvent_Create: {
+    parameters: ["pointer"],
     result: "pointer",
   },
   wxStylusEvent_GetPressure: {
@@ -4375,6 +4659,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
+  wxTaskBarJumpListItem_Delete: {
+    parameters: ["pointer"],
+    result: "void",
+  },
   wxTextEntryBase_Delete: {
     parameters: ["pointer"],
     result: "void",
@@ -4400,7 +4688,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxTextEntryBase_GetRange: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "pointer",
   },
   wxTextEntryBase_IsEmpty: {
@@ -4408,11 +4696,11 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxTextEntryBase_Replace: {
-    parameters: ["pointer", "i64", "i64", "pointer"],
+    parameters: ["pointer", "c_long", "c_long", "pointer"],
     result: "void",
   },
   wxTextEntryBase_Remove: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "void",
   },
   wxTextEntryBase_Clear: {
@@ -4464,7 +4752,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxTextEntryBase_SetInsertionPoint: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxTextEntryBase_SetInsertionPointEnd: {
@@ -4473,14 +4761,14 @@ export const lib = dlopen("kwxFFI", {
   },
   wxTextEntryBase_GetInsertionPoint: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxTextEntryBase_GetLastPosition: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxTextEntryBase_SetSelection: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "void",
   },
   wxTextEntryBase_SelectAll: {
@@ -4528,7 +4816,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxTextEntryBase_SetMaxLength: {
-    parameters: ["pointer", "u64"],
+    parameters: ["pointer", "c_ulong"],
     result: "void",
   },
   wxTextEntryBase_ForceUpper: {
@@ -5096,16 +5384,16 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxULongLong_Create2: {
-    parameters: ["i32", "i32"],
+    parameters: ["u32", "u32"],
     result: "pointer",
   },
   wxULongLong_GetHi: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxULongLong_GetLo: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxULongLong_GetValue: {
     parameters: ["pointer"],
@@ -5113,7 +5401,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxULongLong_ToULong: {
     parameters: ["pointer"],
-    result: "u64",
+    result: "c_ulong",
   },
   wxULongLong_ToDouble: {
     parameters: ["pointer"],
@@ -5160,20 +5448,20 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxUniChar_IsBMP: {
-    parameters: ["i32"],
+    parameters: ["u32"],
     result: "i32",
   },
   wxUniChar_IsSupplementary: {
-    parameters: ["i32"],
+    parameters: ["u32"],
     result: "i32",
   },
   wxUniChar_HighSurrogate: {
-    parameters: ["i32"],
-    result: "i32",
+    parameters: ["u32"],
+    result: "u32",
   },
   wxUniChar_LowSurrogate: {
-    parameters: ["i32"],
-    result: "i32",
+    parameters: ["u32"],
+    result: "u32",
   },
   wxUniChar_IsBMP2: {
     parameters: ["pointer"],
@@ -5185,11 +5473,15 @@ export const lib = dlopen("kwxFFI", {
   },
   wxUniChar_HighSurrogate2: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxUniChar_LowSurrogate2: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
+  },
+  wxUniChar_Delete: {
+    parameters: ["pointer"],
+    result: "void",
   },
   wxWebAuthChallenge_CreateDefault: {
     parameters: [],
@@ -5230,6 +5522,10 @@ export const lib = dlopen("kwxFFI", {
   wxWebCredentials_GetPassword: {
     parameters: ["pointer"],
     result: "pointer",
+  },
+  wxWebCredentials_Delete: {
+    parameters: ["pointer"],
+    result: "void",
   },
   wxWebRequest_CreateDefault: {
     parameters: [],
@@ -5316,7 +5612,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxWebRequest_SetTimeouts: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "void",
   },
   wxWebRequestEvent_GetRequest: {
@@ -5499,8 +5795,20 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer"],
     result: "pointer",
   },
+  wxWebViewHistoryItem_Delete: {
+    parameters: ["pointer"],
+    result: "void",
+  },
+  wxWebViewIE_CreateDefault: {
+    parameters: [],
+    result: "pointer",
+  },
   wxWebViewIE_Create: {
-    parameters: ["pointer", "pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64", "pointer"],
+    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long", "pointer"],
+    result: "pointer",
+  },
+  wxWebViewIE_CreateOnExisting: {
+    parameters: ["pointer", "pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long", "pointer"],
     result: "i32",
   },
   wxWebViewIE_LoadURL: {
@@ -5633,7 +5941,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxWebViewIE_Find: {
     parameters: ["pointer", "pointer", "i32"],
-    result: "i64",
+    result: "c_long",
   },
   wxWebViewIE_SetEditable: {
     parameters: ["pointer", "i32"],
@@ -5820,7 +6128,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxWindowIDRef_Create2: {
-    parameters: ["i64"],
+    parameters: ["c_long"],
     result: "pointer",
   },
   wxWindowIDRef_Create3: {
@@ -6104,7 +6412,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxWindow_FindWindowById: {
-    parameters: ["i64", "pointer"],
+    parameters: ["c_long", "pointer"],
     result: "pointer",
   },
   wxWindow_FindWindowByName: {
@@ -6272,12 +6580,12 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxWindow_SetWindowStyle: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxWindow_GetWindowStyle: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxWindow_IsRetained: {
     parameters: ["pointer"],
@@ -6289,7 +6597,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxWindow_GetExtraStyle: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxWindow_HasExtraStyle: {
     parameters: ["pointer", "i32"],
@@ -6520,7 +6828,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxWindow_GetBorder: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "i32",
   },
   wxWindow_HasMultiplePages: {
@@ -6808,11 +7116,11 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxWindow_ConvertDialogToPixels: {
-    parameters: ["pointer"],
+    parameters: ["pointer", "i32", "i32"],
     result: "pointer",
   },
   wxWindow_ConvertPixelsToDialog: {
-    parameters: ["pointer"],
+    parameters: ["pointer", "i32", "i32"],
     result: "pointer",
   },
   wxWindow_Create: {
@@ -7017,7 +7325,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxWindow_GetWindowStyleFlag: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxWindow_HasFlag: {
     parameters: ["pointer", "i32"],
@@ -7164,7 +7472,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxWindow_SetExtraStyle: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxWindow_SetFocus: {
@@ -7232,7 +7540,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxWindow_SetWindowStyleFlag: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxWindow_Show: {
@@ -7256,7 +7564,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxWindow_UpdateWindowUI: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxWindow_Validate: {
@@ -7684,7 +7992,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   kwxHtmlWindow_Create: {
-    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "i64", "pointer"],
+    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "c_long", "pointer"],
     result: "pointer",
   },
   kwxPrintout_Create: {
@@ -8252,11 +8560,11 @@ export const lib = dlopen("kwxFFI", {
     result: "u8",
   },
   wxColour_GetAsString: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxColour_MakeDisabled: {
-    parameters: ["pointer", "pointer", "pointer", "i32"],
+    parameters: ["pointer", "pointer", "pointer", "u8"],
     result: "void",
   },
   wxColour_Assign: {
@@ -8325,19 +8633,19 @@ export const lib = dlopen("kwxFFI", {
   },
   wxColour_GetRed: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxColour_GetGreen: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxColour_GetBlue: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxColour_GetAlpha: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxColour_GetLuminance: {
     parameters: ["pointer"],
@@ -8345,11 +8653,11 @@ export const lib = dlopen("kwxFFI", {
   },
   wxColour_GetRGB: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxColour_GetRGBA: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxColour_IsOpaque: {
     parameters: ["pointer"],
@@ -8384,7 +8692,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxComboCtrl_Create: {
-    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxComboCtrl_Cut: {
@@ -8433,11 +8741,11 @@ export const lib = dlopen("kwxFFI", {
   },
   wxComboCtrl_GetInsertionPoint: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxComboCtrl_GetLastPosition: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxComboCtrl_GetMargins: {
     parameters: ["pointer", "pointer", "pointer"],
@@ -8500,11 +8808,11 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxComboCtrl_Remove: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "void",
   },
   wxComboCtrl_Replace: {
-    parameters: ["pointer", "i64", "i64", "pointer"],
+    parameters: ["pointer", "c_long", "c_long", "pointer"],
     result: "void",
   },
   wxComboCtrl_SelectAll: {
@@ -8528,7 +8836,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxComboCtrl_SetInsertionPoint: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxComboCtrl_SetInsertionPointEnd: {
@@ -8564,7 +8872,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxComboCtrl_SetSelection: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "void",
   },
   wxComboCtrl_SetText: {
@@ -8640,8 +8948,8 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxConfigBase_ReadLong: {
-    parameters: ["pointer", "pointer", "i64"],
-    result: "i64",
+    parameters: ["pointer", "pointer", "c_long"],
+    result: "c_long",
   },
   wxConfigBase_ReadAsBool: {
     parameters: ["pointer", "pointer", "pointer"],
@@ -8660,12 +8968,12 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxConfigBase_ReadAsLongDefault: {
-    parameters: ["pointer", "pointer", "pointer", "i64"],
+    parameters: ["pointer", "pointer", "pointer", "c_long"],
     result: "i32",
   },
   wxConfigBase_ReadAsLong: {
-    parameters: ["pointer", "pointer", "i64"],
-    result: "i64",
+    parameters: ["pointer", "pointer", "c_long"],
+    result: "c_long",
   },
   wxConfigBase_ReadAsDouble: {
     parameters: ["pointer", "pointer", "pointer"],
@@ -8696,7 +9004,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i64",
   },
   wxConfigBase_WriteULong: {
-    parameters: ["pointer", "pointer", "u64"],
+    parameters: ["pointer", "pointer", "c_ulong"],
     result: "i32",
   },
   wxConfigBase_WriteLongLong: {
@@ -8872,7 +9180,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxConfigBase_WriteLong: {
-    parameters: ["pointer", "pointer", "i64"],
+    parameters: ["pointer", "pointer", "c_long"],
     result: "i32",
   },
   wxConfigBase_WriteString: {
@@ -8932,7 +9240,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   Cursor_CreateLoad: {
-    parameters: ["pointer", "i64", "i32", "i32"],
+    parameters: ["pointer", "c_long", "i32", "i32"],
     result: "pointer",
   },
   Cursor_CreateFromXPMString: {
@@ -9052,12 +9360,12 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxDateTime_SetFromDOS: {
-    parameters: ["pointer", "i32"],
+    parameters: ["pointer", "u32"],
     result: "void",
   },
   wxDateTime_GetAsDOS: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxDateTime_AddDate: {
     parameters: ["pointer", "pointer", "pointer"],
@@ -9448,7 +9756,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxDateTime_SetToWeekOfYear: {
-    parameters: ["i32", "i32", "i32"],
+    parameters: ["i32", "u32", "i32"],
     result: "pointer",
   },
   wxDC_GetPixel2: {
@@ -10308,7 +10616,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxFileConfig_CreateFor: {
-    parameters: ["pointer", "pointer", "pointer", "pointer", "i64"],
+    parameters: ["pointer", "pointer", "pointer", "pointer", "c_long"],
     result: "pointer",
   },
   wxFileConfig_GetGlobalFileName: {
@@ -10520,7 +10828,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxFrame_CreateToolBar: {
-    parameters: ["pointer", "i64", "i32"],
+    parameters: ["pointer", "c_long", "i32"],
     result: "pointer",
   },
   wxFrame_GetClientAreaOrigin_left: {
@@ -10628,7 +10936,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxGenericDirCtrl_Create: {
-    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64", "pointer", "i32"],
+    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long", "pointer", "i32"],
     result: "pointer",
   },
   wxGenericDirCtrl_ExpandPath: {
@@ -10700,7 +11008,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxGenericDirCtrl_SetFlags: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxGenericDirCtrl_ShowHidden: {
@@ -11800,7 +12108,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxHeaderCtrlSimple_Create: {
-    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxHeaderCtrlSimple_DeleteColumn: {
@@ -11840,7 +12148,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxHScrolledWindow_Create: {
-    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i64", "pointer"],
+    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "c_long", "pointer"],
     result: "i32",
   },
   wxHScrolledWindow_GetColumnCount: {
@@ -11884,7 +12192,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxHScrolledWindow_CreateWithHooks: {
-    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxHScrolledWindow_SetOnOnGetColumnWidth: {
@@ -11964,7 +12272,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxHtmlWindow_Create: {
-    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "i64", "pointer"],
+    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "c_long", "pointer"],
     result: "pointer",
   },
   wxHtmlWindow_GetInternalRepresentation: {
@@ -12104,7 +12412,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxHVScrolledWindow_Create: {
-    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i64", "pointer"],
+    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "c_long", "pointer"],
     result: "i32",
   },
   wxHVScrolledWindow_RefreshRowColumn: {
@@ -12120,7 +12428,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxHVScrolledWindow_CreateWithHooks: {
-    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxHVScrolledWindow_SetOnOnGetRowHeight: {
@@ -12369,7 +12677,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxImage_GetAlpha: {
     parameters: ["pointer", "i32", "i32"],
-    result: "i32",
+    result: "u8",
   },
   wxImage_Clear: {
     parameters: ["pointer", "i32"],
@@ -12941,14 +13249,14 @@ export const lib = dlopen("kwxFFI", {
   },
   wxIPaddress_Service: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxIPaddress_ServiceSet: {
     parameters: ["pointer", "pointer"],
     result: "i32",
   },
   wxIPaddress_ServiceSetPort: {
-    parameters: ["pointer", "i32"],
+    parameters: ["pointer", "u32"],
     result: "i32",
   },
   wxIPaddress_OrigHostname: {
@@ -12964,7 +13272,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxIPV4address_HostnameAddr: {
-    parameters: ["pointer", "i32"],
+    parameters: ["pointer", "u32"],
     result: "i32",
   },
   wxIPV4address_BroadcastAddress: {
@@ -12981,10 +13289,10 @@ export const lib = dlopen("kwxFFI", {
   },
   wxIPV4address_Service: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxIPV4address_ServiceSetPort: {
-    parameters: ["pointer", "i32"],
+    parameters: ["pointer", "u32"],
     result: "i32",
   },
   wxIPV4address_IPAddress: {
@@ -13028,7 +13336,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxListCtrl_RefreshItems: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "void",
   },
   wxListCtrl_SortItems2: {
@@ -13044,35 +13352,35 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxListCtrl_SetItemColumnImage: {
-    parameters: ["pointer", "i64", "i64", "i32"],
+    parameters: ["pointer", "c_long", "c_long", "i32"],
     result: "i32",
   },
   wxListCtrl_SetItemPtrData: {
-    parameters: ["pointer", "i64", "usize"],
+    parameters: ["pointer", "c_long", "usize"],
     result: "i32",
   },
   wxListCtrl_GetItemPtrData: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "usize",
   },
   wxListCtrl_GetItemTextColour: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxListCtrl_SetItemTextColour: {
-    parameters: ["pointer", "i64", "pointer"],
+    parameters: ["pointer", "c_long", "pointer"],
     result: "void",
   },
   wxListCtrl_GetItemBackgroundColour: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxListCtrl_SetItemBackgroundColour: {
-    parameters: ["pointer", "i64", "pointer"],
+    parameters: ["pointer", "c_long", "pointer"],
     result: "void",
   },
   wxListCtrl_SetItemFont: {
-    parameters: ["pointer", "i64", "pointer"],
+    parameters: ["pointer", "c_long", "pointer"],
     result: "void",
   },
   wxListCtrl_AppendColumn: {
@@ -13128,19 +13436,19 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxListCtrl_OnGetItemText: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "pointer",
   },
   wxListCtrl_OnGetItemAttr: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxListCtrl_OnGetItemIsChecked: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "i32",
   },
   wxListCtrl_OnGetItemColumnImage: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "i32",
   },
   wxListCtrl_SetNormalImages: {
@@ -13244,7 +13552,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxListCtrl_GetItemFont: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxListCtrl_GetItemPosition: {
@@ -13316,7 +13624,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxListCtrl_RefreshItem: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxListCtrl_ScrollList: {
@@ -13388,7 +13696,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxListCtrl_GetSubItemRect: {
-    parameters: ["pointer", "i64", "i64", "pointer", "pointer", "pointer", "pointer", "i32"],
+    parameters: ["pointer", "c_long", "c_long", "pointer", "pointer", "pointer", "pointer", "i32"],
     result: "i32",
   },
   wxListCtrl_GetViewRect: {
@@ -13404,11 +13712,11 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxListCtrl_IsItemChecked: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "i32",
   },
   wxListCtrl_CheckItem: {
-    parameters: ["pointer", "i64", "i32"],
+    parameters: ["pointer", "c_long", "i32"],
     result: "void",
   },
   wxListCtrl_ShowSortIndicator: {
@@ -13424,11 +13732,11 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxListCtrl_IsVisible: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "i32",
   },
   wxListCtrl_SetItemCount: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxListCtrl_SetHeaderAttr: {
@@ -13496,11 +13804,11 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxListEvent_SetCacheFrom: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxListEvent_SetCacheTo: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxListEvent_SetColumn: {
@@ -13512,7 +13820,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxListEvent_SetIndex: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxListEvent_SetKeyCode: {
@@ -13520,7 +13828,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxMediaCtrl_Create: {
-    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64", "pointer", "pointer"],
+    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long", "pointer", "pointer"],
     result: "pointer",
   },
   wxMediaCtrl_GetDownloadProgress: {
@@ -13712,7 +14020,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxMenu_Create: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxMenu_CreateDefault: {
@@ -13821,10 +14129,6 @@ export const lib = dlopen("kwxFFI", {
   },
   wxMenu_PrependSub: {
     parameters: ["pointer", "i32", "pointer", "pointer", "pointer"],
-    result: "void",
-  },
-  wxMenu_RemoveById: {
-    parameters: ["pointer", "i32", "pointer"],
     result: "void",
   },
   wxMenu_RemoveByItem: {
@@ -14784,11 +15088,11 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxOwnerDrawnComboBox_Create: {
-    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxOwnerDrawnComboBox_CreateWithChoices: {
-    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i32", "pointer", "i64"],
+    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i32", "pointer", "c_long"],
     result: "pointer",
   },
   wxOwnerDrawnComboBox_Delete: {
@@ -15529,7 +15833,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxSocketBase_LastCount: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxSocketBase_LastError: {
     parameters: ["pointer"],
@@ -15540,15 +15844,15 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxSocketBase_Peek: {
-    parameters: ["pointer", "pointer", "i32"],
+    parameters: ["pointer", "pointer", "u32"],
     result: "pointer",
   },
   wxSocketBase_Read: {
-    parameters: ["pointer", "pointer", "i32"],
+    parameters: ["pointer", "pointer", "u32"],
     result: "pointer",
   },
   wxSocketBase_ReadMsg: {
-    parameters: ["pointer", "pointer", "i32"],
+    parameters: ["pointer", "pointer", "u32"],
     result: "pointer",
   },
   wxSocketBase_RestoreState: {
@@ -15584,31 +15888,31 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxSocketBase_Unread: {
-    parameters: ["pointer", "pointer", "i32"],
+    parameters: ["pointer", "pointer", "u32"],
     result: "pointer",
   },
   wxSocketBase_Wait: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "i32",
   },
   wxSocketBase_WaitForLost: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "i32",
   },
   wxSocketBase_WaitForRead: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "i32",
   },
   wxSocketBase_WaitForWrite: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "i32",
   },
   wxSocketBase_Write: {
-    parameters: ["pointer", "pointer", "i32"],
+    parameters: ["pointer", "pointer", "u32"],
     result: "pointer",
   },
   wxSocketBase_WriteMsg: {
-    parameters: ["pointer", "pointer", "i32"],
+    parameters: ["pointer", "pointer", "u32"],
     result: "pointer",
   },
   wxSocketBase_GetTimeout: {
@@ -15621,23 +15925,23 @@ export const lib = dlopen("kwxFFI", {
   },
   wxSocketBase_LastReadCount: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxSocketBase_LastWriteCount: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxSocketBase_GetLastIOSize: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxSocketBase_GetLastIOReadSize: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxSocketBase_GetLastIOWriteSize: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxSocketBase_ShutdownOutput: {
     parameters: ["pointer"],
@@ -15708,7 +16012,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxSocketClient_WaitOnConnect: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "i32",
   },
   wxSocketClient_SetInitialSocketBuffers: {
@@ -15752,11 +16056,15 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxSocketServer_WaitForAccept: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "i32",
   },
   wxSound_Create: {
     parameters: ["pointer", "i32"],
+    result: "pointer",
+  },
+  wxSound_CreateFromData: {
+    parameters: ["usize", "pointer"],
     result: "pointer",
   },
   wxSound_Delete: {
@@ -17452,7 +17760,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxStyledTextCtrl_DoDropText: {
-    parameters: ["pointer", "i64", "i64", "pointer"],
+    parameters: ["pointer", "c_long", "c_long", "pointer"],
     result: "i32",
   },
   wxStyledTextCtrl_DocumentEnd: {
@@ -18236,7 +18544,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxStyledTextCtrl_PositionToCoords: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxStyledTextCtrl_PropertyNames: {
@@ -18764,11 +19072,11 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxStyledTextCtrl_GetLineLength: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "i32",
   },
   wxStyledTextCtrl_GetLineText: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxStyledTextCtrl_GetNumberOfLines: {
@@ -18784,16 +19092,16 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxStyledTextCtrl_PositionToXY: {
-    parameters: ["pointer", "i64", "pointer", "pointer"],
+    parameters: ["pointer", "c_long", "pointer", "pointer"],
     result: "i32",
   },
   wxStyledTextCtrl_ShowPosition: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxStyledTextCtrl_XYToPosition: {
-    parameters: ["pointer", "i64", "i64"],
-    result: "i64",
+    parameters: ["pointer", "c_long", "c_long"],
+    result: "c_long",
   },
   wxStyledTextEvent_Clone: {
     parameters: ["pointer"],
@@ -19021,7 +19329,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxTextAttr_GetLeftIndent: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxTextAttr_GetParagraphSpacingAfter: {
     parameters: ["pointer"],
@@ -19044,7 +19352,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxTextAttr_SetFlags: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxTextAttr_SetFontFaceName: {
@@ -19140,7 +19448,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxTextAttr_AddFlag: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxTextAttr_GetBulletFont: {
@@ -19169,7 +19477,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxTextAttr_GetFlags: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxTextAttr_GetFontEncoding: {
     parameters: ["pointer"],
@@ -19205,7 +19513,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxTextAttr_GetLeftSubIndent: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxTextAttr_GetLineSpacing: {
     parameters: ["pointer"],
@@ -19229,7 +19537,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxTextAttr_GetRightIndent: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxTextAttr_GetTextEffectFlags: {
     parameters: ["pointer"],
@@ -19272,7 +19580,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxTextAttr_HasFlag: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "i32",
   },
   wxTextAttr_HasFontEncoding: {
@@ -19372,7 +19680,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxTextAttr_RemoveFlag: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxTextAttr_SetBulletFont: {
@@ -19452,7 +19760,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxTextCtrl_GetRange: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "pointer",
   },
   wxTextCtrl_GetStringSelection: {
@@ -19460,7 +19768,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxTextCtrl_PositionToCoords: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxTextCtrl_HitTest: {
@@ -19556,7 +19864,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxTextCtrl_Create: {
-    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxTextCtrl_Cut: {
@@ -19569,18 +19877,18 @@ export const lib = dlopen("kwxFFI", {
   },
   wxTextCtrl_GetInsertionPoint: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxTextCtrl_GetLastPosition: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxTextCtrl_GetLineLength: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "i32",
   },
   wxTextCtrl_GetLineText: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxTextCtrl_GetNumberOfLines: {
@@ -19612,7 +19920,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxTextCtrl_PositionToXY: {
-    parameters: ["pointer", "i64", "pointer", "pointer"],
+    parameters: ["pointer", "c_long", "pointer", "pointer"],
     result: "i32",
   },
   wxTextCtrl_Redo: {
@@ -19620,11 +19928,11 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxTextCtrl_Remove: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "void",
   },
   wxTextCtrl_Replace: {
-    parameters: ["pointer", "i64", "i64", "pointer"],
+    parameters: ["pointer", "c_long", "c_long", "pointer"],
     result: "void",
   },
   wxTextCtrl_SaveFile: {
@@ -19660,7 +19968,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxTextCtrl_GetStyle: {
-    parameters: ["pointer", "i64", "pointer"],
+    parameters: ["pointer", "c_long", "pointer"],
     result: "i32",
   },
   wxTextCtrl_SetDefaultStyle: {
@@ -19668,15 +19976,15 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxTextCtrl_SetMaxLength: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxTextCtrl_SetStyle: {
-    parameters: ["pointer", "i64", "i64", "pointer"],
+    parameters: ["pointer", "c_long", "c_long", "pointer"],
     result: "i32",
   },
   wxTextCtrl_SetInsertionPoint: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxTextCtrl_SetInsertionPointEnd: {
@@ -19684,7 +19992,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxTextCtrl_SetSelection: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "void",
   },
   wxTextCtrl_SetValue: {
@@ -19692,7 +20000,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxTextCtrl_ShowPosition: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxTextCtrl_Undo: {
@@ -19704,8 +20012,8 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxTextCtrl_XYToPosition: {
-    parameters: ["pointer", "i64", "i64"],
-    result: "i64",
+    parameters: ["pointer", "c_long", "c_long"],
+    result: "c_long",
   },
   wxTextInputStream_Create: {
     parameters: ["pointer", "pointer"],
@@ -19733,7 +20041,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxTextInputStream_Read16: {
     parameters: ["pointer", "i32"],
-    result: "i32",
+    result: "u32",
   },
   wxTextInputStream_Read16S: {
     parameters: ["pointer", "i32"],
@@ -19741,7 +20049,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxTextInputStream_Read32: {
     parameters: ["pointer", "i32"],
-    result: "i32",
+    result: "u32",
   },
   wxTextInputStream_Read32S: {
     parameters: ["pointer", "i32"],
@@ -19848,7 +20156,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxToolBar_OnRightClick: {
-    parameters: ["pointer", "i32", "i64", "i64"],
+    parameters: ["pointer", "i32", "c_long", "c_long"],
     result: "void",
   },
   wxToolBar_OnMouseEnter: {
@@ -20068,11 +20376,11 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxToolTip_SetAutoPop: {
-    parameters: ["i64"],
+    parameters: ["c_long"],
     result: "void",
   },
   wxToolTip_SetDelay: {
-    parameters: ["i64"],
+    parameters: ["c_long"],
     result: "void",
   },
   wxToolTip_SetMaxWidth: {
@@ -20080,7 +20388,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxToolTip_SetReshow: {
-    parameters: ["i64"],
+    parameters: ["c_long"],
     result: "void",
   },
   wxToolTip_SetTip: {
@@ -20564,12 +20872,12 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxTreeItemId_CreateFromValue: {
-    parameters: ["i32"],
+    parameters: ["i64"],
     result: "pointer",
   },
   wxTreeItemId_GetValue: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "i64",
   },
   wxTreeItemId_Create: {
     parameters: [],
@@ -20684,7 +20992,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxVListBox_Create: {
-    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i64", "pointer"],
+    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "c_long", "pointer"],
     result: "i32",
   },
   wxVListBox_DeselectAll: {
@@ -20888,7 +21196,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxVScrolledWindow_Create: {
-    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i64", "pointer"],
+    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "c_long", "pointer"],
     result: "i32",
   },
   wxVScrolledWindow_GetRowCount: {
@@ -20932,7 +21240,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxVScrolledWindow_CreateWithHooks: {
-    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxVScrolledWindow_SetOnOnGetRowHeight: {
@@ -21073,7 +21381,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxXmlResource_GetVersion: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxXmlResource_GetXRCID: {
     parameters: ["pointer", "pointer", "i32"],
@@ -21372,7 +21680,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxGenericComboCtrl_Create: {
-    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxGenericComboCtrl_SetFocusIgnoringChildren: {
@@ -21384,11 +21692,11 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   kwxComboCtrl_CreateWith: {
-    parameters: ["pointer", "pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   kwxComboCtrl_Create: {
-    parameters: ["pointer", "pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long"],
     result: "i32",
   },
   kwxComboCtrl_SetOnButtonClick: {
@@ -21407,16 +21715,20 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
+  kwxComboCtrl_SetHookResult: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
   kwxOwnerDrawnComboBox_CreateDefault: {
     parameters: ["pointer"],
     result: "pointer",
   },
   kwxOwnerDrawnComboBox_CreateWith: {
-    parameters: ["pointer", "pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   kwxOwnerDrawnComboBox_Create: {
-    parameters: ["pointer", "pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long"],
     result: "i32",
   },
   kwxOwnerDrawnComboBox_SetOnDrawItem: {
@@ -21432,6 +21744,10 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   kwxOwnerDrawnComboBox_SetOnMeasureItemWidth: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  kwxOwnerDrawnComboBox_SetHookResult: {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
@@ -21819,6 +22135,14 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer"],
     result: "pointer",
   },
+  wxSecretValue_CreateFromData: {
+    parameters: ["usize", "pointer"],
+    result: "pointer",
+  },
+  wxSecretValue_CopyData: {
+    parameters: ["pointer", "pointer"],
+    result: "usize",
+  },
   wxSecretValue_GetSize: {
     parameters: ["pointer"],
     result: "usize",
@@ -21842,6 +22166,10 @@ export const lib = dlopen("kwxFFI", {
   wxSecretValue_GetAsString: {
     parameters: ["pointer"],
     result: "pointer",
+  },
+  wxSecretValue_IsEqual: {
+    parameters: ["pointer", "pointer"],
+    result: "i32",
   },
   wxSecretValue_Wipe: {
     parameters: ["usize", "pointer"],
@@ -23100,7 +23428,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxTimeSpan_Days: {
-    parameters: ["i64"],
+    parameters: ["c_long"],
     result: "pointer",
   },
   wxTimeSpan_Hour: {
@@ -23108,7 +23436,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxTimeSpan_Hours: {
-    parameters: ["i64"],
+    parameters: ["c_long"],
     result: "pointer",
   },
   wxTimeSpan_Millisecond: {
@@ -23120,7 +23448,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxTimeSpan_Minutes: {
-    parameters: ["i64"],
+    parameters: ["c_long"],
     result: "pointer",
   },
   wxTimeSpan_Second: {
@@ -23132,7 +23460,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxTimeSpan_Weeks: {
-    parameters: ["i64"],
+    parameters: ["c_long"],
     result: "pointer",
   },
   wxTimeSpan_Neg: {
@@ -23668,11 +23996,11 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxNumberFormatter_ToStringLong: {
-    parameters: ["i64", "i32"],
+    parameters: ["c_long", "i32"],
     result: "pointer",
   },
   wxNumberFormatter_ToString: {
-    parameters: ["i64", "i32"],
+    parameters: ["c_long", "i32"],
     result: "pointer",
   },
   wxNumberFormatter_Format: {
@@ -23720,7 +24048,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxConfig_Create: {
-    parameters: ["pointer", "pointer", "pointer", "pointer", "i64"],
+    parameters: ["pointer", "pointer", "pointer", "pointer", "c_long"],
     result: "pointer",
   },
   wxCmdLineParser_Create: {
@@ -23804,8 +24132,8 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxCmdLineParser_GetOptionLong: {
-    parameters: ["pointer", "pointer", "i64"],
-    result: "i64",
+    parameters: ["pointer", "pointer", "c_long"],
+    result: "c_long",
   },
   wxCmdLineParser_CreateFromArgv: {
     parameters: ["i32", "pointer"],
@@ -23896,7 +24224,7 @@ export const lib = dlopen("kwxFFI", {
     result: "f64",
   },
   wxVariant_CreateFromLong: {
-    parameters: ["i64", "pointer"],
+    parameters: ["c_long", "pointer"],
     result: "pointer",
   },
   wxVariant_CreateFromDouble: {
@@ -23972,7 +24300,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxVariant_SetLong: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxVariant_SetDouble: {
@@ -24093,7 +24421,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxVariant_GetInteger: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxVariant_Unshare: {
     parameters: ["pointer"],
@@ -24133,7 +24461,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxVariant_GetLong: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxVariant_GetDouble: {
     parameters: ["pointer"],
@@ -24292,7 +24620,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxDirFilterListCtrl_Create: {
-    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxDirFilterListCtrl_FillFilterList: {
@@ -24308,7 +24636,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxExtHelpController_DisplayBlock: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "i32",
   },
   wxExtHelpController_DisplayContents: {
@@ -24340,7 +24668,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxExtHelpController_SetViewer: {
-    parameters: ["pointer", "pointer", "i64"],
+    parameters: ["pointer", "pointer", "c_long"],
     result: "void",
   },
   wxExtHelpController_Delete: {
@@ -24632,7 +24960,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxMultiChoiceDialog_Create: {
-    parameters: ["pointer", "pointer", "pointer", "i32", "pointer", "i64", "i32", "i32"],
+    parameters: ["pointer", "pointer", "pointer", "i32", "pointer", "c_long", "i32", "i32"],
     result: "pointer",
   },
   wxMultiChoiceDialog_GetSelections: {
@@ -24652,12 +24980,12 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxNumberEntryDialog_Create: {
-    parameters: ["pointer", "pointer", "pointer", "pointer", "i64", "i64", "i64", "i32", "i32"],
+    parameters: ["pointer", "pointer", "pointer", "pointer", "c_long", "c_long", "c_long", "i32", "i32"],
     result: "pointer",
   },
   wxNumberEntryDialog_GetValue: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxNumberEntryDialog_Delete: {
     parameters: ["pointer"],
@@ -24673,7 +25001,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxNumValidator_GetMax: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxNumValidator_GetMinDouble: {
     parameters: ["pointer"],
@@ -24681,7 +25009,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxNumValidator_GetMin: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxNumValidator_GetStyle: {
     parameters: ["pointer"],
@@ -24693,10 +25021,10 @@ export const lib = dlopen("kwxFFI", {
   },
   wxNumValidator_GetValue: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxNumValidator_IsInRange: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "i32",
   },
   wxNumValidator_IsInRangeDouble: {
@@ -24704,7 +25032,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxNumValidator_SetMax: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxNumValidator_SetMaxDouble: {
@@ -24712,7 +25040,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxNumValidator_SetMin: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxNumValidator_SetMinDouble: {
@@ -24724,7 +25052,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxNumValidator_SetRange: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "void",
   },
   wxNumValidator_SetRangeDouble: {
@@ -24736,7 +25064,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxNumValidator_SetValue: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxNumValidator_SetValueDouble: {
@@ -24748,11 +25076,11 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxIntegerValidator_Create: {
-    parameters: ["i32", "i32", "i32"],
+    parameters: ["u32", "u32", "i32"],
     result: "pointer",
   },
   wxIntegerValidator_CreateWithValue: {
-    parameters: ["pointer", "i32", "i32", "i32"],
+    parameters: ["pointer", "u32", "u32", "i32"],
     result: "pointer",
   },
   wxIntegerValidator_CreateWithInt: {
@@ -24760,7 +25088,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxIntegerValidator_CreateWithUShort: {
-    parameters: ["pointer", "i32", "i32", "i32"],
+    parameters: ["pointer", "u32", "u32", "i32"],
     result: "pointer",
   },
   wxIntegerValidator_Delete: {
@@ -24773,10 +25101,10 @@ export const lib = dlopen("kwxFFI", {
   },
   wxIntegerValidator_GetValue: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxIntegerValidator_SetRange: {
-    parameters: ["pointer", "i32", "i32"],
+    parameters: ["pointer", "u32", "u32"],
     result: "void",
   },
   wxIntegerValidator_SetStyle: {
@@ -24784,7 +25112,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxIntegerValidator_SetValue: {
-    parameters: ["pointer", "i32"],
+    parameters: ["pointer", "u32"],
     result: "void",
   },
   wxRichToolTip_Create: {
@@ -25981,7 +26309,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxZipEntry_GetCrc: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxZipEntry_GetSystemMadeBy: {
     parameters: ["pointer"],
@@ -25989,7 +26317,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxZipEntry_GetExternalAttributes: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxZipEntry_GetMode: {
     parameters: ["pointer"],
@@ -26028,7 +26356,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxZipEntry_SetExternalAttributes: {
-    parameters: ["pointer", "i32"],
+    parameters: ["pointer", "u32"],
     result: "void",
   },
   wxZipEntry_SetSystemMadeBy: {
@@ -26915,6 +27243,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
+  kwxAppConsole_SetHookResult: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
   kwxAppConsole_SetOnCreateTraits: {
     parameters: ["pointer", "pointer"],
     result: "void",
@@ -27099,6 +27431,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
+  kwxApp_SetHookResult: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
   kwxDebugReportUpload_Create: {
     parameters: ["pointer", "pointer", "pointer", "pointer"],
     result: "pointer",
@@ -27127,8 +27463,12 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
+  kwxObject_SetHookResult: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
   kwxWindow_Create: {
-    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   kwxWindow_Delete: {
@@ -27140,7 +27480,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   kwxPanel_Create: {
-    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   kwxPanel_Delete: {
@@ -27155,6 +27495,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
+  kwxPanel_SetHookResult: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
   kwxPanel_SetOnDoGetBestClientSize: {
     parameters: ["pointer", "pointer"],
     result: "void",
@@ -27164,7 +27508,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   kwxScrolledWindow_Create: {
-    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   kwxScrolledWindow_CreateDefault: {
@@ -27187,12 +27531,16 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
+  kwxScrolledWindow_SetHookResult: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
   kwxScrolledWindow_SetOnScrollWindow: {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
   kwxDialog_Create: {
-    parameters: ["pointer", "pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   kwxDialog_SetOnTransferDataFromWindow: {
@@ -27200,6 +27548,10 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   kwxDialog_SetOnTransferDataToWindow: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  kwxDialog_SetHookResult: {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
@@ -27239,6 +27591,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer", "usize"],
     result: "void",
   },
+  kwxNativeWindow_SetHookResult: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
   kwxEvtHandler_Create: {
     parameters: ["pointer"],
     result: "pointer",
@@ -27251,8 +27607,12 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
+  kwxEvtHandler_SetHookResult: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
   kwxFrame_Create: {
-    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   kwxFrame_Delete: {
@@ -27479,6 +27839,22 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
+  kwxValidator_SetCloneResult: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  kwxValidator_SetValidateResult: {
+    parameters: ["pointer", "i32"],
+    result: "void",
+  },
+  kwxValidator_SetTransferFromWindowResult: {
+    parameters: ["pointer", "i32"],
+    result: "void",
+  },
+  kwxValidator_SetTransferToWindowResult: {
+    parameters: ["pointer", "i32"],
+    result: "void",
+  },
   kwxPreferencesPage_Create: {
     parameters: ["pointer"],
     result: "pointer",
@@ -27604,7 +27980,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   kwxHtmlListBox_Create: {
-    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   kwxHtmlListBox_Delete: {
@@ -27619,8 +27995,12 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
+  kwxHtmlListBox_SetHookResult: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
   kwxVListBox_Create: {
-    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   kwxVListBox_Delete: {
@@ -27636,6 +28016,10 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   kwxVListBox_SetOnOnMeasureItem: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  kwxVListBox_SetHookResult: {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
@@ -27655,6 +28039,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
+  kwxRendererNative_SetHookResult: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
   wxRendererNative_SetOnDrawHeaderButton: {
     parameters: ["pointer", "pointer"],
     result: "void",
@@ -27664,6 +28052,10 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRendererNative_DrawHeaderButton: {
+    parameters: ["pointer", "pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i32", "pointer"],
+    result: "i32",
+  },
+  wxRendererNative_DrawHeaderButtonContents: {
     parameters: ["pointer", "pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i32", "pointer"],
     result: "i32",
   },
@@ -27775,6 +28167,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
+  kwxModalDialogHook_SetHookResult: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
   kwxModalDialogHook_CaptureEnterDialog: {
     parameters: ["pointer", "i32"],
     result: "void",
@@ -27828,6 +28224,10 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   kwxAddRemoveAdaptor_SetOnRemove: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  kwxAddRemoveAdaptor_SetHookResult: {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
@@ -27927,6 +28327,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
+  kwxAppTraits_SetHookResult: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
   kwxAppTraits_SetLogTarget: {
     parameters: ["pointer", "pointer"],
     result: "pointer",
@@ -27960,6 +28364,10 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   kwxDocument_SetOnGetClassInfo: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  kwxDocument_SetHookResult: {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
@@ -28032,7 +28440,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   kwxDocument_OnCreateBase: {
-    parameters: ["pointer", "pointer", "i64"],
+    parameters: ["pointer", "pointer", "c_long"],
     result: "i32",
   },
   kwxDocument_OnOpenDocumentBase: {
@@ -28096,7 +28504,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   kwxDocTemplate_Create: {
-    parameters: ["pointer", "pointer", "pointer", "pointer", "pointer", "pointer", "pointer", "pointer", "i64"],
+    parameters: ["pointer", "pointer", "pointer", "pointer", "pointer", "pointer", "pointer", "pointer", "c_long"],
     result: "pointer",
   },
   kwxDocTemplate_SetOnCreateDocument: {
@@ -28151,6 +28559,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
+  kwxFileSystemHandler_SetHookResult: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
   kwxHtmlTagHandler_Create: {
     parameters: ["pointer"],
     result: "pointer",
@@ -28164,6 +28576,10 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   kwxHtmlTagHandler_SetOnHandleTag: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  kwxHtmlTagHandler_SetHookResult: {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
@@ -28195,6 +28611,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
+  kwxEvent_SetHookResult: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
   kwxVariantData_Create: {
     parameters: ["pointer"],
     result: "pointer",
@@ -28208,6 +28628,10 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   kwxVariantData_SetOnGetType: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  kwxVariantData_SetHookResult: {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
@@ -28255,6 +28679,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
+  kwxWizardPage_SetHookResult: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
   kwxWizardPageSimple_Create: {
     parameters: ["pointer", "pointer", "pointer", "pointer", "pointer"],
     result: "pointer",
@@ -28295,6 +28723,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
+  kwxWizardPageSimple_SetHookResult: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
   kwxPopupTransientWindow_Create: {
     parameters: ["pointer", "pointer", "i32"],
     result: "pointer",
@@ -28316,6 +28748,10 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   kwxPopupTransientWindow_SetOnOnDismiss: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  kwxPopupTransientWindow_SetHookResult: {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
@@ -29468,7 +29904,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   kwxListCtrl_Create: {
-    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   kwxListCtrl_Delete: {
@@ -29493,11 +29929,11 @@ export const lib = dlopen("kwxFFI", {
   },
   kwxListCtrl_GetPendingItem: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   kwxListCtrl_GetPendingColumn: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   kwxListCtrl_SetGetItemTextResult: {
     parameters: ["pointer", "pointer"],
@@ -29513,6 +29949,22 @@ export const lib = dlopen("kwxFFI", {
   },
   kwxListCtrl_SetGetItemAttrResult: {
     parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  kwxTreeListItemComparator_Create: {
+    parameters: ["pointer"],
+    result: "pointer",
+  },
+  kwxTreeListItemComparator_Delete: {
+    parameters: ["pointer"],
+    result: "void",
+  },
+  kwxTreeListItemComparator_SetOnCompare: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  kwxTreeListItemComparator_SetCompareResult: {
+    parameters: ["pointer", "i32"],
     result: "void",
   },
   wxHtmlCell_Create: {
@@ -29568,7 +30020,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxHtmlCell_SetScriptMode: {
-    parameters: ["pointer", "i32", "i64"],
+    parameters: ["pointer", "i32", "c_long"],
     result: "void",
   },
   wxHtmlCell_GetScriptMode: {
@@ -29577,7 +30029,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxHtmlCell_GetScriptBaseline: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxHtmlCell_IsFormattingCell: {
     parameters: ["pointer"],
@@ -30168,7 +30620,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxHtmlHelpController_KeywordSearch: {
-    parameters: ["pointer", "pointer"],
+    parameters: ["pointer", "pointer", "i32"],
     result: "i32",
   },
   wxHtmlHelpController_LoadFile: {
@@ -30824,7 +31276,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxSizer_Show: {
-    parameters: ["pointer", "pointer", "i32", "i32"],
+    parameters: ["pointer", "i32", "i32"],
     result: "i32",
   },
   wxBoxSizer_IsVertical: {
@@ -32631,6 +33083,14 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer", "i32", "i32"],
     result: "void",
   },
+  wxTreeListCtrl_SetImageList: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  wxTreeListCtrl_AssignImageList: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
   wxTreeListCtrl_Expand: {
     parameters: ["pointer", "pointer"],
     result: "void",
@@ -32646,6 +33106,10 @@ export const lib = dlopen("kwxFFI", {
   wxTreeListCtrl_GetSelection: {
     parameters: ["pointer", "pointer"],
     result: "void",
+  },
+  wxTreeListCtrl_GetSelections: {
+    parameters: ["pointer", "pointer"],
+    result: "u32",
   },
   wxTreeListCtrl_Select: {
     parameters: ["pointer", "pointer"],
@@ -32877,10 +33341,10 @@ export const lib = dlopen("kwxFFI", {
   },
   wxControl_GetSubcontrolAt: {
     parameters: ["pointer", "i32"],
-    result: "i64",
+    result: "c_long",
   },
   wxControl_Create: {
-    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxControl_Command: {
@@ -32956,7 +33420,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxTextEntry_GetRange: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "pointer",
   },
   wxTextEntry_IsEmpty: {
@@ -32972,11 +33436,11 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxTextEntry_Replace: {
-    parameters: ["pointer", "i64", "i64", "pointer"],
+    parameters: ["pointer", "c_long", "c_long", "pointer"],
     result: "void",
   },
   wxTextEntry_Remove: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "void",
   },
   wxTextEntry_Clear: {
@@ -33028,7 +33492,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxTextEntry_SetInsertionPoint: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxTextEntry_SetInsertionPointEnd: {
@@ -33037,14 +33501,14 @@ export const lib = dlopen("kwxFFI", {
   },
   wxTextEntry_GetInsertionPoint: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxTextEntry_GetLastPosition: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxTextEntry_SetSelection: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "void",
   },
   wxTextEntry_SelectAll: {
@@ -33076,7 +33540,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxTextEntry_SetMaxLength: {
-    parameters: ["pointer", "u64"],
+    parameters: ["pointer", "c_ulong"],
     result: "void",
   },
   wxTextEntry_ForceUpper: {
@@ -33372,15 +33836,15 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxDialog_CreateButtonSizer: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxDialog_CreateSeparatedButtonSizer: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxDialog_CreateStdDialogButtonSizer: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxTopLevelWindow_IsAlwaysMaximized: {
@@ -33392,7 +33856,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxTopLevelWindow_EnableFullScreenView: {
-    parameters: ["pointer", "i32", "i64"],
+    parameters: ["pointer", "i32", "c_long"],
     result: "i32",
   },
   wxTopLevelWindow_GetContentProtection: {
@@ -33500,7 +33964,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxTopLevelWindow_ShowFullScreen: {
-    parameters: ["pointer", "i32", "i64"],
+    parameters: ["pointer", "i32", "c_long"],
     result: "i32",
   },
   wxTopLevelWindow_IsFullScreen: {
@@ -33596,6 +34060,10 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxSplitterWindow_SetBorderSize: {
+    parameters: ["pointer", "i32"],
+    result: "void",
+  },
+  wxSplitterWindow_SetSashSize: {
     parameters: ["pointer", "i32"],
     result: "void",
   },
@@ -34100,7 +34568,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxBookCtrlBase_CreateFromDefault: {
-    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i64", "pointer"],
+    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "c_long", "pointer"],
     result: "i32",
   },
   wxBookCtrlBase_SetPageSize: {
@@ -35212,7 +35680,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxSlider_Create: {
-    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxSlider_GetLineSize: {
@@ -35304,7 +35772,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxSpinButton_Create: {
-    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxSpinButton_SetIncrement: {
@@ -35352,7 +35820,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxSpinCtrl_SetSelection: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "void",
   },
   wxSpinCtrl_GetTextValue: {
@@ -35360,7 +35828,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxSpinCtrl_Create: {
-    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64", "i32", "i32", "i32"],
+    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long", "i32", "i32", "i32"],
     result: "pointer",
   },
   wxSpinCtrl_GetBase: {
@@ -35408,7 +35876,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxSpinCtrlDouble_SetSelection: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "void",
   },
   wxSpinCtrlDouble_GetBase: {
@@ -35488,7 +35956,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxFilePickerCtrl_Create: {
-    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "pointer", "pointer", "pointer", "i64"],
+    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "pointer", "pointer", "pointer", "c_long"],
     result: "pointer",
   },
   wxFilePickerCtrl_GetPath: {
@@ -35528,7 +35996,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxDirPickerCtrl_Create: {
-    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "pointer", "pointer", "i64"],
+    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "pointer", "pointer", "c_long"],
     result: "pointer",
   },
   wxDirPickerCtrl_GetPath: {
@@ -35572,7 +36040,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxFontPickerCtrl_Create: {
-    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxFontPickerCtrl_GetSelectedFont: {
@@ -35828,7 +36296,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxGridCellNumberRenderer_CtorRange: {
-    parameters: ["i64", "i64"],
+    parameters: ["c_long", "c_long"],
     result: "pointer",
   },
   wxGridCellNumberRenderer_Ctor: {
@@ -36069,7 +36537,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxGridTableBase_GetValueAsLong: {
     parameters: ["pointer", "i32", "i32"],
-    result: "i64",
+    result: "c_long",
   },
   wxGridTableBase_GetValueAsDouble: {
     parameters: ["pointer", "i32", "i32"],
@@ -36080,7 +36548,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxGridTableBase_SetValueAsLong: {
-    parameters: ["pointer", "i32", "i32", "i64"],
+    parameters: ["pointer", "i32", "i32", "c_long"],
     result: "void",
   },
   wxGridTableBase_SetValueAsDouble: {
@@ -36688,7 +37156,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxGrid_DrawAllGridLines: {
-    parameters: ["pointer", "pointer", "pointer"],
+    parameters: ["pointer"],
     result: "void",
   },
   wxGrid_DrawCell: {
@@ -36712,7 +37180,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxGrid_DrawGridSpace: {
-    parameters: ["pointer", "pointer"],
+    parameters: ["pointer", "pointer", "pointer"],
     result: "void",
   },
   wxGrid_DrawRowLabel: {
@@ -37884,7 +38352,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxProtocol_SetDefaultTimeout: {
-    parameters: ["pointer", "i32"],
+    parameters: ["pointer", "u32"],
     result: "void",
   },
   wxProtocol_LogRequest: {
@@ -37908,7 +38376,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxHTTP_ConnectPort: {
-    parameters: ["pointer", "pointer", "i32"],
+    parameters: ["pointer", "pointer", "u32"],
     result: "i32",
   },
   wxHTTP_ConnectAddr: {
@@ -37976,7 +38444,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxFTP_ConnectPort: {
-    parameters: ["pointer", "pointer", "i32"],
+    parameters: ["pointer", "pointer", "u32"],
     result: "i32",
   },
   wxFTP_ConnectAddr: {
@@ -38252,7 +38720,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxGUIEventLoop_DispatchTimeout: {
-    parameters: ["pointer", "u64"],
+    parameters: ["pointer", "c_ulong"],
     result: "i32",
   },
   wxGUIEventLoop_WakeUp: {
@@ -38272,7 +38740,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxGUIEventLoop_YieldFor: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "i32",
   },
   wxGUIEventLoop_IsYielding: {
@@ -38313,7 +38781,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxProcess_GetPid: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxProcess_SetPriority: {
     parameters: ["pointer", "u32"],
@@ -38348,7 +38816,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxProcess_SetPid: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxProcess_CloseOutput: {
@@ -38829,7 +39297,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxPropertyGridInterface_GetPropertyValueAsLong: {
     parameters: ["pointer", "pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxPropertyGridInterface_GetPropertyValueAsInt: {
     parameters: ["pointer", "pointer"],
@@ -38852,7 +39320,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxPropertyGridInterface_SetPropertyValueLong: {
-    parameters: ["pointer", "pointer", "i64"],
+    parameters: ["pointer", "pointer", "c_long"],
     result: "void",
   },
   wxPropertyGridInterface_SetPropertyValueInt: {
@@ -39029,7 +39497,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxPropertyGridInterface_GetPropertyValueAsULong: {
     parameters: ["pointer", "pointer"],
-    result: "u64",
+    result: "c_ulong",
   },
   wxPropertyGridInterface_GetPropertyValueAsLongLong: {
     parameters: ["pointer", "pointer"],
@@ -39620,7 +40088,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxIntProperty_AddSpinStepValue: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxIntProperty_GetClassValidator: {
@@ -39648,7 +40116,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxFloatProperty_AddSpinStepValue: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxFloatProperty_GetClassValidator: {
@@ -39669,7 +40137,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxDateProperty_GetDatePickerStyle: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxDateProperty_GetDateValue: {
     parameters: ["pointer"],
@@ -39724,7 +40192,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxUIntProperty_AddSpinStepValue: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxUIntProperty_UseSpinMotion: {
@@ -39856,7 +40324,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxFlagsProperty_CreateWithChoices: {
-    parameters: ["pointer", "pointer", "pointer", "i64"],
+    parameters: ["pointer", "pointer", "pointer", "c_long"],
     result: "pointer",
   },
   wxFlagsProperty_GetItemCount: {
@@ -40180,8 +40648,8 @@ export const lib = dlopen("kwxFFI", {
     result: "f64",
   },
   wxPGProperty_GetAttributeAsLong: {
-    parameters: ["pointer", "pointer", "i64"],
-    result: "i64",
+    parameters: ["pointer", "pointer", "c_long"],
+    result: "c_long",
   },
   wxPGProperty_GetAttributesAsList: {
     parameters: ["pointer"],
@@ -41084,7 +41552,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxDocument_OnCreateBase: {
-    parameters: ["pointer", "pointer", "i64"],
+    parameters: ["pointer", "pointer", "c_long"],
     result: "i32",
   },
   wxDocument_OnOpenDocumentBase: {
@@ -41104,7 +41572,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxDocument_OnCreate: {
-    parameters: ["pointer", "pointer", "i64"],
+    parameters: ["pointer", "pointer", "c_long"],
     result: "i32",
   },
   wxDocument_OnOpenDocument: {
@@ -41172,7 +41640,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxView_OnCreate: {
-    parameters: ["pointer", "pointer", "i64"],
+    parameters: ["pointer", "pointer", "c_long"],
     result: "i32",
   },
   wxView_OnUpdate: {
@@ -41256,7 +41724,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxDocManager_CreateDocument: {
-    parameters: ["pointer", "pointer", "i64"],
+    parameters: ["pointer", "pointer", "c_long"],
     result: "pointer",
   },
   wxDocManager_CreateNewDocument: {
@@ -41332,7 +41800,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxDocTemplate_SetFlags: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxDocTemplate_GetDescription: {
@@ -41369,7 +41837,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxDocTemplate_GetFlags: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxDocTemplate_GetDocumentManager: {
     parameters: ["pointer"],
@@ -41917,7 +42385,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxMessageDialog_GetMessageDialogStyle: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxMessageDialog_GetNoLabel: {
     parameters: ["pointer"],
@@ -41936,7 +42404,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxMessageDialog_SetMessageDialogStyle: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxMessageDialog_GetMessageFont: {
@@ -42135,6 +42603,14 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
+  wxRibbonBarEvent_Create: {
+    parameters: ["i32", "i32", "pointer"],
+    result: "pointer",
+  },
+  wxRibbonBarEvent_Delete: {
+    parameters: ["pointer"],
+    result: "void",
+  },
   wxRibbonButtonBarEvent_GetBar: {
     parameters: ["pointer"],
     result: "pointer",
@@ -42155,6 +42631,14 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
+  wxRibbonButtonBarEvent_Create: {
+    parameters: ["i32", "i32", "pointer", "pointer"],
+    result: "pointer",
+  },
+  wxRibbonButtonBarEvent_Delete: {
+    parameters: ["pointer"],
+    result: "void",
+  },
   wxRibbonGalleryEvent_GetGallery: {
     parameters: ["pointer"],
     result: "pointer",
@@ -42171,12 +42655,28 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
+  wxRibbonGalleryEvent_Create: {
+    parameters: ["i32", "i32", "pointer", "pointer"],
+    result: "pointer",
+  },
+  wxRibbonGalleryEvent_Delete: {
+    parameters: ["pointer"],
+    result: "void",
+  },
   wxRibbonPanelEvent_GetPanel: {
     parameters: ["pointer"],
     result: "pointer",
   },
   wxRibbonPanelEvent_SetPanel: {
     parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  wxRibbonPanelEvent_Create: {
+    parameters: ["i32", "i32", "pointer"],
+    result: "pointer",
+  },
+  wxRibbonPanelEvent_Delete: {
+    parameters: ["pointer"],
     result: "void",
   },
   wxRibbonToolBarEvent_GetBar: {
@@ -42189,6 +42689,14 @@ export const lib = dlopen("kwxFFI", {
   },
   wxRibbonToolBarEvent_SetBar: {
     parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  wxRibbonToolBarEvent_Create: {
+    parameters: ["i32", "i32", "pointer"],
+    result: "pointer",
+  },
+  wxRibbonToolBarEvent_Delete: {
+    parameters: ["pointer"],
     result: "void",
   },
   wxRibbonArtProvider_Clone: {
@@ -42233,14 +42741,14 @@ export const lib = dlopen("kwxFFI", {
   },
   wxRibbonArtProvider_GetFlags: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxRibbonArtProvider_GetMetric: {
     parameters: ["pointer", "i32"],
     result: "i32",
   },
   wxRibbonArtProvider_SetFlags: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxRibbonArtProvider_SetMetric: {
@@ -42601,7 +43109,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxWebView_Find: {
     parameters: ["pointer", "pointer", "i32"],
-    result: "i64",
+    result: "c_long",
   },
   wxWebView_Print: {
     parameters: ["pointer"],
@@ -42929,7 +43437,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxRibbonPanel_GetFlags: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxRibbonPanel_HideIfExpanded: {
     parameters: ["pointer"],
@@ -43065,6 +43573,18 @@ export const lib = dlopen("kwxFFI", {
   },
   wxRibbonGallery_ActivateFocusedItem: {
     parameters: ["pointer", "i32"],
+    result: "void",
+  },
+  wxRibbonGallery_AppendWithLabel: {
+    parameters: ["pointer", "pointer", "i32", "pointer"],
+    result: "pointer",
+  },
+  wxRibbonGallery_GetItemLabel: {
+    parameters: ["pointer", "pointer"],
+    result: "pointer",
+  },
+  wxRibbonGallery_SetItemLabel: {
+    parameters: ["pointer", "pointer", "pointer"],
     result: "void",
   },
   wxRibbonGallery_Create: {
@@ -43641,7 +44161,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxRichTextProperties_GetPropertyLong: {
     parameters: ["pointer", "pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxRichTextProperties_GetPropertyBool: {
     parameters: ["pointer", "pointer"],
@@ -43656,7 +44176,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRichTextProperties_SetPropertyLong: {
-    parameters: ["pointer", "pointer", "i64"],
+    parameters: ["pointer", "pointer", "c_long"],
     result: "void",
   },
   wxRichTextProperties_SetPropertyBool: {
@@ -43972,12 +44492,12 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxTextAttrBorder_SetColourLong: {
-    parameters: ["pointer", "u64"],
+    parameters: ["pointer", "c_ulong"],
     result: "void",
   },
   wxTextAttrBorder_GetColourLong: {
     parameters: ["pointer"],
-    result: "u64",
+    result: "c_ulong",
   },
   wxTextAttrBorder_SetWidth: {
     parameters: ["pointer", "i32", "i32"],
@@ -44016,7 +44536,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxTextAttrBorders_SetColourLong: {
-    parameters: ["pointer", "u64"],
+    parameters: ["pointer", "c_ulong"],
     result: "void",
   },
   wxTextAttrBorders_SetWidth: {
@@ -44204,7 +44724,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRichTextObject_SetRange: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "void",
   },
   wxRichTextObject_GetAttributes: {
@@ -44224,7 +44744,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRichTextObject_GetTextForRange: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "pointer",
   },
   wxRichTextObject_IsComposite: {
@@ -44288,7 +44808,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxRichTextObject_CalculateRange: {
-    parameters: ["pointer", "i64", "pointer"],
+    parameters: ["pointer", "c_long", "pointer"],
     result: "void",
   },
   wxRichTextObject_CanEditProperties: {
@@ -44392,7 +44912,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxRichTextCompositeObject_GetChildAtPosition: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxRichTextCompositeObject_AppendChild: {
@@ -44436,7 +44956,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxRichTextParagraph_FindObjectAtPosition: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxRichTextParagraph_GetBulletText: {
@@ -44448,8 +44968,8 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxRichTextParagraph_GetFirstLineBreakPosition: {
-    parameters: ["pointer", "i64"],
-    result: "i64",
+    parameters: ["pointer", "c_long"],
+    result: "c_long",
   },
   wxRichTextParagraph_GetImpactedByFloatingObjects: {
     parameters: ["pointer"],
@@ -44460,7 +44980,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRichTextParagraph_InsertText: {
-    parameters: ["pointer", "i64", "pointer"],
+    parameters: ["pointer", "c_long", "pointer"],
     result: "i32",
   },
   wxRichTextParagraph_ClearDefaultTabs: {
@@ -44492,15 +45012,15 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRichTextPlainText_GetFirstLineBreakPosition: {
-    parameters: ["pointer", "i64"],
-    result: "i64",
+    parameters: ["pointer", "c_long"],
+    result: "c_long",
   },
   wxRichTextParagraphLayoutBox_Create: {
     parameters: ["pointer"],
     result: "pointer",
   },
   wxRichTextParagraphLayoutBox_GetLeafObjectAtPosition: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxRichTextParagraphLayoutBox_Delete: {
@@ -44532,19 +45052,19 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxRichTextParagraphLayoutBox_DeleteRange: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "i32",
   },
   wxRichTextParagraphLayoutBox_SetStyle: {
-    parameters: ["pointer", "i64", "i64", "pointer", "i32"],
+    parameters: ["pointer", "c_long", "c_long", "pointer", "i32"],
     result: "i32",
   },
   wxRichTextParagraphLayoutBox_GetStyle: {
-    parameters: ["pointer", "i64", "pointer"],
+    parameters: ["pointer", "c_long", "pointer"],
     result: "i32",
   },
   wxRichTextParagraphLayoutBox_GetUncombinedStyle: {
-    parameters: ["pointer", "i64", "pointer"],
+    parameters: ["pointer", "c_long", "pointer"],
     result: "i32",
   },
   wxRichTextParagraphLayoutBox_GetParagraphCount: {
@@ -44552,19 +45072,19 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxRichTextParagraphLayoutBox_GetParagraphText: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxRichTextParagraphLayoutBox_GetParagraphLength: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "i32",
   },
   wxRichTextParagraphLayoutBox_XYToPosition: {
-    parameters: ["pointer", "i64", "i64"],
-    result: "i64",
+    parameters: ["pointer", "c_long", "c_long"],
+    result: "c_long",
   },
   wxRichTextParagraphLayoutBox_PositionToXY: {
-    parameters: ["pointer", "i64", "pointer", "pointer"],
+    parameters: ["pointer", "c_long", "pointer", "pointer"],
     result: "i32",
   },
   wxRichTextParagraphLayoutBox_SetDefaultStyle: {
@@ -44624,7 +45144,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxRichTextParagraphLayoutBox_GetLineAtPosition: {
-    parameters: ["pointer", "i64", "i32"],
+    parameters: ["pointer", "c_long", "i32"],
     result: "pointer",
   },
   wxRichTextParagraphLayoutBox_GetLineAtYPosition: {
@@ -44636,24 +45156,24 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxRichTextParagraphLayoutBox_GetLineForVisibleLineNumber: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxRichTextParagraphLayoutBox_GetLineSizeAtPosition: {
-    parameters: ["pointer", "i64", "i32"],
+    parameters: ["pointer", "c_long", "i32"],
     result: "pointer",
   },
   wxRichTextParagraphLayoutBox_GetParagraphAtLine: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxRichTextParagraphLayoutBox_GetParagraphAtPosition: {
-    parameters: ["pointer", "i64", "i32"],
+    parameters: ["pointer", "c_long", "i32"],
     result: "pointer",
   },
   wxRichTextParagraphLayoutBox_GetVisibleLineNumber: {
-    parameters: ["pointer", "i64", "i32", "i32"],
-    result: "i64",
+    parameters: ["pointer", "c_long", "i32", "i32"],
+    result: "c_long",
   },
   wxRichTextBox_Create: {
     parameters: ["pointer"],
@@ -44696,11 +45216,11 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxRichTextTable_GetCellAtPosition: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxRichTextTable_GetCellRowColumnPosition: {
-    parameters: ["pointer", "i64", "pointer", "pointer"],
+    parameters: ["pointer", "c_long", "pointer", "pointer"],
     result: "i32",
   },
   wxRichTextTable_GetFocusedCell: {
@@ -45028,7 +45548,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRichTextBuffer_DeleteRange: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "i32",
   },
   wxRichTextBuffer_GetRange: {
@@ -45308,7 +45828,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxRichTextBuffer_PasteFromClipboard: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "i32",
   },
   wxRichTextBuffer_CleanUpDrawingHandlers: {
@@ -45489,10 +46009,10 @@ export const lib = dlopen("kwxFFI", {
   },
   wxRichTextEvent_GetPosition: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxRichTextEvent_SetPosition: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxRichTextEvent_GetFlags: {
@@ -45524,7 +46044,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRichTextEvent_SetRange: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "void",
   },
   wxRichTextEvent_GetCharacter: {
@@ -45624,7 +46144,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRichTextCtrl_SetSelectionRange: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "void",
   },
   wxRichTextCtrl_GetInternalSelectionRange: {
@@ -45632,19 +46152,19 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRichTextCtrl_SetInternalSelectionRange: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "void",
   },
   wxRichTextCtrl_SelectWord: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "i32",
   },
   wxRichTextCtrl_GetDelayedLayoutThreshold: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxRichTextCtrl_SetDelayedLayoutThreshold: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxRichTextCtrl_GetFullLayoutRequired: {
@@ -45657,10 +46177,10 @@ export const lib = dlopen("kwxFFI", {
   },
   wxRichTextCtrl_GetFullLayoutSavedPosition: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxRichTextCtrl_SetFullLayoutSavedPosition: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxRichTextCtrl_GetCaretAtLineStart: {
@@ -45772,19 +46292,19 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxRichTextCtrl_DeleteRange: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "i32",
   },
   wxRichTextCtrl_SetStyleEx: {
-    parameters: ["pointer", "i64", "i64", "pointer", "i32"],
+    parameters: ["pointer", "c_long", "c_long", "pointer", "i32"],
     result: "i32",
   },
   wxRichTextCtrl_GetUncombinedStyle: {
-    parameters: ["pointer", "i64", "pointer"],
+    parameters: ["pointer", "c_long", "pointer"],
     result: "i32",
   },
   wxRichTextCtrl_GetStyleForRange: {
-    parameters: ["pointer", "i64", "i64", "pointer"],
+    parameters: ["pointer", "c_long", "c_long", "pointer"],
     result: "i32",
   },
   wxRichTextCtrl_BeginStyle: {
@@ -45824,19 +46344,19 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxRichTextCtrl_SetListStyle: {
-    parameters: ["pointer", "i64", "i64", "pointer", "i32", "i32", "i32"],
+    parameters: ["pointer", "c_long", "c_long", "pointer", "i32", "i32", "i32"],
     result: "i32",
   },
   wxRichTextCtrl_ClearListStyle: {
-    parameters: ["pointer", "i64", "i64", "i32"],
+    parameters: ["pointer", "c_long", "c_long", "i32"],
     result: "i32",
   },
   wxRichTextCtrl_NumberList: {
-    parameters: ["pointer", "i64", "i64", "pointer", "i32", "i32", "i32"],
+    parameters: ["pointer", "c_long", "c_long", "pointer", "i32", "i32", "i32"],
     result: "i32",
   },
   wxRichTextCtrl_PromoteList: {
-    parameters: ["pointer", "i32", "i64", "i64", "pointer", "i32", "i32"],
+    parameters: ["pointer", "i32", "c_long", "c_long", "pointer", "i32", "i32"],
     result: "i32",
   },
   wxRichTextCtrl_ApplyStyle: {
@@ -45844,7 +46364,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxRichTextCtrl_MoveCaret: {
-    parameters: ["pointer", "i64", "i32"],
+    parameters: ["pointer", "c_long", "i32"],
     result: "i32",
   },
   wxRichTextCtrl_MoveRight: {
@@ -45961,10 +46481,10 @@ export const lib = dlopen("kwxFFI", {
   },
   wxRichTextCtrl_GetSelectionAnchor: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxRichTextCtrl_SetSelectionAnchor: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxRichTextCtrl_GetSelectionAnchorObject: {
@@ -45988,16 +46508,16 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxRichTextCtrl_SetCaretPosition: {
-    parameters: ["pointer", "i64", "i32"],
+    parameters: ["pointer", "c_long", "i32"],
     result: "void",
   },
   wxRichTextCtrl_GetAdjustedCaretPosition: {
-    parameters: ["pointer", "i64"],
-    result: "i64",
+    parameters: ["pointer", "c_long"],
+    result: "c_long",
   },
   wxRichTextCtrl_GetCaretPosition: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxRichTextCtrl_SetMargins: {
     parameters: ["pointer", "i32", "i32"],
@@ -46005,15 +46525,15 @@ export const lib = dlopen("kwxFFI", {
   },
   wxRichTextCtrl_FindNextWordPosition: {
     parameters: ["pointer", "i32"],
-    result: "i64",
+    result: "c_long",
   },
   wxRichTextCtrl_IsPositionVisible: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "i32",
   },
   wxRichTextCtrl_GetFirstVisiblePosition: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxRichTextCtrl_GetFirstVisiblePoint: {
     parameters: ["pointer", "pointer", "pointer"],
@@ -46125,10 +46645,10 @@ export const lib = dlopen("kwxFFI", {
   },
   wxRichTextCtrl_GetCaretPositionForDefaultStyle: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxRichTextCtrl_SetCaretPositionForDefaultStyle: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxRichTextCtrl_IsDefaultStyleShowing: {
@@ -46160,19 +46680,19 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRichTextCtrl_GetVisibleLineForCaretPosition: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxRichTextCtrl_MoveCaretBack: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxRichTextCtrl_MoveCaretForward: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxRichTextCtrl_PositionToCoords: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxRichTextCtrl_Invalidate: {
@@ -46208,7 +46728,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxRichTextCtrl_ExtendSelection: {
-    parameters: ["pointer", "i64", "i64", "i32"],
+    parameters: ["pointer", "c_long", "c_long", "i32"],
     result: "i32",
   },
   wxRichTextCtrl_KeyboardNavigate: {
@@ -46264,15 +46784,15 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRichTextCtrl_GetRange: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "pointer",
   },
   wxRichTextCtrl_GetLineLength: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "i32",
   },
   wxRichTextCtrl_GetLineText: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxRichTextCtrl_GetNumberOfLines: {
@@ -46304,7 +46824,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRichTextCtrl_SetSelection: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "void",
   },
   wxRichTextCtrl_SelectAll: {
@@ -46321,14 +46841,14 @@ export const lib = dlopen("kwxFFI", {
   },
   wxRichTextCtrl_GetInsertionPoint: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxRichTextCtrl_GetLastPosition: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxRichTextCtrl_SetInsertionPoint: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxRichTextCtrl_SetInsertionPointEnd: {
@@ -46348,11 +46868,11 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRichTextCtrl_Replace: {
-    parameters: ["pointer", "i64", "i64", "pointer"],
+    parameters: ["pointer", "c_long", "c_long", "pointer"],
     result: "void",
   },
   wxRichTextCtrl_Remove: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "void",
   },
   wxRichTextCtrl_LoadFile: {
@@ -46420,11 +46940,11 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxRichTextCtrl_SetStyle: {
-    parameters: ["pointer", "i64", "i64", "pointer"],
+    parameters: ["pointer", "c_long", "c_long", "pointer"],
     result: "i32",
   },
   wxRichTextCtrl_GetStyle: {
-    parameters: ["pointer", "i64", "pointer"],
+    parameters: ["pointer", "c_long", "pointer"],
     result: "i32",
   },
   wxRichTextCtrl_SetDefaultStyle: {
@@ -46440,19 +46960,19 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxRichTextCtrl_SetFontStyle: {
-    parameters: ["pointer", "i64", "i64", "pointer"],
+    parameters: ["pointer", "c_long", "c_long", "pointer"],
     result: "i32",
   },
   wxRichTextCtrl_XYToPosition: {
-    parameters: ["pointer", "i64", "i64"],
-    result: "i64",
+    parameters: ["pointer", "c_long", "c_long"],
+    result: "c_long",
   },
   wxRichTextCtrl_PositionToXY: {
-    parameters: ["pointer", "i64", "pointer", "pointer"],
+    parameters: ["pointer", "c_long", "pointer", "pointer"],
     result: "i32",
   },
   wxRichTextCtrl_ShowPosition: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxRichTextCtrl_SetReadOnly: {
@@ -46472,7 +46992,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRichTextCtrl_ScrollIntoView: {
-    parameters: ["pointer", "i64", "i32"],
+    parameters: ["pointer", "c_long", "i32"],
     result: "void",
   },
   wxRichTextCtrl_BeginBold: {
@@ -46804,7 +47324,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxSymbolPickerDialog_Create: {
-    parameters: ["pointer", "pointer", "pointer", "pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "pointer", "pointer", "pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxSymbolPickerDialog_Delete: {
@@ -46884,7 +47404,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxRichTextFormattingDialog_Create: {
-    parameters: ["i64", "pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["c_long", "pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxRichTextFormattingDialog_Delete: {
@@ -46892,7 +47412,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRichTextFormattingDialog_GetStyle: {
-    parameters: ["pointer", "pointer", "i64", "i64"],
+    parameters: ["pointer", "pointer", "c_long", "c_long"],
     result: "i32",
   },
   wxRichTextFormattingDialog_SetStyle: {
@@ -46916,7 +47436,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxRichTextFormattingDialog_ApplyStyle: {
-    parameters: ["pointer", "pointer", "i64", "i64", "i32"],
+    parameters: ["pointer", "pointer", "c_long", "c_long", "i32"],
     result: "i32",
   },
   wxRichTextFormattingDialog_ApplyStyleToCtrl: {
@@ -47008,7 +47528,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRichTextStyleOrganiserDialog_Create: {
-    parameters: ["i32", "pointer", "pointer", "pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["i32", "pointer", "pointer", "pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxRichTextStyleOrganiserDialog_Delete: {
@@ -47076,7 +47596,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxRichTextStyleListBox_Create: {
-    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxRichTextStyleListBox_Delete: {
@@ -47252,7 +47772,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRichTextStyleListCtrl_Create: {
-    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxRichTextStyleListCtrl_Delete: {
@@ -47300,7 +47820,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxRichTextStyleComboCtrl_Create: {
-    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxRichTextStyleComboCtrl_Delete: {
@@ -47332,7 +47852,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxRichTextObjectPropertiesDialog_Create: {
-    parameters: ["pointer", "pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxRichTextObjectPropertiesDialog_Delete: {
@@ -47392,7 +47912,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxRichTextRange_CreateRange: {
-    parameters: ["i64", "i64"],
+    parameters: ["c_long", "c_long"],
     result: "pointer",
   },
   wxRichTextRange_Delete: {
@@ -47400,7 +47920,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxRichTextRange_Contains: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "i32",
   },
   wxRichTextRange_FromInternal: {
@@ -47408,15 +47928,15 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxRichTextRange_SetEnd: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxRichTextRange_SetRange: {
-    parameters: ["pointer", "i64", "i64"],
+    parameters: ["pointer", "c_long", "c_long"],
     result: "void",
   },
   wxRichTextRange_SetStart: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxRichTextRange_Swap: {
@@ -47429,15 +47949,15 @@ export const lib = dlopen("kwxFFI", {
   },
   wxRichTextRange_GetStart: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxRichTextRange_GetEnd: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxRichTextRange_GetLength: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxTextAttrSize_Create: {
     parameters: [],
@@ -47516,12 +48036,12 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   kwxRichTextCtrl_SetLockId: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   kwxRichTextCtrl_GetLockId: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   kwxRichTextCtrl_BeginLock: {
     parameters: ["pointer"],
@@ -47856,7 +48376,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxTextUrlEvent_Create: {
-    parameters: ["i32", "pointer", "i64", "i64"],
+    parameters: ["i32", "pointer", "c_long", "c_long"],
     result: "pointer",
   },
   wxTextUrlEvent_Delete: {
@@ -47869,11 +48389,11 @@ export const lib = dlopen("kwxFFI", {
   },
   wxTextUrlEvent_GetURLStart: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxTextUrlEvent_GetURLEnd: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxTextUrlEvent_GetString: {
     parameters: ["pointer"],
@@ -47909,10 +48429,10 @@ export const lib = dlopen("kwxFFI", {
   },
   wxThreadEvent_GetExtraLong: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxThreadEvent_SetExtraLong: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxSplitterEvent_Create: {
@@ -48362,6 +48882,18 @@ export const lib = dlopen("kwxFFI", {
   wxSingleChoiceDialog_GetSelectionData: {
     parameters: ["pointer"],
     result: "pointer",
+  },
+  wxHelpController_Create: {
+    parameters: ["pointer"],
+    result: "pointer",
+  },
+  wxHelpController_CreateDefault: {
+    parameters: [],
+    result: "pointer",
+  },
+  wxHelpController_Delete: {
+    parameters: ["pointer"],
+    result: "void",
   },
   wxHelpController_Initialize: {
     parameters: ["pointer", "pointer"],
@@ -49060,7 +49592,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxFileType_ExpandCommand: {
-    parameters: ["pointer", "pointer", "pointer"],
+    parameters: ["pointer", "pointer", "pointer", "pointer"],
     result: "pointer",
   },
   wxFileType_GetDescription: {
@@ -49085,11 +49617,11 @@ export const lib = dlopen("kwxFFI", {
   },
   wxFileType_GetOpenCommand: {
     parameters: ["pointer", "pointer", "pointer"],
-    result: "i32",
+    result: "pointer",
   },
   wxFileType_GetPrintCommand: {
     parameters: ["pointer", "pointer", "pointer"],
-    result: "i32",
+    result: "pointer",
   },
   wxFileType_SetCommand: {
     parameters: ["pointer", "pointer", "pointer", "i32"],
@@ -49488,7 +50020,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxThread_Sleep: {
-    parameters: ["u64"],
+    parameters: ["c_ulong"],
     result: "void",
   },
   wxThread_Delete: {
@@ -49529,7 +50061,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxThread_GetId: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxThread_SetPriority: {
     parameters: ["pointer", "i32"],
@@ -49546,6 +50078,14 @@ export const lib = dlopen("kwxFFI", {
   wxThread_SetOnExit: {
     parameters: ["pointer", "pointer"],
     result: "void",
+  },
+  wxThread_SetHookResult: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  wxThread_SetName: {
+    parameters: ["pointer", "pointer"],
+    result: "i32",
   },
   wxThread_GetKind: {
     parameters: ["pointer"],
@@ -49988,7 +50528,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   kwxConnection_CreateDefault: {
-    parameters: ["pointer"],
+    parameters: [],
     result: "pointer",
   },
   kwxConnection_Delete: {
@@ -50036,6 +50576,10 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   kwxConnection_SetOnStopAdvise: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  kwxConnection_SetHookResult: {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
@@ -50219,6 +50763,10 @@ export const lib = dlopen("kwxFFI", {
     parameters: ["pointer", "i32", "i32", "i32"],
     result: "pointer",
   },
+  kwxGridTable_SetHookResult: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
   kwxGridTable_SetOnGetTypeName: {
     parameters: ["pointer", "pointer"],
     result: "void",
@@ -50328,6 +50876,10 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   kwxGridTableBase_SetOnSetValueAsBool: {
+    parameters: ["pointer", "pointer"],
+    result: "void",
+  },
+  kwxGridTableBase_SetHookResult: {
     parameters: ["pointer", "pointer"],
     result: "void",
   },
@@ -50660,7 +51212,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxArrayString_CreateFromArray: {
-    parameters: ["i32"],
+    parameters: ["i32", "pointer"],
     result: "pointer",
   },
   wxArrayString_CreateCount: {
@@ -51048,12 +51600,12 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxAuiToolBarItem_SetUserData: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxAuiToolBarItem_GetUserData: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxAuiToolBarItem_SetAlignment: {
     parameters: ["pointer", "i32"],
@@ -51260,11 +51812,11 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxAuiToolBar_Create: {
-    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxAuiToolBar_CreateFromDefault: {
-    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "c_long"],
     result: "i32",
   },
   wxAuiToolBar_Delete: {
@@ -51272,12 +51824,12 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxAuiToolBar_SetWindowStyleFlag: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxAuiToolBar_GetWindowStyleFlag: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxAuiToolBar_SetArtProvider: {
     parameters: ["pointer", "pointer"],
@@ -51612,7 +52164,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxAuiNotebook_SetWindowStyleFlag: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxAuiNotebook_UnsplitAll: {
@@ -51620,11 +52172,11 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxAuiNotebook_Create: {
-    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxAuiNotebook_CreateFromDefault: {
-    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "pointer", "i32", "i32", "i32", "i32", "i32", "c_long"],
     result: "i32",
   },
   wxAuiNotebook_AddPageWithBitmap: {
@@ -54337,7 +54889,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxCommandEvent_GetExtraLong: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxCommandEvent_GetInt: {
     parameters: ["pointer"],
@@ -54368,7 +54920,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxCommandEvent_SetExtraLong: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxCommandEvent_SetInt: {
@@ -54500,7 +55052,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxContextHelpButton_Create: {
-    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "i32", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxContextMenuEvent_GetPosition: {
@@ -54657,7 +55209,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxDataFormat_GetFormatId: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxDataFormat_IsStandard: {
     parameters: ["pointer"],
@@ -54665,7 +55217,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxDataInputStream_Read16: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxDataInputStream_ReadDouble: {
     parameters: ["pointer"],
@@ -54693,7 +55245,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxDataInputStream_Read32: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxDataInputStream_Read32Buffer: {
     parameters: ["pointer", "pointer", "usize"],
@@ -54792,7 +55344,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxDataOutputStream_Write16: {
-    parameters: ["pointer", "i32"],
+    parameters: ["pointer", "u32"],
     result: "void",
   },
   wxDataOutputStream_WriteDouble: {
@@ -55016,7 +55568,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxAuiMDIChildFrame_CreateToolBar: {
-    parameters: ["pointer", "i64", "i32"],
+    parameters: ["pointer", "c_long", "i32"],
     result: "pointer",
   },
   wxAuiMDIChildFrame_SetTitle: {
@@ -56120,7 +56672,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxIcon_CreateLoad: {
-    parameters: ["pointer", "i64", "i32", "i32"],
+    parameters: ["pointer", "c_long", "i32", "i32"],
     result: "pointer",
   },
   wxIcon_Delete: {
@@ -56160,7 +56712,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxIcon_Load: {
-    parameters: ["pointer", "pointer", "i64", "i32", "i32"],
+    parameters: ["pointer", "pointer", "c_long", "i32", "i32"],
     result: "i32",
   },
   wxIcon_IsOk: {
@@ -56809,11 +57361,11 @@ export const lib = dlopen("kwxFFI", {
   },
   wxKeyEvent_GetRawKeyCode: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxKeyEvent_GetRawKeyFlags: {
     parameters: ["pointer"],
-    result: "i32",
+    result: "u32",
   },
   wxKeyEvent_GetUnicodeChar: {
     parameters: ["pointer"],
@@ -57064,27 +57616,27 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxListView_Focus: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxListView_GetFirstSelected: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxListView_GetFocusedItem: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxListView_GetNextSelected: {
-    parameters: ["pointer", "i64"],
-    result: "i64",
+    parameters: ["pointer", "c_long"],
+    result: "c_long",
   },
   wxListView_IsSelected: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "i32",
   },
   wxListView_Select: {
-    parameters: ["pointer", "i64", "i32"],
+    parameters: ["pointer", "c_long", "i32"],
     result: "void",
   },
   wxListView_SetColumnImage: {
@@ -57384,7 +57936,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxMirrorDC_Create: {
-    parameters: ["pointer"],
+    parameters: ["pointer", "i32"],
     result: "pointer",
   },
   wxMirrorDC_Delete: {
@@ -57452,7 +58004,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxNavigationKeyEvent_SetFlags: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxNavigationKeyEvent_SetFromTab: {
@@ -57596,7 +58148,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxVariantVector_AddLong: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "void",
   },
   wxVariantVector_AddBool: {
@@ -57612,7 +58164,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxDatePickerCtrl_Create: {
-    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxDatePickerCtrl_SetValue: {
@@ -57636,7 +58188,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxTimePickerCtrl_Create: {
-    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "i32", "pointer", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxTimePickerCtrl_SetValue: {
@@ -59028,7 +59580,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxSplashScreen_Create: {
-    parameters: ["pointer", "i64", "i32", "pointer", "i32", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "c_long", "i32", "pointer", "i32", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxSplashScreen_GetSplashWindow: {
@@ -59037,7 +59589,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxSplashScreen_GetSplashStyle: {
     parameters: ["pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxSplashScreen_GetTimeout: {
     parameters: ["pointer"],
@@ -59728,7 +60280,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxTextEntryDialog_Create: {
-    parameters: ["pointer", "pointer", "pointer", "pointer", "i64", "i32", "i32", "i32", "i32"],
+    parameters: ["pointer", "pointer", "pointer", "pointer", "c_long", "i32", "i32", "i32", "i32"],
     result: "pointer",
   },
   wxTextEntryDialog_SetHint: {
@@ -59752,11 +60304,11 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxTextEntryDialog_SetMaxLength: {
-    parameters: ["pointer", "u64"],
+    parameters: ["pointer", "c_ulong"],
     result: "void",
   },
   wxPasswordEntryDialog_Create: {
-    parameters: ["pointer", "pointer", "pointer", "pointer", "i64", "i32", "i32"],
+    parameters: ["pointer", "pointer", "pointer", "pointer", "c_long", "i32", "i32"],
     result: "pointer",
   },
   wxTextValidator_Create: {
@@ -60052,7 +60604,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxToolBarBase_OnRightClick: {
-    parameters: ["pointer", "i32", "i64", "i64"],
+    parameters: ["pointer", "i32", "c_long", "c_long"],
     result: "void",
   },
   wxToolBarBase_SetToggle: {
@@ -60101,6 +60653,22 @@ export const lib = dlopen("kwxFFI", {
   },
   wxTreeListItem_Unset: {
     parameters: ["pointer"],
+    result: "void",
+  },
+  wxTreeListItems_Create: {
+    parameters: [],
+    result: "pointer",
+  },
+  wxTreeListItems_Delete: {
+    parameters: ["pointer"],
+    result: "void",
+  },
+  wxTreeListItems_GetCount: {
+    parameters: ["pointer"],
+    result: "i32",
+  },
+  wxTreeListItems_Item: {
+    parameters: ["pointer", "i32", "pointer"],
     result: "void",
   },
   wxTreeListEvent_GetItem: {
@@ -60201,14 +60769,14 @@ export const lib = dlopen("kwxFFI", {
   },
   wxUpdateUIEvent_GetUpdateInterval: {
     parameters: [],
-    result: "i64",
+    result: "c_long",
   },
   wxUpdateUIEvent_ResetUpdateTime: {
     parameters: [],
     result: "void",
   },
   wxUpdateUIEvent_SetUpdateInterval: {
-    parameters: ["i64"],
+    parameters: ["c_long"],
     result: "void",
   },
   wxValidator_Create: {
@@ -60360,7 +60928,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxWizard_Create: {
-    parameters: ["pointer", "i32", "pointer", "pointer", "i32", "i32", "i32", "i32", "i64"],
+    parameters: ["pointer", "i32", "pointer", "pointer", "i32", "i32", "i32", "i32", "c_long"],
     result: "pointer",
   },
   wxWizard_GetCurrentPage: {
@@ -60408,7 +60976,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxWizard_Create2: {
-    parameters: ["pointer", "pointer", "i32", "pointer", "pointer", "i32", "i32", "i64"],
+    parameters: ["pointer", "pointer", "i32", "pointer", "pointer", "i32", "i32", "c_long"],
     result: "i32",
   },
   wxWizard_SetBitmap: {
@@ -60753,19 +61321,19 @@ export const lib = dlopen("kwxFFI", {
   },
   wxExecute: {
     parameters: ["pointer", "i32", "pointer", "pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxExecuteWithOutput: {
     parameters: ["pointer", "pointer", "i32", "pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxExecuteWithOutputAndError: {
     parameters: ["pointer", "pointer", "pointer", "i32", "pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxExecuteArgv: {
     parameters: ["i32", "pointer", "i32", "pointer", "pointer"],
-    result: "i64",
+    result: "c_long",
   },
   wxExecuteDDE: {
     parameters: ["pointer", "pointer", "pointer"],
@@ -60776,7 +61344,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxKill: {
-    parameters: ["i64", "i32", "pointer", "i32"],
+    parameters: ["c_long", "i32", "pointer", "i32"],
     result: "i32",
   },
   wxShell: {
@@ -60792,16 +61360,16 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxMilliSleep: {
-    parameters: ["u64"],
+    parameters: ["c_ulong"],
     result: "void",
   },
   wxMicroSleep: {
-    parameters: ["u64"],
+    parameters: ["c_ulong"],
     result: "void",
   },
   wxGetProcessId: {
     parameters: [],
-    result: "u64",
+    result: "c_ulong",
   },
   wxLaunchDefaultBrowser: {
     parameters: ["pointer", "i32"],
@@ -60888,7 +61456,7 @@ export const lib = dlopen("kwxFFI", {
     result: "i32",
   },
   wxGetStockLabel: {
-    parameters: ["i32", "i64"],
+    parameters: ["i32", "c_long"],
     result: "pointer",
   },
   wxGetStockAccelerator: {
@@ -61088,7 +61656,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxDirSelector: {
-    parameters: ["pointer", "pointer", "i64", "i32", "i32", "pointer"],
+    parameters: ["pointer", "pointer", "c_long", "i32", "i32", "pointer"],
     result: "pointer",
   },
   wxFileExists: {
@@ -61109,7 +61677,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxGetLocalTime: {
     parameters: [],
-    result: "i64",
+    result: "c_long",
   },
   wxGetPowerType: {
     parameters: [],
@@ -61289,7 +61857,7 @@ export const lib = dlopen("kwxFFI", {
   },
   wxStrtol: {
     parameters: ["pointer", "i32"],
-    result: "i64",
+    result: "c_long",
   },
   kwxBeginBusyCursor: {
     parameters: [],
@@ -61380,7 +61948,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxDragListItem: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxDragString: {
@@ -61404,7 +61972,7 @@ export const lib = dlopen("kwxFFI", {
     result: "pointer",
   },
   wxGenericDragListItem: {
-    parameters: ["pointer", "i64"],
+    parameters: ["pointer", "c_long"],
     result: "pointer",
   },
   wxGenericDragString: {
@@ -61440,8 +62008,8 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxGetNumberFromUser: {
-    parameters: ["pointer", "pointer", "pointer", "i64", "i64", "i64", "pointer", "i32", "i32"],
-    result: "i64",
+    parameters: ["pointer", "pointer", "pointer", "c_long", "c_long", "c_long", "pointer", "i32", "i32"],
+    result: "c_long",
   },
   wxGetPasswordFromUser: {
     parameters: ["pointer", "pointer", "pointer", "pointer", "pointer"],
@@ -61616,7 +62184,7 @@ export const lib = dlopen("kwxFFI", {
     result: "void",
   },
   wxLogSysErrorCode: {
-    parameters: ["u64", "pointer"],
+    parameters: ["c_ulong", "pointer"],
     result: "void",
   },
   wxLogStatus: {
@@ -63119,6 +63687,8 @@ export const lib = dlopen("kwxFFI", {
   expwxID_PREVIEW_LAST: { parameters: [], result: "i32" },
   expwxID_PREVIEW_GOTO: { parameters: [], result: "i32" },
   expwxHF_TOOLBAR: { parameters: [], result: "i32" },
+  expwxHELP_SEARCH_INDEX: { parameters: [], result: "i32" },
+  expwxHELP_SEARCH_ALL: { parameters: [], result: "i32" },
   expwxHF_CONTENTS: { parameters: [], result: "i32" },
   expwxHF_INDEX: { parameters: [], result: "i32" },
   expwxHF_SEARCH: { parameters: [], result: "i32" },
@@ -64448,6 +65018,14 @@ export const lib = dlopen("kwxFFI", {
   expwxPD_ESTIMATED_TIME: { parameters: [], result: "i32" },
   expwxPD_REMAINING_TIME: { parameters: [], result: "i32" },
   expwxPD_SMOOTH: { parameters: [], result: "i32" },
+  expwxPGEditor_TextCtrl: { parameters: [], result: "pointer" },
+  expwxPGEditor_Choice: { parameters: [], result: "pointer" },
+  expwxPGEditor_ComboBox: { parameters: [], result: "pointer" },
+  expwxPGEditor_TextCtrlAndButton: { parameters: [], result: "pointer" },
+  expwxPGEditor_ChoiceAndButton: { parameters: [], result: "pointer" },
+  expwxPGEditor_CheckBox: { parameters: [], result: "pointer" },
+  expwxPGEditor_SpinCtrl: { parameters: [], result: "pointer" },
+  expwxPGEditor_DatePickerCtrl: { parameters: [], result: "pointer" },
   expwxPG_ARRAY_DELIMITER: { parameters: [], result: "pointer" },
   expwxPG_ATTR_AUTOCOMPLETE: { parameters: [], result: "pointer" },
   expwxPG_ATTR_DEFAULT_VALUE: { parameters: [], result: "pointer" },
@@ -65113,6 +65691,8 @@ export const lib = dlopen("kwxFFI", {
   expwxRGN_DIFF: { parameters: [], result: "i32" },
   expwxRGN_OR: { parameters: [], result: "i32" },
   expwxRGN_XOR: { parameters: [], result: "i32" },
+  expwxRendererVersion_Current_Age: { parameters: [], result: "i32" },
+  expwxRendererVersion_Current_Version: { parameters: [], result: "i32" },
   expwxRichTextStyleOrganiserDialog_ID_RICHTEXTSTYLEORGANISERDIALOG: { parameters: [], result: "i32" },
   expwxRichTextStyleOrganiserDialog_ID_RICHTEXTSTYLEORGANISERDIALOG_APPLY: { parameters: [], result: "i32" },
   expwxRichTextStyleOrganiserDialog_ID_RICHTEXTSTYLEORGANISERDIALOG_CURRENT_STYLE: { parameters: [], result: "i32" },
@@ -65322,6 +65902,16 @@ export const lib = dlopen("kwxFFI", {
   expRIBBON_BAR_ALWAYS_SHOW_TABS: { parameters: [], result: "i32" },
   expRIBBON_BAR_SHOW_TOGGLE_BUTTON: { parameters: [], result: "i32" },
   expRIBBON_BAR_SHOW_HELP_BUTTON: { parameters: [], result: "i32" },
+  expRIBBON_BAR_PINNED: { parameters: [], result: "i32" },
+  expRIBBON_BAR_MINIMIZED: { parameters: [], result: "i32" },
+  expRIBBON_BAR_EXPANDED: { parameters: [], result: "i32" },
+  expwxBACKSTAGE_BUTTON_TILE: { parameters: [], result: "i32" },
+  expwxBACKSTAGE_BUTTON_WIDE: { parameters: [], result: "i32" },
+  expwxBACKSTAGE_BUTTON_CARD: { parameters: [], result: "i32" },
+  expwxBACKSTAGE_HEADING_TITLE: { parameters: [], result: "i32" },
+  expwxBACKSTAGE_HEADING_SECTION: { parameters: [], result: "i32" },
+  expwxBACKSTAGE_HIGHLIGHT_FLAT: { parameters: [], result: "i32" },
+  expwxBACKSTAGE_HIGHLIGHT_GLOSSY: { parameters: [], result: "i32" },
   expRIBBON_PANEL_DEFAULT_STYLE: { parameters: [], result: "i32" },
   expRIBBON_PANEL_NO_AUTO_MINIMISE: { parameters: [], result: "i32" },
   expRIBBON_PANEL_EXT_BUTTON: { parameters: [], result: "i32" },

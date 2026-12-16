@@ -22,11 +22,11 @@ export class wxGenericTreeCtrl extends wxTreeCtrlBase {
     return this._ptr;
   }
 
-  Create(parent: Pointer, id: number, x: number, y: number, width: number, height: number, style: bigint, validator: Pointer, name: string | Pointer): boolean {
+  CreateOnExisting(parent: Pointer, id: number, x: number, y: number, width: number, height: number, style: bigint, validator: Pointer, name: string | Pointer): boolean {
     let __s0: ReturnType<typeof createWxString> | null = null;
     try {
       if (typeof name === "string") __s0 = createWxString(name);
-      return (lib.symbols.wxGenericTreeCtrl_Create(this._ptr, parent, id, x, y, width, height, style, validator, __s0 ? __s0.ptr : (name as Pointer)) as number) !== 0;
+      return (lib.symbols.wxGenericTreeCtrl_CreateOnExisting(this._ptr, parent, id, x, y, width, height, style, validator, __s0 ? __s0.ptr : (name as Pointer)) as number) !== 0;
     } finally {
       __s0?.Delete();
     }
@@ -535,6 +535,24 @@ export class wxGenericTreeCtrl extends wxTreeCtrlBase {
     return (lib.symbols.wxGenericTreeCtrl_IsSystemThemeDisabled(this._ptr) as number) !== 0;
   }
 
+}
+
+export function createWxGenericTreeCtrlDefault(): wxGenericTreeCtrl | null {
+    const rawPtr = lib.symbols.wxGenericTreeCtrl_CreateDefault();
+    if (rawPtr === null) return null;
+    return new wxGenericTreeCtrl(rawPtr);
+}
+
+export function createWxGenericTreeCtrl(parent: Pointer, id: number, x: number, y: number, width: number, height: number, style: bigint, validator: Pointer, name: string | Pointer): wxGenericTreeCtrl | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof name === "string") __s0 = createWxString(name);
+      const rawPtr = lib.symbols.wxGenericTreeCtrl_Create(parent, id, x, y, width, height, style, validator, __s0 ? __s0.ptr : (name as Pointer));
+      if (rawPtr === null) return null;
+      return new wxGenericTreeCtrl(rawPtr);
+    } finally {
+      __s0?.Delete();
+    }
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

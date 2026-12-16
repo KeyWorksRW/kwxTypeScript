@@ -32,6 +32,10 @@ export class kwxGridTable extends wxGridTableBase {
     return lib.symbols.kwxGridTable_SendTableMessage(this._ptr, id, val1, val2);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxGridTable_SetHookResult(this._ptr, result);
+  }
+
   override SetOnGetTypeName(pFunction: Pointer): void {
     lib.symbols.kwxGridTable_SetOnGetTypeName(this._ptr, pFunction);
   }

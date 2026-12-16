@@ -19,6 +19,16 @@ export class wxGBSpan {
     return this._ptr;
   }
 
+  Delete(): void {
+    if (this._disposed || this._borrowed) return;
+    this._disposed = true;
+    lib.symbols.wxGBSpan_Delete(this._ptr);
+  }
+
+  [Symbol.dispose](): void {
+    this.Delete();
+  }
+
   GetRowspan(): number {
     return lib.symbols.wxGBSpan_GetRowspan(this._ptr);
   }

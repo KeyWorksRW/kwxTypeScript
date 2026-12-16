@@ -115,6 +115,12 @@ export class wxBestHelpController extends wxHelpControllerBase {
 
 }
 
+export function createWxBestHelpControllerDefault(parentWindow: Pointer, style: number): wxBestHelpController | null {
+    const rawPtr = lib.symbols.wxBestHelpController_CreateDefault(parentWindow, style);
+    if (rawPtr === null) return null;
+    return new wxBestHelpController(rawPtr);
+}
+
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */
 export function wrapWxBestHelpController(ptr: Pointer): wxBestHelpController {
     return new wxBestHelpController(ptr, true);

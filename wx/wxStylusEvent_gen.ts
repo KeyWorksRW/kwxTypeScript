@@ -70,6 +70,18 @@ export class wxStylusEvent extends wxEvent {
 
 }
 
+export function createWxStylusEventDefault(winid: number, type_: number): wxStylusEvent | null {
+    const rawPtr = lib.symbols.wxStylusEvent_CreateDefault(winid, type_);
+    if (rawPtr === null) return null;
+    return new wxStylusEvent(rawPtr);
+}
+
+export function createWxStylusEvent(event: Pointer): wxStylusEvent | null {
+    const rawPtr = lib.symbols.wxStylusEvent_Create(event);
+    if (rawPtr === null) return null;
+    return new wxStylusEvent(rawPtr);
+}
+
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */
 export function wrapWxStylusEvent(ptr: Pointer): wxStylusEvent {
     return new wxStylusEvent(ptr, true);

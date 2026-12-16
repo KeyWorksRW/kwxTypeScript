@@ -87,6 +87,17 @@ set(KWXFFI_BUILD_SHARED OFF CACHE BOOL "Build kwxFFI as a static library" FORCE)
 set(wxBUILD_SHARED OFF CACHE BOOL "Build wxWidgets as static libraries" FORCE)
 set(wxBUILD_USE_STATIC_RUNTIME OFF CACHE BOOL "Use the dynamically linked CRT" FORCE)
 
+# ###################### Prebuilt kwxFFI + wxWidgets bundle #######################
+# Use the published prebuilt bundle instead of fetching and compiling them from
+# source. Set to OFF to build from source, or to the path of an already-extracted
+# bundle to skip the download. No bundle is published for macOS or Linux, so the
+# default is ON only on Windows.
+if(WIN32)
+    option(KWXFFI_USE_PREBUILT "Use the prebuilt kwxFFI + wxWidgets bundle" ON)
+else()
+    option(KWXFFI_USE_PREBUILT "Use the prebuilt kwxFFI + wxWidgets bundle" OFF)
+endif()
+
 # ###################### QuickJS-ng via FetchContent #######################
 include(FetchContent)
 
@@ -113,16 +124,34 @@ FetchContent_MakeAvailable(quickjs)
 message(NOTICE "QuickJS-ng has been fetched and configured.")
 message(STATUS "QuickJS-ng sources: ${quickjs_SOURCE_DIR}")
 
+#-----------------------------------------------------------------------------
+# Download the prebuilt bundle for this toolchain lane when KWXFFI_USE_PREBUILT
+# is the boolean ON (the default on Windows) rather than a path to an extracted
+# bundle.
+#-----------------------------------------------------------------------------
+if(KWXFFI_USE_PREBUILT MATCHES "^([Oo][Nn]|[Tt][Rr][Uu][Ee]|[Yy][Ee][Ss]|1)$")
+    if(MSVC OR CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC")
+        set(kwxffi_prebuilt_lane win-msvc)
+    else()
+        set(kwxffi_prebuilt_lane win-clang)
+    endif()
+    message(STATUS "Downloading prebuilt kwxFFI bundle (${kwxffi_prebuilt_lane}) ...")
+    FetchContent_Declare(kwxffi_prebuilt
+        URL https://github.com/KeyWorksRW/kwxFFI/releases/download/kwxffi-${kwxffi_prebuilt_lane}-latest/kwxffi-${kwxffi_prebuilt_lane}-Release.tar.xz
+        DOWNLOAD_NO_PROGRESS TRUE
+    )
+    FetchContent_MakeAvailable(kwxffi_prebuilt)
+    set(KWXFFI_USE_PREBUILT "${kwxffi_prebuilt_SOURCE_DIR}" CACHE PATH
+        "Extracted prebuilt kwxFFI + wxWidgets tree" FORCE)
+endif()
+
 # ###################### kwxFFI/wxWidgets via FetchContent #######################
 # kwxFFI itself fetches wxWidgets statically as a sub-dependency.
 message(STATUS "Fetching kwxFFI and wxWidgets (this may take awhile) ...")
 
 FetchContent_Declare(
     kwxFFI
-    # TEMPORARY: use the local sibling checkout so source changes show up immediately.
-    # Restore the GIT_REPOSITORY line below to fetch from GitHub again.
-    # GIT_REPOSITORY https://github.com/KeyWorksRW/kwxFFI.git
-    SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../kwxFFI
+    GIT_REPOSITORY https://github.com/KeyWorksRW/kwxFFI.git
     GIT_TAG origin/main
     GIT_SHALLOW TRUE
     UPDATE_DISCONNECTED FALSE
@@ -178,19 +207,24 @@ target_compile_features(kwx_binding_gen PRIVATE cxx_std_23)
 set(KWX_GENERATED_DIR ${CMAKE_CURRENT_BINARY_DIR}/generated/$<CONFIG>)
 set(KWX_FFI_GEN_TS ${CMAKE_CURRENT_SOURCE_DIR}/wx/kwx_ffi_gen.ts)
 set(KWX_APP_GEN_TS ${CMAKE_CURRENT_SOURCE_DIR}/src/kwxApp.ts)
+set(KWX_HOOK_SHAPES_GEN_TS ${CMAKE_CURRENT_SOURCE_DIR}/wx/kwx_hook_shapes_gen.ts)
 
 add_custom_command(
     OUTPUT
         ${KWX_GENERATED_DIR}/bindings_gen.h
         ${KWX_GENERATED_DIR}/bindings_gen.cpp
+        ${KWX_GENERATED_DIR}/kwx_hook_thunks_gen.h
+        ${KWX_GENERATED_DIR}/kwx_hook_thunks_gen.cpp
     COMMAND kwx_binding_gen
         ${KWX_FFI_GEN_TS}
         ${KWX_APP_GEN_TS}
         ${KWX_GENERATED_DIR}
+        ${KWX_HOOK_SHAPES_GEN_TS}
     DEPENDS
         kwx_binding_gen
         ${KWX_FFI_GEN_TS}
         ${KWX_APP_GEN_TS}
+        ${KWX_HOOK_SHAPES_GEN_TS}
     COMMENT "Generating kwxFFI native bindings"
     VERBATIM
 )
@@ -489,6 +523,7 @@ add_executable(kwxts
     ${KWX_TS_DIR}/src/wx_compat.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/wx/kwx_constants_table_gen.cpp
     ${KWX_GENERATED_DIR}/bindings_gen.cpp
+    ${KWX_GENERATED_DIR}/kwx_hook_thunks_gen.cpp
     ${KWX_HOST_RUNTIME_CPP}
     ${KWX_BYTECODE_DIR}/kwx_runtime_bytecode.c
     ${KWX_BYTECODE_DIR}/kwx_platform_bytecode.c
@@ -513,6 +548,17 @@ if(WIN32)
     target_link_libraries(kwxts PRIVATE
         advapi32 userenv ws2_32 ntdll bcrypt ole32 shell32
     )
+    if(KWXFFI_USE_PREBUILT)
+        # The bundle's wxWidgets archives are imported static targets with no
+        # link interface, so the Windows system libraries wxWidgets calls into
+        # must be listed explicitly. A source build inherits them from the
+        # wxWidgets CMake targets instead.
+        target_link_libraries(kwxts PRIVATE
+            gdiplus msimg32 comctl32 rpcrt4 winhttp shlwapi windowscodecs
+            uxtheme version wininet winmm oleaut32 comdlg32 winspool
+            opengl32
+        )
+    endif()
 elseif(APPLE)
     target_link_libraries(kwxts PRIVATE
         "-framework Security" "-framework CoreFoundation"
@@ -537,9 +583,15 @@ target_include_directories(kwxts PRIVATE ${kwxFFI_SOURCE_DIR}/include)
 # The wxWidgets include roots, mirroring build/_deps/kwxffi-src/CMakeLists.txt.
 target_include_directories(kwxts PRIVATE ${wxWidgets_SOURCE_DIR}/include)
 if(WIN32)
-    target_include_directories(kwxts PRIVATE
-        ${wxWidgets_BINARY_DIR}/lib/vc_x64_lib/mswu
-    )
+    if(KWXFFI_USE_PREBUILT)
+        target_include_directories(kwxts PRIVATE
+            ${WX_LIB_DIR}/mswu
+        )
+    else()
+        target_include_directories(kwxts PRIVATE
+            ${wxWidgets_BINARY_DIR}/lib/vc_x64_lib/mswu
+        )
+    endif()
 elseif(APPLE)
     target_include_directories(kwxts PRIVATE
         ${wxWidgets_BINARY_DIR}/lib/osx_cocoa-unicode-static

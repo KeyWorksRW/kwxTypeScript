@@ -25,6 +25,10 @@ export class kwxObject extends wxObject {
     lib.symbols.kwxObject_SetOnGetClassInfo(this._ptr, pFunction);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxObject_SetHookResult(this._ptr, result);
+  }
+
 }
 
 export function createKwxObject(pObject: Pointer): Pointer {

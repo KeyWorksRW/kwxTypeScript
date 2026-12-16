@@ -13,11 +13,11 @@ export class wxColourPickerCtrl extends wxPickerBase {
     return this._ptr;
   }
 
-  Create(parent: Pointer, id: number, col: Pointer, x: number, y: number, width: number, height: number, style: bigint, validator: Pointer, name: string | Pointer): boolean {
+  CreateOnExisting(parent: Pointer, id: number, col: Pointer, x: number, y: number, width: number, height: number, style: bigint, validator: Pointer, name: string | Pointer): boolean {
     let __s0: ReturnType<typeof createWxString> | null = null;
     try {
       if (typeof name === "string") __s0 = createWxString(name);
-      return (lib.symbols.wxColourPickerCtrl_Create(this._ptr, parent, id, col, x, y, width, height, style, validator, __s0 ? __s0.ptr : (name as Pointer)) as number) !== 0;
+      return (lib.symbols.wxColourPickerCtrl_CreateOnExisting(this._ptr, parent, id, col, x, y, width, height, style, validator, __s0 ? __s0.ptr : (name as Pointer)) as number) !== 0;
     } finally {
       __s0?.Delete();
     }
@@ -59,6 +59,24 @@ export class wxColourPickerCtrl extends wxPickerBase {
     lib.symbols.wxColourPickerCtrl_SetFocusIgnoringChildren(this._ptr);
   }
 
+}
+
+export function createWxColourPickerCtrlDefault(): wxColourPickerCtrl | null {
+    const rawPtr = lib.symbols.wxColourPickerCtrl_CreateDefault();
+    if (rawPtr === null) return null;
+    return new wxColourPickerCtrl(rawPtr);
+}
+
+export function createWxColourPickerCtrl(parent: Pointer, id: number, col: Pointer, x: number, y: number, width: number, height: number, style: bigint, validator: Pointer, name: string | Pointer): wxColourPickerCtrl | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof name === "string") __s0 = createWxString(name);
+      const rawPtr = lib.symbols.wxColourPickerCtrl_Create(parent, id, col, x, y, width, height, style, validator, __s0 ? __s0.ptr : (name as Pointer));
+      if (rawPtr === null) return null;
+      return new wxColourPickerCtrl(rawPtr);
+    } finally {
+      __s0?.Delete();
+    }
 }
 
 export function createWxColourPickerCtrlNew(parent: Pointer, id: number, col: Pointer, x: number, y: number, width: number, height: number, style: bigint): wxColourPickerCtrl | null {

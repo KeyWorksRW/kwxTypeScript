@@ -336,8 +336,8 @@ export class wxSizer extends wxObject {
     return (lib.symbols.wxSizer_ShowSizer(this._ptr, sizer, show ? 1 : 0, recursive ? 1 : 0) as number) !== 0;
   }
 
-  Show(sizer: Pointer, index: number, show: boolean): boolean {
-    return (lib.symbols.wxSizer_Show(this._ptr, sizer, index, show ? 1 : 0) as number) !== 0;
+  Show(index: number, show: boolean): boolean {
+    return (lib.symbols.wxSizer_Show(this._ptr, index, show ? 1 : 0) as number) !== 0;
   }
 
 }

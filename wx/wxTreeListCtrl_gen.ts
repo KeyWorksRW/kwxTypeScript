@@ -173,6 +173,14 @@ export class wxTreeListCtrl extends wxWindow {
     lib.symbols.wxTreeListCtrl_SetItemImage(this._ptr, item, closed, opened);
   }
 
+  SetImageList(imageList: Pointer): void {
+    lib.symbols.wxTreeListCtrl_SetImageList(this._ptr, imageList);
+  }
+
+  AssignImageList(imageList: Pointer): void {
+    lib.symbols.wxTreeListCtrl_AssignImageList(this._ptr, imageList);
+  }
+
   Expand(item: Pointer): void {
     lib.symbols.wxTreeListCtrl_Expand(this._ptr, item);
   }
@@ -187,6 +195,10 @@ export class wxTreeListCtrl extends wxWindow {
 
   GetSelection(result: Pointer): void {
     lib.symbols.wxTreeListCtrl_GetSelection(this._ptr, result);
+  }
+
+  GetSelections(selections: Pointer): number {
+    return lib.symbols.wxTreeListCtrl_GetSelections(this._ptr, selections);
   }
 
   Select(item: Pointer): void {

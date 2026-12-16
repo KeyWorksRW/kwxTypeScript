@@ -27,6 +27,12 @@ export class wxChildFocusEvent extends wxCommandEvent {
 
 }
 
+export function createWxChildFocusEventDefault(win: Pointer): wxChildFocusEvent | null {
+    const rawPtr = lib.symbols.wxChildFocusEvent_CreateDefault(win);
+    if (rawPtr === null) return null;
+    return new wxChildFocusEvent(rawPtr);
+}
+
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */
 export function wrapWxChildFocusEvent(ptr: Pointer): wxChildFocusEvent {
     return new wxChildFocusEvent(ptr, true);

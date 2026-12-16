@@ -13,6 +13,12 @@ export class wxBackstagePage extends wxScrolledWindow {
 
 }
 
+export function createWxBackstagePage(parent: Pointer): wxBackstagePage | null {
+    const rawPtr = lib.symbols.wxBackstagePage_Create(parent);
+    if (rawPtr === null) return null;
+    return new wxBackstagePage(rawPtr);
+}
+
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */
 export function wrapWxBackstagePage(ptr: Pointer): wxBackstagePage {
     return new wxBackstagePage(ptr, true);

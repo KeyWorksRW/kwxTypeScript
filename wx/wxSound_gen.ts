@@ -48,6 +48,12 @@ export function createWxSound(fileName: string | Pointer, isResource: boolean): 
     }
 }
 
+export function createWxSoundFromData(size: bigint, data: Pointer): wxSound | null {
+    const rawPtr = lib.symbols.wxSound_CreateFromData(size, data);
+    if (rawPtr === null) return null;
+    return new wxSound(rawPtr);
+}
+
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */
 export function wrapWxSound(ptr: Pointer): wxSound {
     return new wxSound(ptr, true);

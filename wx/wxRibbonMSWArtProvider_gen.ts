@@ -252,6 +252,12 @@ export class wxRibbonMSWArtProvider extends wxRibbonArtProvider {
 
 }
 
+export function createWxRibbonMSWArtProviderDefault(set_colour_scheme: boolean): wxRibbonMSWArtProvider | null {
+    const rawPtr = lib.symbols.wxRibbonMSWArtProvider_CreateDefault(set_colour_scheme ? 1 : 0);
+    if (rawPtr === null) return null;
+    return new wxRibbonMSWArtProvider(rawPtr);
+}
+
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */
 export function wrapWxRibbonMSWArtProvider(ptr: Pointer): wxRibbonMSWArtProvider {
     return new wxRibbonMSWArtProvider(ptr, true);

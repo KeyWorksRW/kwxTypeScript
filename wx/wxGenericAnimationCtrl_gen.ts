@@ -18,11 +18,11 @@ export class wxGenericAnimationCtrl extends wxAnimationCtrlBase {
     lib.symbols.wxGenericAnimationCtrl_Init(this._ptr);
   }
 
-  Create(parent: Pointer, id: number, anim: Pointer, x: number, y: number, width: number, height: number, style: bigint, name: string | Pointer): boolean {
+  CreateOnExisting(parent: Pointer, id: number, anim: Pointer, x: number, y: number, width: number, height: number, style: bigint, name: string | Pointer): boolean {
     let __s0: ReturnType<typeof createWxString> | null = null;
     try {
       if (typeof name === "string") __s0 = createWxString(name);
-      return (lib.symbols.wxGenericAnimationCtrl_Create(this._ptr, parent, id, anim, x, y, width, height, style, __s0 ? __s0.ptr : (name as Pointer)) as number) !== 0;
+      return (lib.symbols.wxGenericAnimationCtrl_CreateOnExisting(this._ptr, parent, id, anim, x, y, width, height, style, __s0 ? __s0.ptr : (name as Pointer)) as number) !== 0;
     } finally {
       __s0?.Delete();
     }
@@ -100,6 +100,24 @@ export class wxGenericAnimationCtrl extends wxAnimationCtrlBase {
     return new wxBitmap(rawPtr, true);
   }
 
+}
+
+export function createWxGenericAnimationCtrlDefault(): wxGenericAnimationCtrl | null {
+    const rawPtr = lib.symbols.wxGenericAnimationCtrl_CreateDefault();
+    if (rawPtr === null) return null;
+    return new wxGenericAnimationCtrl(rawPtr);
+}
+
+export function createWxGenericAnimationCtrl(parent: Pointer, id: number, anim: Pointer, x: number, y: number, width: number, height: number, style: bigint, name: string | Pointer): wxGenericAnimationCtrl | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof name === "string") __s0 = createWxString(name);
+      const rawPtr = lib.symbols.wxGenericAnimationCtrl_Create(parent, id, anim, x, y, width, height, style, __s0 ? __s0.ptr : (name as Pointer));
+      if (rawPtr === null) return null;
+      return new wxGenericAnimationCtrl(rawPtr);
+    } finally {
+      __s0?.Delete();
+    }
 }
 
 export function createWxGenericAnimationCtrlCompatibleAnimation(): wxAnimation | null {

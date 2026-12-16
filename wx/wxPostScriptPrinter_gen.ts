@@ -36,6 +36,12 @@ export class wxPostScriptPrinter {
 
 }
 
+export function createWxPostScriptPrinterDefault(data: Pointer): wxPostScriptPrinter | null {
+    const rawPtr = lib.symbols.wxPostScriptPrinter_CreateDefault(data);
+    if (rawPtr === null) return null;
+    return new wxPostScriptPrinter(rawPtr);
+}
+
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */
 export function wrapWxPostScriptPrinter(ptr: Pointer): wxPostScriptPrinter {
     return new wxPostScriptPrinter(ptr, true);

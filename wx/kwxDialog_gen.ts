@@ -20,6 +20,10 @@ export class kwxDialog extends wxDialog {
     lib.symbols.kwxDialog_SetOnTransferDataToWindow(this._ptr, pFunction);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxDialog_SetHookResult(this._ptr, result);
+  }
+
 }
 
 export function createKwxDialog(pObject: Pointer, parent: Pointer, id: number, title: string | Pointer, x: number, y: number, width: number, height: number, style: bigint): kwxDialog | null {

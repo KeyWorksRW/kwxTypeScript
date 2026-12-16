@@ -33,6 +33,10 @@ export class kwxScrolledWindow extends wxScrolledWindow {
     lib.symbols.kwxScrolledWindow_SetOnShouldScrollToChildOnFocus(this._ptr, pFunction);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxScrolledWindow_SetHookResult(this._ptr, result);
+  }
+
   override SetOnScrollWindow(pFunction: Pointer): void {
     lib.symbols.kwxScrolledWindow_SetOnScrollWindow(this._ptr, pFunction);
   }

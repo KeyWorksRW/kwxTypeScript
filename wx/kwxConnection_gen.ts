@@ -46,12 +46,6 @@ export class kwxConnection extends wxConnection {
     lib.symbols.kwxConnection_Compress(this._ptr, enable);
   }
 
-  CreateDefault(): kwxConnection | null {
-    const rawPtr = lib.symbols.kwxConnection_CreateDefault(this._ptr);
-    if (rawPtr === null) return null;
-    return new kwxConnection(rawPtr, true);
-  }
-
   override Disconnect(): boolean {
     return (lib.symbols.kwxConnection_Disconnect(this._ptr) as number) !== 0;
   }
@@ -134,6 +128,10 @@ export class kwxConnection extends wxConnection {
     lib.symbols.kwxConnection_SetOnStopAdvise(this._ptr, pFunction);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxConnection_SetHookResult(this._ptr, result);
+  }
+
   StartAdvise(item: string | Pointer): boolean {
     let __s0: ReturnType<typeof createWxString> | null = null;
     try {
@@ -158,6 +156,12 @@ export class kwxConnection extends wxConnection {
 
 export function createKwxConnection(pObject: Pointer, buffer: Pointer, size: number): kwxConnection | null {
     const rawPtr = lib.symbols.kwxConnection_Create(pObject, buffer, size);
+    if (rawPtr === null) return null;
+    return new kwxConnection(rawPtr);
+}
+
+export function createKwxConnectionDefault(): kwxConnection | null {
+    const rawPtr = lib.symbols.kwxConnection_CreateDefault();
     if (rawPtr === null) return null;
     return new kwxConnection(rawPtr);
 }

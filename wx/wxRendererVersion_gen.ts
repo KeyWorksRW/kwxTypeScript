@@ -19,6 +19,30 @@ export class wxRendererVersion {
     return this._ptr;
   }
 
+  Delete(): void {
+    if (this._disposed || this._borrowed) return;
+    this._disposed = true;
+    lib.symbols.wxRendererVersion_Delete(this._ptr);
+  }
+
+  [Symbol.dispose](): void {
+    this.Delete();
+  }
+
+  GetVersion(): number {
+    return lib.symbols.wxRendererVersion_GetVersion(this._ptr);
+  }
+
+  GetAge(): number {
+    return lib.symbols.wxRendererVersion_GetAge(this._ptr);
+  }
+
+}
+
+export function createWxRendererVersion(version_: number, age_: number): wxRendererVersion | null {
+    const rawPtr = lib.symbols.wxRendererVersion_Create(version_, age_);
+    if (rawPtr === null) return null;
+    return new wxRendererVersion(rawPtr);
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

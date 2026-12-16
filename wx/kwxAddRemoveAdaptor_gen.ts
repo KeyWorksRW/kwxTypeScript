@@ -49,6 +49,10 @@ export class kwxAddRemoveAdaptor {
     lib.symbols.kwxAddRemoveAdaptor_SetOnRemove(this._ptr, pFunction);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxAddRemoveAdaptor_SetHookResult(this._ptr, result);
+  }
+
   SetItemsCtrl(ctrl: Pointer): void {
     lib.symbols.kwxAddRemoveAdaptor_SetItemsCtrl(this._ptr, ctrl);
   }

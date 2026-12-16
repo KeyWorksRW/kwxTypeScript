@@ -39,6 +39,12 @@ export class wxGridSizesInfo {
 
 }
 
+export function createWxGridSizesInfo(defSize: number, allSizes: Pointer): wxGridSizesInfo | null {
+    const rawPtr = lib.symbols.wxGridSizesInfo_Create(defSize, allSizes);
+    if (rawPtr === null) return null;
+    return new wxGridSizesInfo(rawPtr);
+}
+
 export function createWxGridSizesInfoDefault(): wxGridSizesInfo | null {
     const rawPtr = lib.symbols.wxGridSizesInfo_CreateDefault();
     if (rawPtr === null) return null;

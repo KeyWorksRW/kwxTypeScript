@@ -27,6 +27,12 @@ export class wxPowerEvent extends wxEvent {
 
 }
 
+export function createWxPowerEvent(evtType: number): wxPowerEvent | null {
+    const rawPtr = lib.symbols.wxPowerEvent_Create(evtType);
+    if (rawPtr === null) return null;
+    return new wxPowerEvent(rawPtr);
+}
+
 export function createWxPowerEventDefault(): wxPowerEvent | null {
     const rawPtr = lib.symbols.wxPowerEvent_CreateDefault();
     if (rawPtr === null) return null;

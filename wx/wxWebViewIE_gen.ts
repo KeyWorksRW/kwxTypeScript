@@ -13,13 +13,13 @@ export class wxWebViewIE extends wxWebView {
     return this._ptr;
   }
 
-  Create(parent: Pointer, id: number, url: string | Pointer, x: number, y: number, width: number, height: number, style: bigint, name: string | Pointer): boolean {
+  CreateOnExisting(parent: Pointer, id: number, url: string | Pointer, x: number, y: number, width: number, height: number, style: bigint, name: string | Pointer): boolean {
     let __s0: ReturnType<typeof createWxString> | null = null;
     let __s1: ReturnType<typeof createWxString> | null = null;
     try {
       if (typeof url === "string") __s0 = createWxString(url);
       if (typeof name === "string") __s1 = createWxString(name);
-      return (lib.symbols.wxWebViewIE_Create(this._ptr, parent, id, __s0 ? __s0.ptr : (url as Pointer), x, y, width, height, style, __s1 ? __s1.ptr : (name as Pointer)) as number) !== 0;
+      return (lib.symbols.wxWebViewIE_CreateOnExisting(this._ptr, parent, id, __s0 ? __s0.ptr : (url as Pointer), x, y, width, height, style, __s1 ? __s1.ptr : (name as Pointer)) as number) !== 0;
     } finally {
       __s1?.Delete();
       __s0?.Delete();
@@ -271,6 +271,27 @@ export class wxWebViewIE extends wxWebView {
     lib.symbols.wxWebViewIE_onEraseBg(this._ptr, value);
   }
 
+}
+
+export function createWxWebViewIEDefault(): wxWebViewIE | null {
+    const rawPtr = lib.symbols.wxWebViewIE_CreateDefault();
+    if (rawPtr === null) return null;
+    return new wxWebViewIE(rawPtr);
+}
+
+export function createWxWebViewIE(parent: Pointer, id: number, url: string | Pointer, x: number, y: number, width: number, height: number, style: bigint, name: string | Pointer): wxWebViewIE | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof url === "string") __s0 = createWxString(url);
+      if (typeof name === "string") __s1 = createWxString(name);
+      const rawPtr = lib.symbols.wxWebViewIE_Create(parent, id, __s0 ? __s0.ptr : (url as Pointer), x, y, width, height, style, __s1 ? __s1.ptr : (name as Pointer));
+      if (rawPtr === null) return null;
+      return new wxWebViewIE(rawPtr);
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

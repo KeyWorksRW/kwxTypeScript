@@ -69,6 +69,10 @@ export class kwxAppConsole extends wxAppConsole {
     lib.symbols.kwxAppConsole_SetOnRethrowStoredException(this._ptr, pFunction);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxAppConsole_SetHookResult(this._ptr, result);
+  }
+
   override SetOnCreateTraits(pFunction: Pointer): void {
     lib.symbols.kwxAppConsole_SetOnCreateTraits(this._ptr, pFunction);
   }

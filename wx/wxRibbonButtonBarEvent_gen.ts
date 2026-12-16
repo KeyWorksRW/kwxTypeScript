@@ -13,6 +13,16 @@ export class wxRibbonButtonBarEvent extends wxCommandEvent {
     return this._ptr;
   }
 
+  override Delete(): void {
+    if (this._disposed || this._borrowed) return;
+    this._disposed = true;
+    lib.symbols.wxRibbonButtonBarEvent_Delete(this._ptr);
+  }
+
+  override [Symbol.dispose](): void {
+    this.Delete();
+  }
+
   GetBar(): wxRibbonButtonBar | null {
     const rawPtr = lib.symbols.wxRibbonButtonBarEvent_GetBar(this._ptr);
     if (rawPtr === null) return null;
@@ -37,6 +47,12 @@ export class wxRibbonButtonBarEvent extends wxCommandEvent {
     lib.symbols.wxRibbonButtonBarEvent_SetButton(this._ptr, button);
   }
 
+}
+
+export function createWxRibbonButtonBarEvent(command_type: number, win_id: number, bar: Pointer, button: Pointer): wxRibbonButtonBarEvent | null {
+    const rawPtr = lib.symbols.wxRibbonButtonBarEvent_Create(command_type, win_id, bar, button);
+    if (rawPtr === null) return null;
+    return new wxRibbonButtonBarEvent(rawPtr);
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

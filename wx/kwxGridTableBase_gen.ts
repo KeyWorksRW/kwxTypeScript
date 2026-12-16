@@ -75,6 +75,10 @@ export class kwxGridTableBase {
     lib.symbols.kwxGridTableBase_SetOnSetValueAsBool(this._ptr, pFunction);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxGridTableBase_SetHookResult(this._ptr, result);
+  }
+
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

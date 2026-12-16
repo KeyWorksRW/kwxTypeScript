@@ -14,8 +14,8 @@ export class wxBackstage extends wxWindow {
     return this._ptr;
   }
 
-  Create(parent: Pointer, id: number): boolean {
-    return (lib.symbols.wxBackstage_Create(this._ptr, parent, id) as number) !== 0;
+  CreateOnExisting(parent: Pointer, id: number): boolean {
+    return (lib.symbols.wxBackstage_CreateOnExisting(this._ptr, parent, id) as number) !== 0;
   }
 
   AddButton(id: number, label: string | Pointer, icon: Pointer): boolean {
@@ -130,6 +130,18 @@ export class wxBackstage extends wxWindow {
     lib.symbols.wxBackstage_KeepWindowColours(this._ptr, window);
   }
 
+}
+
+export function createWxBackstageDefault(): wxBackstage | null {
+    const rawPtr = lib.symbols.wxBackstage_CreateDefault();
+    if (rawPtr === null) return null;
+    return new wxBackstage(rawPtr);
+}
+
+export function createWxBackstage(parent: Pointer, id: number): wxBackstage | null {
+    const rawPtr = lib.symbols.wxBackstage_Create(parent, id);
+    if (rawPtr === null) return null;
+    return new wxBackstage(rawPtr);
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

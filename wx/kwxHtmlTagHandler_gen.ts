@@ -30,6 +30,10 @@ export class kwxHtmlTagHandler extends wxHtmlTagHandler {
     lib.symbols.kwxHtmlTagHandler_SetOnHandleTag(this._ptr, pFunction);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxHtmlTagHandler_SetHookResult(this._ptr, result);
+  }
+
   SetSupportedTags(tags: string | Pointer): void {
     let __s0: ReturnType<typeof createWxString> | null = null;
     try {

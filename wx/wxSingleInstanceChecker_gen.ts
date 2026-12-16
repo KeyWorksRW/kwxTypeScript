@@ -30,23 +30,23 @@ export class wxSingleInstanceChecker {
     this.Delete();
   }
 
-  IsAnotherRunning(): boolean {
-    return (lib.symbols.wxSingleInstanceChecker_IsAnotherRunning(this._ptr) as number) !== 0;
-  }
-
-}
-
-export function createWxSingleInstanceChecker(pObject: Pointer, name: string | Pointer, path: string | Pointer): boolean {
+  Create(name: string | Pointer, path: string | Pointer): boolean {
     let __s0: ReturnType<typeof createWxString> | null = null;
     let __s1: ReturnType<typeof createWxString> | null = null;
     try {
       if (typeof name === "string") __s0 = createWxString(name);
       if (typeof path === "string") __s1 = createWxString(path);
-      return (lib.symbols.wxSingleInstanceChecker_Create(pObject, __s0 ? __s0.ptr : (name as Pointer), __s1 ? __s1.ptr : (path as Pointer)) as number) !== 0;
+      return (lib.symbols.wxSingleInstanceChecker_Create(this._ptr, __s0 ? __s0.ptr : (name as Pointer), __s1 ? __s1.ptr : (path as Pointer)) as number) !== 0;
     } finally {
       __s1?.Delete();
       __s0?.Delete();
     }
+  }
+
+  IsAnotherRunning(): boolean {
+    return (lib.symbols.wxSingleInstanceChecker_IsAnotherRunning(this._ptr) as number) !== 0;
+  }
+
 }
 
 export function createWxSingleInstanceCheckerDefault(): wxSingleInstanceChecker | null {

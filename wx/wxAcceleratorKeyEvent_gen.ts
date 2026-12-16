@@ -39,6 +39,12 @@ export class wxAcceleratorKeyEvent extends wxKeyEvent {
 
 }
 
+export function createWxAcceleratorKeyEvent(event: Pointer, command: number, menuItem: Pointer): wxAcceleratorKeyEvent | null {
+    const rawPtr = lib.symbols.wxAcceleratorKeyEvent_Create(event, command, menuItem);
+    if (rawPtr === null) return null;
+    return new wxAcceleratorKeyEvent(rawPtr);
+}
+
 export function createWxAcceleratorKeyEventDefault(): wxAcceleratorKeyEvent | null {
     const rawPtr = lib.symbols.wxAcceleratorKeyEvent_CreateDefault();
     if (rawPtr === null) return null;

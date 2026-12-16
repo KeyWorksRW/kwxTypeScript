@@ -115,6 +115,27 @@ export class wxMessageDialogBase extends wxDialog {
 
 }
 
+export function createWxMessageDialogBaseDefault(): wxMessageDialogBase | null {
+    const rawPtr = lib.symbols.wxMessageDialogBase_CreateDefault();
+    if (rawPtr === null) return null;
+    return new wxMessageDialogBase(rawPtr);
+}
+
+export function createWxMessageDialogBase(parent: Pointer, message: string | Pointer, caption: string | Pointer, style: bigint): wxMessageDialogBase | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof message === "string") __s0 = createWxString(message);
+      if (typeof caption === "string") __s1 = createWxString(caption);
+      const rawPtr = lib.symbols.wxMessageDialogBase_Create(parent, __s0 ? __s0.ptr : (message as Pointer), __s1 ? __s1.ptr : (caption as Pointer), style);
+      if (rawPtr === null) return null;
+      return new wxMessageDialogBase(rawPtr);
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
+}
+
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */
 export function wrapWxMessageDialogBase(ptr: Pointer): wxMessageDialogBase {
     return new wxMessageDialogBase(ptr, true);

@@ -29,6 +29,10 @@ export class kwxFileSystemHandler extends wxFileSystemHandler {
     lib.symbols.kwxFileSystemHandler_SetOnOpenFile(this._ptr, pFunction);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxFileSystemHandler_SetHookResult(this._ptr, result);
+  }
+
 }
 
 export function createKwxFileSystemHandler(pObject: Pointer): Pointer {

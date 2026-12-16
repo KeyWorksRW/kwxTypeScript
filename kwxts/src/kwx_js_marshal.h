@@ -217,6 +217,41 @@ private:
     return true;
 }
 
+// C's `long` is 32 bits on Win64 and 64 bits on LP64, so the value is converted at the
+// widest width and narrowed by the implicit conversion to the parameter's real type. A
+// fixed-width read would either truncate an LP64 value or leave the high half undefined.
+[[nodiscard]] inline bool arg_c_long(JSContext* ctx, JSValueConst value, long* out_value)
+{
+    std::int64_t wide_value = 0;
+    if (JS_ToInt64Ext(ctx, &wide_value, value) < 0)
+    {
+        return false;
+    }
+    *out_value = static_cast<long>(wide_value);
+    return true;
+}
+
+[[nodiscard]] inline bool arg_c_ulong(JSContext* ctx, JSValueConst value, unsigned long* out_value)
+{
+    if (JS_IsBigInt(value))
+    {
+        std::uint64_t wide_value = 0;
+        if (JS_ToBigUint64(ctx, &wide_value, value) < 0)
+        {
+            return false;
+        }
+        *out_value = static_cast<unsigned long>(wide_value);
+        return true;
+    }
+    std::int64_t signed_value = 0;
+    if (JS_ToInt64Ext(ctx, &signed_value, value) < 0)
+    {
+        return false;
+    }
+    *out_value = static_cast<unsigned long>(static_cast<std::uint64_t>(signed_value));
+    return true;
+}
+
 [[nodiscard]] inline bool arg_f32(JSContext* ctx, JSValueConst value, float* out_value)
 {
     double wide_value = 0.0;

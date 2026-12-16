@@ -13,6 +13,16 @@ export class wxHelpController extends wxHelpControllerBase {
     return this._ptr;
   }
 
+  override Delete(): void {
+    if (this._disposed || this._borrowed) return;
+    this._disposed = true;
+    lib.symbols.wxHelpController_Delete(this._ptr);
+  }
+
+  override [Symbol.dispose](): void {
+    this.Delete();
+  }
+
   Initialize(file: string | Pointer): boolean {
     let __s0: ReturnType<typeof createWxString> | null = null;
     try {
@@ -79,6 +89,18 @@ export class wxHelpController extends wxHelpControllerBase {
     lib.symbols.wxHelpController_SetParentWindow(this._ptr, window);
   }
 
+}
+
+export function createWxHelpController(parentWindow: Pointer): wxHelpController | null {
+    const rawPtr = lib.symbols.wxHelpController_Create(parentWindow);
+    if (rawPtr === null) return null;
+    return new wxHelpController(rawPtr);
+}
+
+export function createWxHelpControllerDefault(): wxHelpController | null {
+    const rawPtr = lib.symbols.wxHelpController_CreateDefault();
+    if (rawPtr === null) return null;
+    return new wxHelpController(rawPtr);
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

@@ -19,6 +19,16 @@ export class wxSelectionStore {
     return this._ptr;
   }
 
+  Delete(): void {
+    if (this._disposed || this._borrowed) return;
+    this._disposed = true;
+    lib.symbols.wxSelectionStore_Delete(this._ptr);
+  }
+
+  [Symbol.dispose](): void {
+    this.Delete();
+  }
+
   SetItemCount(count: number): void {
     lib.symbols.wxSelectionStore_SetItemCount(this._ptr, count);
   }

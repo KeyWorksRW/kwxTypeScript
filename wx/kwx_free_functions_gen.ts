@@ -2296,6 +2296,10 @@ export function wxRegKey_ExtractKeyName(str: string | Pointer): number {
     }
 }
 
+export function wxRendererVersion_IsCompatible(ver: Pointer): boolean {
+    return (lib.symbols.wxRendererVersion_IsCompatible(ver) as number) !== 0;
+}
+
 export function wxStandardPathsBase_Get(): Pointer {
     return lib.symbols.wxStandardPathsBase_Get();
 }
@@ -3053,14 +3057,8 @@ export function wxPlatformInfo_GetOperatingSystemDirectory(): Pointer {
     return lib.symbols.wxPlatformInfo_GetOperatingSystemDirectory();
 }
 
-export function wxSecretValue_WipeString(str: string | Pointer): void {
-    let __s0: ReturnType<typeof createWxString> | null = null;
-    try {
-      if (typeof str === "string") __s0 = createWxString(str);
-      lib.symbols.wxSecretValue_WipeString(__s0 ? __s0.ptr : (str as Pointer));
-    } finally {
-      __s0?.Delete();
-    }
+export function wxSecretValue_WipeString(str: Pointer): void {
+    lib.symbols.wxSecretValue_WipeString(str);
 }
 
 export function wxSecretValue_Wipe(size: bigint, data: Pointer): void {

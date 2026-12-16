@@ -21,6 +21,16 @@ export class wxWebViewHistoryItem {
     return this._ptr;
   }
 
+  Delete(): void {
+    if (this._disposed || this._borrowed) return;
+    this._disposed = true;
+    lib.symbols.wxWebViewHistoryItem_Delete(this._ptr);
+  }
+
+  [Symbol.dispose](): void {
+    this.Delete();
+  }
+
   GetUrl(): wxString | null {
     const rawPtr = lib.symbols.wxWebViewHistoryItem_GetUrl(this._ptr);
     if (rawPtr === null) return null;

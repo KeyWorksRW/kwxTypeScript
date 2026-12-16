@@ -29,6 +29,10 @@ export class kwxRendererNative extends wxRendererNative {
     lib.symbols.kwxRendererNative_SetOnGetVersion(this._ptr, pFunction);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxRendererNative_SetHookResult(this._ptr, result);
+  }
+
 }
 
 export function createKwxRendererNative(pObject: Pointer): Pointer {

@@ -33,6 +33,10 @@ export class kwxVListBox extends wxVListBox {
     lib.symbols.kwxVListBox_SetOnOnMeasureItem(this._ptr, pFunction);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxVListBox_SetHookResult(this._ptr, result);
+  }
+
 }
 
 export function createKwxVListBox(pObject: Pointer, parent: Pointer, id: number, x: number, y: number, width: number, height: number, style: bigint): kwxVListBox | null {

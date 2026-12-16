@@ -30,6 +30,10 @@ export class kwxAppTraits extends wxAppTraits {
     lib.symbols.kwxAppTraits_SetOnCreateRenderer(this._ptr, pFunction);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxAppTraits_SetHookResult(this._ptr, result);
+  }
+
   override SetLogTarget(target: Pointer): wxLog | null {
     const rawPtr = lib.symbols.kwxAppTraits_SetLogTarget(this._ptr, target);
     if (rawPtr === null) return null;

@@ -13,13 +13,13 @@ export class wxBackstageButton extends wxControl {
     return this._ptr;
   }
 
-  Create(parent: Pointer, id: number, label: string | Pointer, icon: Pointer, style: number, description: string | Pointer): boolean {
+  CreateOnExisting(parent: Pointer, id: number, label: string | Pointer, icon: Pointer, style: number, description: string | Pointer): boolean {
     let __s0: ReturnType<typeof createWxString> | null = null;
     let __s1: ReturnType<typeof createWxString> | null = null;
     try {
       if (typeof label === "string") __s0 = createWxString(label);
       if (typeof description === "string") __s1 = createWxString(description);
-      return (lib.symbols.wxBackstageButton_Create(this._ptr, parent, id, __s0 ? __s0.ptr : (label as Pointer), icon, style, __s1 ? __s1.ptr : (description as Pointer)) as number) !== 0;
+      return (lib.symbols.wxBackstageButton_CreateOnExisting(this._ptr, parent, id, __s0 ? __s0.ptr : (label as Pointer), icon, style, __s1 ? __s1.ptr : (description as Pointer)) as number) !== 0;
     } finally {
       __s1?.Delete();
       __s0?.Delete();
@@ -72,6 +72,27 @@ export class wxBackstageButton extends wxControl {
     return (lib.symbols.wxBackstageButton_AcceptsFocus(this._ptr) as number) !== 0;
   }
 
+}
+
+export function createWxBackstageButton(parent: Pointer, id: number, label: string | Pointer, icon: Pointer, style: number, description: string | Pointer): wxBackstageButton | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof label === "string") __s0 = createWxString(label);
+      if (typeof description === "string") __s1 = createWxString(description);
+      const rawPtr = lib.symbols.wxBackstageButton_Create(parent, id, __s0 ? __s0.ptr : (label as Pointer), icon, style, __s1 ? __s1.ptr : (description as Pointer));
+      if (rawPtr === null) return null;
+      return new wxBackstageButton(rawPtr);
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
+}
+
+export function createWxBackstageButtonDefault(): wxBackstageButton | null {
+    const rawPtr = lib.symbols.wxBackstageButton_CreateDefault();
+    if (rawPtr === null) return null;
+    return new wxBackstageButton(rawPtr);
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

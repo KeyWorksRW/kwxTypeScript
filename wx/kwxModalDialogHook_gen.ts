@@ -29,6 +29,10 @@ export class kwxModalDialogHook extends wxModalDialogHook {
     lib.symbols.kwxModalDialogHook_SetOnExit(this._ptr, pFunction);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxModalDialogHook_SetHookResult(this._ptr, result);
+  }
+
   override CaptureEnterDialog(capture: boolean): void {
     lib.symbols.kwxModalDialogHook_CaptureEnterDialog(this._ptr, capture ? 1 : 0);
   }

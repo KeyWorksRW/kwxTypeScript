@@ -21,6 +21,16 @@ export class wxPlatform {
     return this._ptr;
   }
 
+  Delete(): void {
+    if (this._disposed || this._borrowed) return;
+    this._disposed = true;
+    lib.symbols.wxPlatform_Delete(this._ptr);
+  }
+
+  [Symbol.dispose](): void {
+    this.Delete();
+  }
+
   Copy(platform: Pointer): void {
     lib.symbols.wxPlatform_Copy(this._ptr, platform);
   }

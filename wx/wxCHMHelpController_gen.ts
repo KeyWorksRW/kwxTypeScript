@@ -101,6 +101,12 @@ export class wxCHMHelpController extends wxHelpControllerBase {
 
 }
 
+export function createWxCHMHelpControllerDefault(parentWindow: Pointer): wxCHMHelpController | null {
+    const rawPtr = lib.symbols.wxCHMHelpController_CreateDefault(parentWindow);
+    if (rawPtr === null) return null;
+    return new wxCHMHelpController(rawPtr);
+}
+
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */
 export function wrapWxCHMHelpController(ptr: Pointer): wxCHMHelpController {
     return new wxCHMHelpController(ptr, true);

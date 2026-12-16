@@ -756,6 +756,13 @@ extern "C"
     int expwxApp_Appearance_Light();
     int expwxApp_Appearance_System();
     int expwxBACKINGSTORE();
+    int expwxBACKSTAGE_BUTTON_CARD();
+    int expwxBACKSTAGE_BUTTON_TILE();
+    int expwxBACKSTAGE_BUTTON_WIDE();
+    int expwxBACKSTAGE_HEADING_SECTION();
+    int expwxBACKSTAGE_HEADING_TITLE();
+    int expwxBACKSTAGE_HIGHLIGHT_FLAT();
+    int expwxBACKSTAGE_HIGHLIGHT_GLOSSY();
     int expwxBACKWARD();
     int expwxBATTERY_CRITICAL_STATE();
     int expwxBATTERY_LOW_STATE();
@@ -1488,6 +1495,8 @@ extern "C"
     int expwxHD_DEFAULT_STYLE();
     int expwxHELP();
     int expwxHELP_NETSCAPE();
+    int expwxHELP_SEARCH_ALL();
+    int expwxHELP_SEARCH_INDEX();
     int expwxHF_BOOKMARKS();
     int expwxHF_CONTENTS();
     int expwxHF_DEFAULTSTYLE();
@@ -2412,9 +2421,12 @@ extern "C"
     int expwxRIBBON_ART_GALLERY_HOVER_BACKGROUND_COLOUR();
     int expRIBBON_BAR_ALWAYS_SHOW_TABS();
     int expRIBBON_BAR_DEFAULT_STYLE();
+    int expRIBBON_BAR_EXPANDED();
     int expRIBBON_BAR_FLOW_HORIZONTAL();
     int expRIBBON_BAR_FLOW_VERTICAL();
     int expRIBBON_BAR_FOLDBAR_STYLE();
+    int expRIBBON_BAR_MINIMIZED();
+    int expRIBBON_BAR_PINNED();
     int expRIBBON_BAR_SHOW_HELP_BUTTON();
     int expRIBBON_BAR_SHOW_PAGE_ICONS();
     int expRIBBON_BAR_SHOW_PAGE_LABELS();
@@ -2559,6 +2571,8 @@ extern "C"
     int expwxROLE_SYSTEM_TOOLTIP();
     int expwxROLE_SYSTEM_WHITESPACE();
     int expwxROLE_SYSTEM_WINDOW();
+    int expwxRendererVersion_Current_Age();
+    int expwxRendererVersion_Current_Version();
     int expwxRichTextFormattingDialog_Option_AllowPixelFontSize();
     int expwxRichTextStyleOrganiserDialog_ID_RICHTEXTSTYLEORGANISERDIALOG();
     int expwxRichTextStyleOrganiserDialog_ID_RICHTEXTSTYLEORGANISERDIALOG_APPLY();
@@ -3279,12 +3293,12 @@ extern "C"
     int expwxYES_NO();
     int expwxZIP_FORMAT_ZIP64();
 
-    static int s_values[3273];
+    static int s_values[3287];
     static std::once_flag s_once;
 
     WXFFI_EXPORT(int, kwxConstants_IntCount)()
     {
-        return 3273;
+        return 3287;
     }
 
     WXFFI_EXPORT(const int*, kwxConstants_IntTable)()
@@ -4044,6 +4058,13 @@ extern "C"
                            s_values[i++] = expwxApp_Appearance_Light();
                            s_values[i++] = expwxApp_Appearance_System();
                            s_values[i++] = expwxBACKINGSTORE();
+                           s_values[i++] = expwxBACKSTAGE_BUTTON_CARD();
+                           s_values[i++] = expwxBACKSTAGE_BUTTON_TILE();
+                           s_values[i++] = expwxBACKSTAGE_BUTTON_WIDE();
+                           s_values[i++] = expwxBACKSTAGE_HEADING_SECTION();
+                           s_values[i++] = expwxBACKSTAGE_HEADING_TITLE();
+                           s_values[i++] = expwxBACKSTAGE_HIGHLIGHT_FLAT();
+                           s_values[i++] = expwxBACKSTAGE_HIGHLIGHT_GLOSSY();
                            s_values[i++] = expwxBACKWARD();
                            s_values[i++] = expwxBATTERY_CRITICAL_STATE();
                            s_values[i++] = expwxBATTERY_LOW_STATE();
@@ -4776,6 +4797,8 @@ extern "C"
                            s_values[i++] = expwxHD_DEFAULT_STYLE();
                            s_values[i++] = expwxHELP();
                            s_values[i++] = expwxHELP_NETSCAPE();
+                           s_values[i++] = expwxHELP_SEARCH_ALL();
+                           s_values[i++] = expwxHELP_SEARCH_INDEX();
                            s_values[i++] = expwxHF_BOOKMARKS();
                            s_values[i++] = expwxHF_CONTENTS();
                            s_values[i++] = expwxHF_DEFAULTSTYLE();
@@ -5700,9 +5723,12 @@ extern "C"
                            s_values[i++] = expwxRIBBON_ART_GALLERY_HOVER_BACKGROUND_COLOUR();
                            s_values[i++] = expRIBBON_BAR_ALWAYS_SHOW_TABS();
                            s_values[i++] = expRIBBON_BAR_DEFAULT_STYLE();
+                           s_values[i++] = expRIBBON_BAR_EXPANDED();
                            s_values[i++] = expRIBBON_BAR_FLOW_HORIZONTAL();
                            s_values[i++] = expRIBBON_BAR_FLOW_VERTICAL();
                            s_values[i++] = expRIBBON_BAR_FOLDBAR_STYLE();
+                           s_values[i++] = expRIBBON_BAR_MINIMIZED();
+                           s_values[i++] = expRIBBON_BAR_PINNED();
                            s_values[i++] = expRIBBON_BAR_SHOW_HELP_BUTTON();
                            s_values[i++] = expRIBBON_BAR_SHOW_PAGE_ICONS();
                            s_values[i++] = expRIBBON_BAR_SHOW_PAGE_LABELS();
@@ -5847,6 +5873,8 @@ extern "C"
                            s_values[i++] = expwxROLE_SYSTEM_TOOLTIP();
                            s_values[i++] = expwxROLE_SYSTEM_WHITESPACE();
                            s_values[i++] = expwxROLE_SYSTEM_WINDOW();
+                           s_values[i++] = expwxRendererVersion_Current_Age();
+                           s_values[i++] = expwxRendererVersion_Current_Version();
                            s_values[i++] = expwxRichTextFormattingDialog_Option_AllowPixelFontSize();
                            s_values[i++] = expwxRichTextStyleOrganiserDialog_ID_RICHTEXTSTYLEORGANISERDIALOG();
                            s_values[i++] = expwxRichTextStyleOrganiserDialog_ID_RICHTEXTSTYLEORGANISERDIALOG_APPLY();
@@ -6572,7 +6600,7 @@ extern "C"
 
     WXFFI_EXPORT(const char* const*, kwxConstants_NameTable)()
     {
-        static const char* const s_names[3273] = {
+        static const char* const s_names[3287] = {
             "EVT_ACCELERATOR_KEY",
             "EVT_ACTIVATE",
             "EVT_ACTIVATE_APP",
@@ -7324,6 +7352,13 @@ extern "C"
             "App_Appearance_Light",
             "App_Appearance_System",
             "BACKINGSTORE",
+            "BACKSTAGE_BUTTON_CARD",
+            "BACKSTAGE_BUTTON_TILE",
+            "BACKSTAGE_BUTTON_WIDE",
+            "BACKSTAGE_HEADING_SECTION",
+            "BACKSTAGE_HEADING_TITLE",
+            "BACKSTAGE_HIGHLIGHT_FLAT",
+            "BACKSTAGE_HIGHLIGHT_GLOSSY",
             "BACKWARD",
             "BATTERY_CRITICAL_STATE",
             "BATTERY_LOW_STATE",
@@ -8056,6 +8091,8 @@ extern "C"
             "HD_DEFAULT_STYLE",
             "HELP",
             "HELP_NETSCAPE",
+            "HELP_SEARCH_ALL",
+            "HELP_SEARCH_INDEX",
             "HF_BOOKMARKS",
             "HF_CONTENTS",
             "HF_DEFAULTSTYLE",
@@ -8980,9 +9017,12 @@ extern "C"
             "RIBBON_ART_GALLERY_HOVER_BACKGROUND_COLOUR",
             "RIBBON_BAR_ALWAYS_SHOW_TABS",
             "RIBBON_BAR_DEFAULT_STYLE",
+            "RIBBON_BAR_EXPANDED",
             "RIBBON_BAR_FLOW_HORIZONTAL",
             "RIBBON_BAR_FLOW_VERTICAL",
             "RIBBON_BAR_FOLDBAR_STYLE",
+            "RIBBON_BAR_MINIMIZED",
+            "RIBBON_BAR_PINNED",
             "RIBBON_BAR_SHOW_HELP_BUTTON",
             "RIBBON_BAR_SHOW_PAGE_ICONS",
             "RIBBON_BAR_SHOW_PAGE_LABELS",
@@ -9127,6 +9167,8 @@ extern "C"
             "ROLE_SYSTEM_TOOLTIP",
             "ROLE_SYSTEM_WHITESPACE",
             "ROLE_SYSTEM_WINDOW",
+            "RendererVersion_Current_Age",
+            "RendererVersion_Current_Version",
             "RichTextFormattingDialog_Option_AllowPixelFontSize",
             "RichTextStyleOrganiserDialog_ID_RICHTEXTSTYLEORGANISERDIALOG",
             "RichTextStyleOrganiserDialog_ID_RICHTEXTSTYLEORGANISERDIALOG_APPLY",

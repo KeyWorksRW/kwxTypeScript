@@ -12,6 +12,16 @@ export class wxRibbonPanelEvent extends wxCommandEvent {
     return this._ptr;
   }
 
+  override Delete(): void {
+    if (this._disposed || this._borrowed) return;
+    this._disposed = true;
+    lib.symbols.wxRibbonPanelEvent_Delete(this._ptr);
+  }
+
+  override [Symbol.dispose](): void {
+    this.Delete();
+  }
+
   GetPanel(): wxRibbonPanel | null {
     const rawPtr = lib.symbols.wxRibbonPanelEvent_GetPanel(this._ptr);
     if (rawPtr === null) return null;
@@ -22,6 +32,12 @@ export class wxRibbonPanelEvent extends wxCommandEvent {
     lib.symbols.wxRibbonPanelEvent_SetPanel(this._ptr, panel);
   }
 
+}
+
+export function createWxRibbonPanelEvent(command_type: number, win_id: number, panel: Pointer): wxRibbonPanelEvent | null {
+    const rawPtr = lib.symbols.wxRibbonPanelEvent_Create(command_type, win_id, panel);
+    if (rawPtr === null) return null;
+    return new wxRibbonPanelEvent(rawPtr);
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

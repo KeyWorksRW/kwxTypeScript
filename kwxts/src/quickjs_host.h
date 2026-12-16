@@ -22,10 +22,73 @@ bool kwx_runtime_init();
 // Tear down the context and runtime. Safe to call when not initialized.
 void kwx_runtime_shutdown();
 
+// Serializes every entry into the QuickJS runtime.
+//
+// QuickJS reference counts are plain integers and the runtime keeps mutable
+// state (the atom table, the GC object lists, `current_exception`, the stack
+// limit) that assumes one thread at a time, so two threads may never be
+// executing JS simultaneously. This guard therefore covers the whole entry --
+// the marshalling, the JS_Call, and the native calls the script makes -- because
+// the runtime is touched across all of it.
+//
+// It is recursive on purpose: script -> native hook -> script is the same
+// thread re-entering the runtime, and a plain mutex would deadlock there.
+//
+// The event loop is entered from script (`run()`), so a naive whole-entry lock
+// would be held by the GUI thread for the rest of the process and no worker could
+// ever run. `SuspendIfBlocking()` releases the lock for exactly the calls that
+// park the thread until another thread makes progress -- the event loop, a modal
+// dialog's loop, a join/wait -- and `Resume()` takes it back when the call
+// returns. That is sound because a thread parked in such a call makes no runtime
+// call at all until it returns, and its live JS values are kept alive by their own
+// non-zero reference counts (QuickJS cycle collection only decrements edges
+// between heap objects, never a running frame's stack-held values).
+//
+// Trade-off (deliberate, see the report): a worker body that blocks while it
+// holds the lock -- wxThread_Sleep, a semaphore wait -- keeps it for that whole
+// duration, so the GUI thread's own script entries (event handlers, the
+// post-dispatch job drain) wait for it and the window does not repaint until the
+// body yields. Bodies still all complete, one slice at a time.
+class KwxRuntimeGuard
+{
+public:
+    KwxRuntimeGuard();
+    ~KwxRuntimeGuard();
+
+    KwxRuntimeGuard(const KwxRuntimeGuard &) = delete;
+    KwxRuntimeGuard &operator=(const KwxRuntimeGuard &) = delete;
+    KwxRuntimeGuard(KwxRuntimeGuard &&) = delete;
+    KwxRuntimeGuard &operator=(KwxRuntimeGuard &&) = delete;
+
+    // Release every lock level this thread holds for a native call that parks the
+    // thread until another thread makes progress (`run()`, a modal dialog, a
+    // join/wait). Returns true when the lock was actually released, so the caller
+    // MUST call Resume() after the call returns. All held levels are released,
+    // not just this one: a runtime entry is normally nested
+    // (eval_file -> JS -> thunk -> JS -> wait), and leaving an outer level held
+    // would keep the very thread being waited for out of the runtime.
+    //
+    // Only the generated thunks for known blocking entries call this; see
+    // KWX_BLOCKING_ENTRIES in kwxts/tools/gen_bindings.cpp. It must never be used
+    // around an ordinary native call that returns on its own (a sleep, a progress
+    // update): there the thread still owns JS state, and letting another thread
+    // into the runtime is exactly the UB this guard prevents.
+    [[nodiscard]] bool SuspendIfBlocking() const;
+
+    // Take the lock back after SuspendIfBlocking() returned true.
+    void Resume() const;
+
+private:
+    // Number of lock levels this guard released for a park; 0 while it holds them.
+    mutable int suspended_depth_ = 0;
+};
+
 // The active context, or nullptr when the runtime is not initialized.
+// The caller must already hold a KwxRuntimeGuard to use the result.
 JSContext *kwx_runtime_context();
 
 // The active runtime, or nullptr when the runtime is not initialized.
+// The caller must already hold a KwxRuntimeGuard to use the result.
 JSRuntime *kwx_runtime_jsruntime();
 
 // Drain all pending JS jobs (promises / module evaluation) to completion.

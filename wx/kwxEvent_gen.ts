@@ -25,6 +25,10 @@ export class kwxEvent extends wxEvent {
     lib.symbols.kwxEvent_SetOnClone(this._ptr, pFunction);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxEvent_SetHookResult(this._ptr, result);
+  }
+
 }
 
 export function createKwxEvent(pObject: Pointer): Pointer {

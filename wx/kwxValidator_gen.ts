@@ -37,6 +37,22 @@ export class kwxValidator extends wxValidator {
     lib.symbols.kwxValidator_SetOnTransferToWindow(this._ptr, pFunction);
   }
 
+  SetCloneResult(object: Pointer): void {
+    lib.symbols.kwxValidator_SetCloneResult(this._ptr, object);
+  }
+
+  SetValidateResult(result: boolean): void {
+    lib.symbols.kwxValidator_SetValidateResult(this._ptr, result ? 1 : 0);
+  }
+
+  SetTransferFromWindowResult(result: boolean): void {
+    lib.symbols.kwxValidator_SetTransferFromWindowResult(this._ptr, result ? 1 : 0);
+  }
+
+  SetTransferToWindowResult(result: boolean): void {
+    lib.symbols.kwxValidator_SetTransferToWindowResult(this._ptr, result ? 1 : 0);
+  }
+
 }
 
 export function createKwxValidator(pObject: Pointer): Pointer {

@@ -14,7 +14,7 @@ export class wxFileDialogBase extends wxDialog {
     return this._ptr;
   }
 
-  Create(parent: Pointer, message: string | Pointer, defaultDir: string | Pointer, defaultFile: string | Pointer, wildCard: string | Pointer, style: bigint, x: number, y: number, width: number, height: number, name: string | Pointer): boolean {
+  CreateOnExisting(parent: Pointer, message: string | Pointer, defaultDir: string | Pointer, defaultFile: string | Pointer, wildCard: string | Pointer, style: bigint, x: number, y: number, width: number, height: number, name: string | Pointer): boolean {
     let __s0: ReturnType<typeof createWxString> | null = null;
     let __s1: ReturnType<typeof createWxString> | null = null;
     let __s2: ReturnType<typeof createWxString> | null = null;
@@ -26,7 +26,7 @@ export class wxFileDialogBase extends wxDialog {
       if (typeof defaultFile === "string") __s2 = createWxString(defaultFile);
       if (typeof wildCard === "string") __s3 = createWxString(wildCard);
       if (typeof name === "string") __s4 = createWxString(name);
-      return (lib.symbols.wxFileDialogBase_Create(this._ptr, parent, __s0 ? __s0.ptr : (message as Pointer), __s1 ? __s1.ptr : (defaultDir as Pointer), __s2 ? __s2.ptr : (defaultFile as Pointer), __s3 ? __s3.ptr : (wildCard as Pointer), style, x, y, width, height, __s4 ? __s4.ptr : (name as Pointer)) as number) !== 0;
+      return (lib.symbols.wxFileDialogBase_CreateOnExisting(this._ptr, parent, __s0 ? __s0.ptr : (message as Pointer), __s1 ? __s1.ptr : (defaultDir as Pointer), __s2 ? __s2.ptr : (defaultFile as Pointer), __s3 ? __s3.ptr : (wildCard as Pointer), style, x, y, width, height, __s4 ? __s4.ptr : (name as Pointer)) as number) !== 0;
     } finally {
       __s4?.Delete();
       __s3?.Delete();
@@ -180,6 +180,36 @@ export class wxFileDialogBase extends wxDialog {
     }
   }
 
+}
+
+export function createWxFileDialogBaseDefault(): wxFileDialogBase | null {
+    const rawPtr = lib.symbols.wxFileDialogBase_CreateDefault();
+    if (rawPtr === null) return null;
+    return new wxFileDialogBase(rawPtr);
+}
+
+export function createWxFileDialogBase(parent: Pointer, message: string | Pointer, defaultDir: string | Pointer, defaultFile: string | Pointer, wildCard: string | Pointer, style: bigint, x: number, y: number, width: number, height: number, name: string | Pointer): wxFileDialogBase | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    let __s2: ReturnType<typeof createWxString> | null = null;
+    let __s3: ReturnType<typeof createWxString> | null = null;
+    let __s4: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof message === "string") __s0 = createWxString(message);
+      if (typeof defaultDir === "string") __s1 = createWxString(defaultDir);
+      if (typeof defaultFile === "string") __s2 = createWxString(defaultFile);
+      if (typeof wildCard === "string") __s3 = createWxString(wildCard);
+      if (typeof name === "string") __s4 = createWxString(name);
+      const rawPtr = lib.symbols.wxFileDialogBase_Create(parent, __s0 ? __s0.ptr : (message as Pointer), __s1 ? __s1.ptr : (defaultDir as Pointer), __s2 ? __s2.ptr : (defaultFile as Pointer), __s3 ? __s3.ptr : (wildCard as Pointer), style, x, y, width, height, __s4 ? __s4.ptr : (name as Pointer));
+      if (rawPtr === null) return null;
+      return new wxFileDialogBase(rawPtr);
+    } finally {
+      __s4?.Delete();
+      __s3?.Delete();
+      __s2?.Delete();
+      __s1?.Delete();
+      __s0?.Delete();
+    }
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

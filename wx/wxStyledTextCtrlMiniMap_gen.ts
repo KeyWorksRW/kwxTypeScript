@@ -11,8 +11,8 @@ export class wxStyledTextCtrlMiniMap extends wxStyledTextCtrl {
     return this._ptr;
   }
 
-  Create(parent: Pointer, edit: Pointer): boolean {
-    return (lib.symbols.wxStyledTextCtrlMiniMap_Create(this._ptr, parent, edit) as number) !== 0;
+  CreateOnExisting(parent: Pointer, edit: Pointer): boolean {
+    return (lib.symbols.wxStyledTextCtrlMiniMap_CreateOnExisting(this._ptr, parent, edit) as number) !== 0;
   }
 
   SetEdit(edit: Pointer): void {
@@ -23,6 +23,12 @@ export class wxStyledTextCtrlMiniMap extends wxStyledTextCtrl {
     lib.symbols.wxStyledTextCtrlMiniMap_SetThumbColours(this._ptr, colNormal, colDragging);
   }
 
+}
+
+export function createWxStyledTextCtrlMiniMap(parent: Pointer, edit: Pointer): wxStyledTextCtrlMiniMap | null {
+    const rawPtr = lib.symbols.wxStyledTextCtrlMiniMap_Create(parent, edit);
+    if (rawPtr === null) return null;
+    return new wxStyledTextCtrlMiniMap(rawPtr);
 }
 
 export function createWxStyledTextCtrlMiniMapDefault(parent: Pointer, edit: Pointer): wxStyledTextCtrlMiniMap | null {

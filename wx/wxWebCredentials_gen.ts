@@ -22,6 +22,16 @@ export class wxWebCredentials {
     return this._ptr;
   }
 
+  Delete(): void {
+    if (this._disposed || this._borrowed) return;
+    this._disposed = true;
+    lib.symbols.wxWebCredentials_Delete(this._ptr);
+  }
+
+  [Symbol.dispose](): void {
+    this.Delete();
+  }
+
   IsOk(): boolean {
     return (lib.symbols.wxWebCredentials_IsOk(this._ptr) as number) !== 0;
   }

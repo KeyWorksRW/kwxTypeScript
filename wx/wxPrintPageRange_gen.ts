@@ -19,6 +19,16 @@ export class wxPrintPageRange {
     return this._ptr;
   }
 
+  Delete(): void {
+    if (this._disposed || this._borrowed) return;
+    this._disposed = true;
+    lib.symbols.wxPrintPageRange_Delete(this._ptr);
+  }
+
+  [Symbol.dispose](): void {
+    this.Delete();
+  }
+
   IsValid(): boolean {
     return (lib.symbols.wxPrintPageRange_IsValid(this._ptr) as number) !== 0;
   }

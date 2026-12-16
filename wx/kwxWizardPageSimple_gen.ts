@@ -53,6 +53,10 @@ export class kwxWizardPageSimple extends wxWizardPageSimple {
     lib.symbols.kwxWizardPageSimple_SetOnTransferDataToWindowOut(this._ptr, pFunction);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxWizardPageSimple_SetHookResult(this._ptr, result);
+  }
+
 }
 
 export function createKwxWizardPageSimple(pObject: Pointer, parent: Pointer, prev: Pointer, next: Pointer, bitmap: Pointer): kwxWizardPageSimple | null {

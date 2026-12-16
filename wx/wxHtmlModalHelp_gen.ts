@@ -20,6 +20,16 @@ export class wxHtmlModalHelp {
     return this._ptr;
   }
 
+  Delete(): void {
+    if (this._disposed || this._borrowed) return;
+    this._disposed = true;
+    lib.symbols.wxHtmlModalHelp_Delete(this._ptr);
+  }
+
+  [Symbol.dispose](): void {
+    this.Delete();
+  }
+
 }
 
 export function createWxHtmlModalHelp(parent: Pointer, helpFile: string | Pointer, topic: string | Pointer, style: number): wxHtmlModalHelp | null {

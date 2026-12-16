@@ -20,6 +20,18 @@ export class wxClipboardTextEvent extends wxCommandEvent {
 
 }
 
+export function createWxClipboardTextEventDefault(type_: number, winid: number): wxClipboardTextEvent | null {
+    const rawPtr = lib.symbols.wxClipboardTextEvent_CreateDefault(type_, winid);
+    if (rawPtr === null) return null;
+    return new wxClipboardTextEvent(rawPtr);
+}
+
+export function createWxClipboardTextEvent(event: Pointer): wxClipboardTextEvent | null {
+    const rawPtr = lib.symbols.wxClipboardTextEvent_Create(event);
+    if (rawPtr === null) return null;
+    return new wxClipboardTextEvent(rawPtr);
+}
+
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */
 export function wrapWxClipboardTextEvent(ptr: Pointer): wxClipboardTextEvent {
     return new wxClipboardTextEvent(ptr, true);

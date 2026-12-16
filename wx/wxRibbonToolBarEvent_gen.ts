@@ -12,6 +12,16 @@ export class wxRibbonToolBarEvent extends wxCommandEvent {
     return this._ptr;
   }
 
+  override Delete(): void {
+    if (this._disposed || this._borrowed) return;
+    this._disposed = true;
+    lib.symbols.wxRibbonToolBarEvent_Delete(this._ptr);
+  }
+
+  override [Symbol.dispose](): void {
+    this.Delete();
+  }
+
   GetBar(): wxRibbonToolBar | null {
     const rawPtr = lib.symbols.wxRibbonToolBarEvent_GetBar(this._ptr);
     if (rawPtr === null) return null;
@@ -26,6 +36,12 @@ export class wxRibbonToolBarEvent extends wxCommandEvent {
     lib.symbols.wxRibbonToolBarEvent_SetBar(this._ptr, bar);
   }
 
+}
+
+export function createWxRibbonToolBarEvent(command_type: number, win_id: number, bar: Pointer): wxRibbonToolBarEvent | null {
+    const rawPtr = lib.symbols.wxRibbonToolBarEvent_Create(command_type, win_id, bar);
+    if (rawPtr === null) return null;
+    return new wxRibbonToolBarEvent(rawPtr);
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

@@ -29,6 +29,10 @@ export class kwxPanel extends wxPanel {
     lib.symbols.kwxPanel_SetOnTransferDataToWindow(this._ptr, pFunction);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxPanel_SetHookResult(this._ptr, result);
+  }
+
   override SetOnDoGetBestClientSize(pFunction: Pointer): void {
     lib.symbols.kwxPanel_SetOnDoGetBestClientSize(this._ptr, pFunction);
   }

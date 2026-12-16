@@ -19,6 +19,16 @@ export class wxUniChar {
     return this._ptr;
   }
 
+  Delete(): void {
+    if (this._disposed || this._borrowed) return;
+    this._disposed = true;
+    lib.symbols.wxUniChar_Delete(this._ptr);
+  }
+
+  [Symbol.dispose](): void {
+    this.Delete();
+  }
+
   GetValue(): number {
     return lib.symbols.wxUniChar_GetValue(this._ptr);
   }

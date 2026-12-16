@@ -31,6 +31,10 @@ export class wxSecretValue {
     this.Delete();
   }
 
+  CopyData(data: Pointer): bigint {
+    return lib.symbols.wxSecretValue_CopyData(this._ptr, data) as bigint;
+  }
+
   GetSize(): bigint {
     return lib.symbols.wxSecretValue_GetSize(this._ptr) as bigint;
   }
@@ -45,6 +49,10 @@ export class wxSecretValue {
     return new wxString(rawPtr);
   }
 
+  IsEqual(other: Pointer): boolean {
+    return (lib.symbols.wxSecretValue_IsEqual(this._ptr, other) as number) !== 0;
+  }
+
 }
 
 export function createWxSecretValue(secret: string | Pointer): wxSecretValue | null {
@@ -57,6 +65,12 @@ export function createWxSecretValue(secret: string | Pointer): wxSecretValue | n
     } finally {
       __s0?.Delete();
     }
+}
+
+export function createWxSecretValueFromData(size: bigint, data: Pointer): wxSecretValue | null {
+    const rawPtr = lib.symbols.wxSecretValue_CreateFromData(size, data);
+    if (rawPtr === null) return null;
+    return new wxSecretValue(rawPtr);
 }
 
 export function createWxSecretValueDefault(): wxSecretValue | null {

@@ -7,6 +7,7 @@ import { Pointer } from "kwx/platform";
 import { wxRibbonControl } from "./wxRibbonControl_gen.ts";
 import { wxRibbonArtProvider } from "./wxRibbonArtProvider_gen.ts";
 import { wxRibbonGalleryItem } from "./wxRibbonGalleryItem_gen.ts";
+import { wxString } from "./wxString_gen.ts";
 
 export class wxRibbonGallery extends wxRibbonControl {
   /** Returns the underlying native pointer. */
@@ -40,6 +41,34 @@ export class wxRibbonGallery extends wxRibbonControl {
 
   ActivateFocusedItem(dropdown: boolean): void {
     lib.symbols.wxRibbonGallery_ActivateFocusedItem(this._ptr, dropdown ? 1 : 0);
+  }
+
+  AppendWithLabel(bitmap: Pointer, id: number, label: string | Pointer): wxRibbonGalleryItem | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof label === "string") __s0 = createWxString(label);
+      const rawPtr = lib.symbols.wxRibbonGallery_AppendWithLabel(this._ptr, bitmap, id, __s0 ? __s0.ptr : (label as Pointer));
+      if (rawPtr === null) return null;
+      return new wxRibbonGalleryItem(rawPtr, true);
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  GetItemLabel(item: Pointer): wxString | null {
+    const rawPtr = lib.symbols.wxRibbonGallery_GetItemLabel(this._ptr, item);
+    if (rawPtr === null) return null;
+    return new wxString(rawPtr);
+  }
+
+  SetItemLabel(item: Pointer, label: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof label === "string") __s0 = createWxString(label);
+      lib.symbols.wxRibbonGallery_SetItemLabel(this._ptr, item, __s0 ? __s0.ptr : (label as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   GetItemClientObject(item: Pointer): Pointer {

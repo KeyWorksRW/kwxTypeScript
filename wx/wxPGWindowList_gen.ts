@@ -20,6 +20,16 @@ export class wxPGWindowList {
     return this._ptr;
   }
 
+  Delete(): void {
+    if (this._disposed || this._borrowed) return;
+    this._disposed = true;
+    lib.symbols.wxPGWindowList_Delete(this._ptr);
+  }
+
+  [Symbol.dispose](): void {
+    this.Delete();
+  }
+
   SetSecondary(secondary: Pointer): void {
     lib.symbols.wxPGWindowList_SetSecondary(this._ptr, secondary);
   }

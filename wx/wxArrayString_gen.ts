@@ -125,8 +125,8 @@ export function createWxArrayStringFromStrings(count: number, strings: Pointer):
     return new wxArrayString(rawPtr);
 }
 
-export function createWxArrayStringFromArray(arg_: number): wxArrayString | null {
-    const rawPtr = lib.symbols.wxArrayString_CreateFromArray(arg_);
+export function createWxArrayStringFromArray(count: number, strings: Pointer): wxArrayString | null {
+    const rawPtr = lib.symbols.wxArrayString_CreateFromArray(count, strings);
     if (rawPtr === null) return null;
     return new wxArrayString(rawPtr);
 }

@@ -83,6 +83,12 @@ export class wxRibbonMSWFlatArtProvider extends wxRibbonMSWArtProvider {
 
 }
 
+export function createWxRibbonMSWFlatArtProviderDefault(): wxRibbonMSWFlatArtProvider | null {
+    const rawPtr = lib.symbols.wxRibbonMSWFlatArtProvider_CreateDefault();
+    if (rawPtr === null) return null;
+    return new wxRibbonMSWFlatArtProvider(rawPtr);
+}
+
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */
 export function wrapWxRibbonMSWFlatArtProvider(ptr: Pointer): wxRibbonMSWFlatArtProvider {
     return new wxRibbonMSWFlatArtProvider(ptr, true);

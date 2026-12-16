@@ -142,6 +142,12 @@ export class wxRibbonAUIArtProvider extends wxRibbonMSWArtProvider {
 
 }
 
+export function createWxRibbonAUIArtProviderDefault(): wxRibbonAUIArtProvider | null {
+    const rawPtr = lib.symbols.wxRibbonAUIArtProvider_CreateDefault();
+    if (rawPtr === null) return null;
+    return new wxRibbonAUIArtProvider(rawPtr);
+}
+
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */
 export function wrapWxRibbonAUIArtProvider(ptr: Pointer): wxRibbonAUIArtProvider {
     return new wxRibbonAUIArtProvider(ptr, true);

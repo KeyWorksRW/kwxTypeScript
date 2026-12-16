@@ -18,7 +18,7 @@ export class wxDelegateRendererNative extends wxRendererNative {
     return lib.symbols.wxDelegateRendererNative_DrawHeaderButton(this._ptr, win, dc, left, top, width, height, flags, sortArrow, params);
   }
 
-  DrawHeaderButtonContents(win: Pointer, dc: Pointer, left: number, top: number, width: number, height: number, flags: number, sortArrow: number, params: Pointer): number {
+  override DrawHeaderButtonContents(win: Pointer, dc: Pointer, left: number, top: number, width: number, height: number, flags: number, sortArrow: number, params: Pointer): number {
     return lib.symbols.wxDelegateRendererNative_DrawHeaderButtonContents(this._ptr, win, dc, left, top, width, height, flags, sortArrow, params);
   }
 
@@ -142,6 +142,12 @@ export class wxDelegateRendererNative extends wxRendererNative {
     return new wxRendererVersion(rawPtr);
   }
 
+}
+
+export function createWxDelegateRendererNativeDefault(): wxDelegateRendererNative | null {
+    const rawPtr = lib.symbols.wxDelegateRendererNative_CreateDefault();
+    if (rawPtr === null) return null;
+    return new wxDelegateRendererNative(rawPtr);
 }
 
 export function createWxDelegateRendererNative(): wxDelegateRendererNative | null {

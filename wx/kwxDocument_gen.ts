@@ -34,6 +34,10 @@ export class kwxDocument extends wxDocument {
     lib.symbols.kwxDocument_SetOnGetClassInfo(this._ptr, pFunction);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxDocument_SetHookResult(this._ptr, result);
+  }
+
   override SetOnIsModified(pFunction: Pointer): void {
     lib.symbols.kwxDocument_SetOnIsModified(this._ptr, pFunction);
   }

@@ -29,6 +29,10 @@ export class kwxVariantData extends wxVariantData {
     lib.symbols.kwxVariantData_SetOnGetType(this._ptr, pFunction);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxVariantData_SetHookResult(this._ptr, result);
+  }
+
 }
 
 export function createKwxVariantData(pObject: Pointer): Pointer {

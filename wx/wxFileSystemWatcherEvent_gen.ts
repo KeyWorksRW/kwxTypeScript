@@ -79,6 +79,18 @@ export class wxFileSystemWatcherEvent extends wxEvent {
 
 }
 
+export function createWxFileSystemWatcherEventDefault(changeType: number, watchid: number): wxFileSystemWatcherEvent | null {
+    const rawPtr = lib.symbols.wxFileSystemWatcherEvent_CreateDefault(changeType, watchid);
+    if (rawPtr === null) return null;
+    return new wxFileSystemWatcherEvent(rawPtr);
+}
+
+export function createWxFileSystemWatcherEvent2(changeType: number, path: Pointer, newPath: Pointer, watchid: number): wxFileSystemWatcherEvent | null {
+    const rawPtr = lib.symbols.wxFileSystemWatcherEvent_Create2(changeType, path, newPath, watchid);
+    if (rawPtr === null) return null;
+    return new wxFileSystemWatcherEvent(rawPtr);
+}
+
 export function createWxFileSystemWatcherEvent(changeType: number, watchid: number): wxFileSystemWatcherEvent | null {
     const rawPtr = lib.symbols.wxFileSystemWatcherEvent_Create(changeType, watchid);
     if (rawPtr === null) return null;

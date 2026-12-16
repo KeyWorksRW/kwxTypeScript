@@ -12,16 +12,34 @@ export class wxBackstageHeading extends wxStaticText {
     return this._ptr;
   }
 
-  Create(parent: Pointer, id: number, label: string | Pointer, style: number): boolean {
+  CreateOnExisting(parent: Pointer, id: number, label: string | Pointer, style: number): boolean {
     let __s0: ReturnType<typeof createWxString> | null = null;
     try {
       if (typeof label === "string") __s0 = createWxString(label);
-      return (lib.symbols.wxBackstageHeading_Create(this._ptr, parent, id, __s0 ? __s0.ptr : (label as Pointer), style) as number) !== 0;
+      return (lib.symbols.wxBackstageHeading_CreateOnExisting(this._ptr, parent, id, __s0 ? __s0.ptr : (label as Pointer), style) as number) !== 0;
     } finally {
       __s0?.Delete();
     }
   }
 
+}
+
+export function createWxBackstageHeading(parent: Pointer, id: number, label: string | Pointer, style: number): wxBackstageHeading | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof label === "string") __s0 = createWxString(label);
+      const rawPtr = lib.symbols.wxBackstageHeading_Create(parent, id, __s0 ? __s0.ptr : (label as Pointer), style);
+      if (rawPtr === null) return null;
+      return new wxBackstageHeading(rawPtr);
+    } finally {
+      __s0?.Delete();
+    }
+}
+
+export function createWxBackstageHeadingDefault(): wxBackstageHeading | null {
+    const rawPtr = lib.symbols.wxBackstageHeading_CreateDefault();
+    if (rawPtr === null) return null;
+    return new wxBackstageHeading(rawPtr);
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

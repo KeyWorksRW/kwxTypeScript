@@ -38,6 +38,10 @@ export class kwxComboCtrl extends wxComboCtrl {
     lib.symbols.kwxComboCtrl_SetOnDoShowPopup(this._ptr, pFunction);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxComboCtrl_SetHookResult(this._ptr, result);
+  }
+
 }
 
 export function createKwxComboCtrlDefault(pObject: Pointer): kwxComboCtrl | null {

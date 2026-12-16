@@ -835,14 +835,14 @@ export class wxWindow extends wxEvtHandler {
     return (lib.symbols.wxWindow_Close(this._ptr, force ? 1 : 0) as number) !== 0;
   }
 
-  ConvertDialogToPixels(): wxPoint | null {
-    const rawPtr = lib.symbols.wxWindow_ConvertDialogToPixels(this._ptr);
+  ConvertDialogToPixels(x: number, y: number): wxPoint | null {
+    const rawPtr = lib.symbols.wxWindow_ConvertDialogToPixels(this._ptr, x, y);
     if (rawPtr === null) return null;
     return new wxPoint(rawPtr);
   }
 
-  ConvertPixelsToDialog(): wxPoint | null {
-    const rawPtr = lib.symbols.wxWindow_ConvertPixelsToDialog(this._ptr);
+  ConvertPixelsToDialog(x: number, y: number): wxPoint | null {
+    const rawPtr = lib.symbols.wxWindow_ConvertPixelsToDialog(this._ptr, x, y);
     if (rawPtr === null) return null;
     return new wxPoint(rawPtr);
   }

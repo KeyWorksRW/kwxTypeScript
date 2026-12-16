@@ -19,6 +19,16 @@ export class wxGBPosition {
     return this._ptr;
   }
 
+  Delete(): void {
+    if (this._disposed || this._borrowed) return;
+    this._disposed = true;
+    lib.symbols.wxGBPosition_Delete(this._ptr);
+  }
+
+  [Symbol.dispose](): void {
+    this.Delete();
+  }
+
   GetRow(): number {
     return lib.symbols.wxGBPosition_GetRow(this._ptr);
   }

@@ -38,6 +38,10 @@ export class kwxOwnerDrawnComboBox extends wxOwnerDrawnComboBox {
     lib.symbols.kwxOwnerDrawnComboBox_SetOnMeasureItemWidth(this._ptr, pFunction);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxOwnerDrawnComboBox_SetHookResult(this._ptr, result);
+  }
+
   SetOnDrawItemWithData(pFunction: Pointer, data: Pointer): void {
     lib.symbols.kwxOwnerDrawnComboBox_SetOnDrawItemWithData(this._ptr, pFunction, data);
   }

@@ -25,6 +25,10 @@ export class kwxEvtHandler extends wxEvtHandler {
     lib.symbols.kwxEvtHandler_SetOnProcessEvent(this._ptr, pFunction);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxEvtHandler_SetHookResult(this._ptr, result);
+  }
+
 }
 
 export function createKwxEvtHandler(pObject: Pointer): Pointer {

@@ -538,8 +538,8 @@ export class wxGrid extends wxScrolledWindow {
     lib.symbols.wxGrid_DisableDragRowSize(this._ptr);
   }
 
-  DrawAllGridLines(dc: Pointer, reg: Pointer): void {
-    lib.symbols.wxGrid_DrawAllGridLines(this._ptr, dc, reg);
+  DrawAllGridLines(): void {
+    lib.symbols.wxGrid_DrawAllGridLines(this._ptr);
   }
 
   DrawCell(dc: Pointer, row: number, col: number): void {
@@ -562,8 +562,8 @@ export class wxGrid extends wxScrolledWindow {
     lib.symbols.wxGrid_DrawColLabels(this._ptr, dc);
   }
 
-  DrawGridSpace(dc: Pointer): void {
-    lib.symbols.wxGrid_DrawGridSpace(this._ptr, dc);
+  DrawGridSpace(dc: Pointer, gridWindow: Pointer): void {
+    lib.symbols.wxGrid_DrawGridSpace(this._ptr, dc, gridWindow);
   }
 
   DrawRowLabel(dc: Pointer, row: number): void {

@@ -44,6 +44,10 @@ export class wxRendererNative {
     return lib.symbols.wxRendererNative_DrawHeaderButton(this._ptr, win, dc, left, top, width, height, flags, sortArrow, params);
   }
 
+  DrawHeaderButtonContents(win: Pointer, dc: Pointer, left: number, top: number, width: number, height: number, flags: number, sortArrow: number, params: Pointer): number {
+    return lib.symbols.wxRendererNative_DrawHeaderButtonContents(this._ptr, win, dc, left, top, width, height, flags, sortArrow, params);
+  }
+
   GetHeaderButtonHeight(win: Pointer): number {
     return lib.symbols.wxRendererNative_GetHeaderButtonHeight(this._ptr, win);
   }

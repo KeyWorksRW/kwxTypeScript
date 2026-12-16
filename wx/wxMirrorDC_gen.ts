@@ -23,8 +23,8 @@ export class wxMirrorDC extends wxDC {
 
 }
 
-export function createWxMirrorDC(dc: Pointer): wxMirrorDC | null {
-    const rawPtr = lib.symbols.wxMirrorDC_Create(dc);
+export function createWxMirrorDC(dc: Pointer, mirror: boolean): wxMirrorDC | null {
+    const rawPtr = lib.symbols.wxMirrorDC_Create(dc, mirror ? 1 : 0);
     if (rawPtr === null) return null;
     return new wxMirrorDC(rawPtr);
 }

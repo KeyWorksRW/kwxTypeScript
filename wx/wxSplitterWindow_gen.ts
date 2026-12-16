@@ -71,6 +71,10 @@ export class wxSplitterWindow extends wxWindow {
     lib.symbols.wxSplitterWindow_SetBorderSize(this._ptr, width);
   }
 
+  SetSashSize(width: number): void {
+    lib.symbols.wxSplitterWindow_SetSashSize(this._ptr, width);
+  }
+
   SetMinimumPaneSize(min: number): void {
     lib.symbols.wxSplitterWindow_SetMinimumPaneSize(this._ptr, min);
   }

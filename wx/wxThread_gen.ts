@@ -2,6 +2,7 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 
 export class wxThread {
@@ -83,6 +84,20 @@ export class wxThread {
 
   SetOnExit(pFunction: Pointer): void {
     lib.symbols.wxThread_SetOnExit(this._ptr, pFunction);
+  }
+
+  SetHookResult(result: Pointer): void {
+    lib.symbols.wxThread_SetHookResult(this._ptr, result);
+  }
+
+  SetName(name: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof name === "string") __s0 = createWxString(name);
+      return (lib.symbols.wxThread_SetName(this._ptr, __s0 ? __s0.ptr : (name as Pointer)) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   GetKind(): number {

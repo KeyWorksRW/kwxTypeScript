@@ -39,6 +39,12 @@ export class wxGenericPageSetupDialog extends wxPageSetupDialogBase {
 
 }
 
+export function createWxGenericPageSetupDialogDefault(parent: Pointer, data: Pointer): wxGenericPageSetupDialog | null {
+    const rawPtr = lib.symbols.wxGenericPageSetupDialog_CreateDefault(parent, data);
+    if (rawPtr === null) return null;
+    return new wxGenericPageSetupDialog(rawPtr);
+}
+
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */
 export function wrapWxGenericPageSetupDialog(ptr: Pointer): wxGenericPageSetupDialog {
     return new wxGenericPageSetupDialog(ptr, true);

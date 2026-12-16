@@ -134,11 +134,11 @@ export class wxHtmlHelpController extends wxHelpControllerBase {
     }
   }
 
-  override KeywordSearch(keyword: string | Pointer): boolean {
+  override KeywordSearch(keyword: string | Pointer, mode: number): boolean {
     let __s0: ReturnType<typeof createWxString> | null = null;
     try {
       if (typeof keyword === "string") __s0 = createWxString(keyword);
-      return (lib.symbols.wxHtmlHelpController_KeywordSearch(this._ptr, __s0 ? __s0.ptr : (keyword as Pointer)) as number) !== 0;
+      return (lib.symbols.wxHtmlHelpController_KeywordSearch(this._ptr, __s0 ? __s0.ptr : (keyword as Pointer), mode) as number) !== 0;
     } finally {
       __s0?.Delete();
     }

@@ -77,6 +77,10 @@ export class kwxApp extends wxApp {
     lib.symbols.kwxApp_SetOnRethrowStoredException(this._ptr, pFunction);
   }
 
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxApp_SetHookResult(this._ptr, result);
+  }
+
 }
 
 export function createKwxApp(pObject: Pointer): Pointer {
