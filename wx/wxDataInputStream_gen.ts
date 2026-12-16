@@ -3,6 +3,7 @@
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
+import { wxLongLong } from "./wxLongLong_gen.ts";
 import { wxString } from "./wxString_gen.ts";
 
 export class wxDataInputStream {
@@ -31,7 +32,61 @@ export class wxDataInputStream {
   ReadString(): wxString | null {
     const rawPtr = lib.symbols.wxDataInputStream_ReadString(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
+  }
+
+  BigEndianOrdered(beOrder: boolean): void {
+    lib.symbols.wxDataInputStream_BigEndianOrdered(this._ptr, beOrder ? 1 : 0);
+  }
+
+  IsOk(): boolean {
+    return (lib.symbols.wxDataInputStream_IsOk(this._ptr) as number) !== 0;
+  }
+
+  UseBasicPrecisions(): void {
+    lib.symbols.wxDataInputStream_UseBasicPrecisions(this._ptr);
+  }
+
+  Read16Buffer(buffer: Pointer, size: bigint): void {
+    lib.symbols.wxDataInputStream_Read16Buffer(this._ptr, buffer, size);
+  }
+
+  Read32(): number {
+    return lib.symbols.wxDataInputStream_Read32(this._ptr);
+  }
+
+  Read32Buffer(buffer: Pointer, size: bigint): void {
+    lib.symbols.wxDataInputStream_Read32Buffer(this._ptr, buffer, size);
+  }
+
+  Read64(): bigint {
+    return lib.symbols.wxDataInputStream_Read64(this._ptr) as bigint;
+  }
+
+  Read64Buffer(buffer: Pointer, size: bigint): void {
+    lib.symbols.wxDataInputStream_Read64Buffer(this._ptr, buffer, size);
+  }
+
+  ReadLL(): wxLongLong | null {
+    const rawPtr = lib.symbols.wxDataInputStream_ReadLL(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxLongLong(rawPtr);
+  }
+
+  Read8(): number {
+    return lib.symbols.wxDataInputStream_Read8(this._ptr);
+  }
+
+  Read8Buffer(buffer: Pointer, size: bigint): void {
+    lib.symbols.wxDataInputStream_Read8Buffer(this._ptr, buffer, size);
+  }
+
+  ReadDoubleBuffer(buffer: Pointer, size: bigint): void {
+    lib.symbols.wxDataInputStream_ReadDoubleBuffer(this._ptr, buffer, size);
+  }
+
+  ReadFloat(): number {
+    return lib.symbols.wxDataInputStream_ReadFloat(this._ptr);
   }
 
 }

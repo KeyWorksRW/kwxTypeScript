@@ -19,8 +19,30 @@ export class wxGLContext {
     return this._ptr;
   }
 
+  Delete(): void {
+    if (this._disposed || this._borrowed) return;
+    this._disposed = true;
+    lib.symbols.wxGLContext_Delete(this._ptr);
+  }
+
+  [Symbol.dispose](): void {
+    this.Delete();
+  }
+
   SetCurrent(win: Pointer): boolean {
     return (lib.symbols.wxGLContext_SetCurrent(this._ptr, win) as number) !== 0;
+  }
+
+  IsOK(): boolean {
+    return (lib.symbols.wxGLContext_IsOK(this._ptr) as number) !== 0;
+  }
+
+  GetGLRC(): Pointer {
+    return lib.symbols.wxGLContext_GetGLRC(this._ptr);
+  }
+
+  UnShare(): void {
+    lib.symbols.wxGLContext_UnShare(this._ptr);
   }
 
 }

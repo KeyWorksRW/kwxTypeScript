@@ -3,10 +3,10 @@
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
-import { wxClientDataContainer } from "./wxClientDataContainer_gen.ts";
+import { wxGridCellAttrProvider } from "./wxGridCellAttrProvider_gen.ts";
 import { wxGridCellAttr } from "./wxGridCellAttr_gen.ts";
 
-export class kwxGridCellAttrProviderHook extends wxClientDataContainer {
+export class kwxGridCellAttrProviderHook extends wxGridCellAttrProvider {
   /** Returns the underlying native pointer. */
   override get ptr(): Pointer {
     return this._ptr;

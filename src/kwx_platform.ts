@@ -22,6 +22,8 @@ export type NativeType =
     | "usize"
     | "i64"
     | "u64"
+    | "c_long"
+    | "c_ulong"
     | "f32"
     | "f64";
 
@@ -37,11 +39,13 @@ export interface SymbolDefinitions {
 }
 
 /** The JavaScript value a native type is marshalled to. */
-// usize, i64, and u64 are 64-bit, so they marshal as a bigint.
+// usize, i64, u64, c_long and c_ulong are 64-bit-capable, so they marshal as a bigint.
+// c_long/c_ulong are ABI-width (32 bits on Win64, 64 on LP64) and are widened to a
+// bigint by the generated thunk, never narrowed to a Number.
 type NativeTypeToJs<T extends NativeType | "void"> =
     T extends "pointer" | "function" ? Pointer
         : T extends "void" ? void
-            : T extends "usize" | "i64" | "u64" ? bigint
+            : T extends "usize" | "i64" | "u64" | "c_long" | "c_ulong" ? bigint
                 : number;
 
 /** The JavaScript argument tuple for one declaration. */
@@ -69,8 +73,19 @@ export interface Library<TSymbols extends SymbolDefinitions = SymbolDefinitions>
 
 /** Callback signature declaration for a native event closure. */
 export interface CallbackDefinition {
+    /**
+     * The generated shape id (a record in `kwxHookShapes`), e.g.
+     * `"kwx_hook_void__voidptr"`. The runtime owns the authoritative shape table
+     * and rejects an id it cannot install.
+     */
+    readonly key: string;
     readonly parameters: readonly NativeType[];
-    readonly result: NativeType | "void";
+    readonly result: NativeType | "void" | "unsupported";
+    /**
+     * The `Set<Hook>Result` member that publishes a value the hook must produce;
+     * absent or empty for an ordinary void hook.
+     */
+    readonly publishes?: string;
 }
 
 /** Host platform name. */
@@ -86,7 +101,7 @@ interface KwxHost {
     __kwx_ptr_of(value: ArrayBufferView | ArrayBuffer): Pointer;
     __kwx_get_cstring(pointer: Pointer): string;
     __kwx_get_array_buffer(pointer: Pointer, byteLength: number): ArrayBuffer;
-    __kwx_callback_create(handler: (...parameters: Pointer[]) => void): number;
+    __kwx_callback_create(handler: (...parameters: Pointer[]) => void, shapeId: string): number;
     __kwx_callback_pointer(slot: number): Pointer;
     __kwx_callback_close(slot: number): void;
 }
@@ -212,8 +227,14 @@ export function exit(code = 0): never {
     HOST.__kwx_set_exit_code(code);
     const sentinel = new Error(`kwx_ts: exit(${code})`) as Error & {
         __kwx_exit?: boolean;
+        code?: number;
     };
     sentinel.__kwx_exit = true;
+    // The host reads `code` off the sentinel and records it as the process exit
+    // code. Omitting it makes the host fall back to the code
+    // __kwx_set_exit_code() already recorded, but the property is what makes the
+    // handoff explicit and survives a host that only inspects the exception.
+    sentinel.code = code;
     throw sentinel;
 }
 
@@ -222,6 +243,12 @@ export function exit(code = 0): never {
  *
  * kwx_ts provides a fixed pool of 64 callback slots, so a closed instance
  * should be released as soon as its native closure is no longer needed.
+ *
+ * The definition's `key` names a generated shape, which selects the native
+ * thunk the slot is installed as. Each thunk is declared with the hook's real C
+ * parameter list, so the handler is called with exactly the declared arguments.
+ * Only a shape the runtime knows about may be declared; anything else throws
+ * rather than installing a thunk that would misread the calling convention.
  */
 export class Callback {
     readonly definition: CallbackDefinition;
@@ -234,8 +261,32 @@ export class Callback {
         definition: CallbackDefinition,
         handler: (...parameters: Pointer[]) => void,
     ) {
+        if (definition.result === "unsupported") {
+            // A hook the runtime cannot express must be rejected, never silently
+            // installed as a thunk that would misread the calling convention.
+            throw new Error(
+                `kwx/platform: Callback: shape "${definition.key}" is unsupported`,
+            );
+        }
+        if (!definition.key) {
+            // A declaration must come from the generated hook table; a hand-built
+            // one has no shape id and cannot name a thunk.
+            throw new Error(
+                "kwx/platform: Callback: definition has no key; use a generated " +
+                    "declaration from wx/kwx_hook_signatures_gen.ts",
+            );
+        }
+        if (definition.result !== "void") {
+            // Every thunk returns void; a hook that must produce a value publishes
+            // it with the matching Set*Result call named by `publishes` before the
+            // handler returns.
+            throw new Error(
+                `kwx/platform: Callback: result "${definition.result}" is not supported`,
+            );
+        }
+
         this.definition = definition;
-        this.slot = HOST.__kwx_callback_create(handler);
+        this.slot = HOST.__kwx_callback_create(handler, definition.key);
         if (this.slot < 0) {
             throw new Error("kwx/platform: Callback: no free native callback slot");
         }

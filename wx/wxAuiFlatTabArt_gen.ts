@@ -4,11 +4,22 @@ import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxAuiTabArt } from "./wxAuiTabArt_gen.ts";
+import { wxFont } from "./wxFont_gen.ts";
 
 export class wxAuiFlatTabArt extends wxAuiTabArt {
   /** Returns the underlying native pointer. */
   override get ptr(): Pointer {
     return this._ptr;
+  }
+
+  Delete(): void {
+    if (this._disposed || this._borrowed) return;
+    this._disposed = true;
+    lib.symbols.wxAuiFlatTabArt_Delete(this._ptr);
+  }
+
+  [Symbol.dispose](): void {
+    this.Delete();
   }
 
   override Clone(): wxAuiTabArt | null {
@@ -23,6 +34,26 @@ export class wxAuiFlatTabArt extends wxAuiTabArt {
 
   override SetActiveColour(colour: Pointer): void {
     lib.symbols.wxAuiFlatTabArt_SetActiveColour(this._ptr, colour);
+  }
+
+  override GetNormalFont(): wxFont | null {
+    const rawPtr = lib.symbols.wxAuiFlatTabArt_GetNormalFont(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxFont(rawPtr);
+  }
+
+  override GetSelectedFont(): wxFont | null {
+    const rawPtr = lib.symbols.wxAuiFlatTabArt_GetSelectedFont(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxFont(rawPtr);
+  }
+
+  override UpdateColoursFromSystem(): void {
+    lib.symbols.wxAuiFlatTabArt_UpdateColoursFromSystem(this._ptr);
+  }
+
+  override UpdateDpi(): void {
+    lib.symbols.wxAuiFlatTabArt_UpdateDpi(this._ptr);
   }
 
 }

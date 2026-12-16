@@ -2,7 +2,10 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
+import { wxBitmap } from "./wxBitmap_gen.ts";
+import { wxBitmapBundle } from "./wxBitmapBundle_gen.ts";
 import { wxString } from "./wxString_gen.ts";
 
 export class wxHeaderColumnSimple {
@@ -45,7 +48,7 @@ export class wxHeaderColumnSimple {
   GetTitle(): wxString | null {
     const rawPtr = lib.symbols.wxHeaderColumnSimple_GetTitle(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   GetWidth(): number {
@@ -80,18 +83,106 @@ export class wxHeaderColumnSimple {
     lib.symbols.wxHeaderColumnSimple_SetSortOrder(this._ptr, ascending ? 1 : 0);
   }
 
-  SetTitle(title: Pointer): void {
-    lib.symbols.wxHeaderColumnSimple_SetTitle(this._ptr, title);
+  SetTitle(title: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof title === "string") __s0 = createWxString(title);
+      lib.symbols.wxHeaderColumnSimple_SetTitle(this._ptr, __s0 ? __s0.ptr : (title as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   SetWidth(width: number): void {
     lib.symbols.wxHeaderColumnSimple_SetWidth(this._ptr, width);
   }
 
+  ChangeFlag(flag: number, set: boolean): void {
+    lib.symbols.wxHeaderColumnSimple_ChangeFlag(this._ptr, flag, set ? 1 : 0);
+  }
+
+  ClearFlag(flag: number): void {
+    lib.symbols.wxHeaderColumnSimple_ClearFlag(this._ptr, flag);
+  }
+
+  GetBitmap(): wxBitmap | null {
+    const rawPtr = lib.symbols.wxHeaderColumnSimple_GetBitmap(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxBitmap(rawPtr);
+  }
+
+  GetBitmapBundle(): wxBitmapBundle | null {
+    const rawPtr = lib.symbols.wxHeaderColumnSimple_GetBitmapBundle(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxBitmapBundle(rawPtr);
+  }
+
+  HasFlag(flag: number): boolean {
+    return (lib.symbols.wxHeaderColumnSimple_HasFlag(this._ptr, flag) as number) !== 0;
+  }
+
+  IsShown(): boolean {
+    return (lib.symbols.wxHeaderColumnSimple_IsShown(this._ptr) as number) !== 0;
+  }
+
+  IsHidden(): boolean {
+    return (lib.symbols.wxHeaderColumnSimple_IsHidden(this._ptr) as number) !== 0;
+  }
+
+  IsReorderable(): boolean {
+    return (lib.symbols.wxHeaderColumnSimple_IsReorderable(this._ptr) as number) !== 0;
+  }
+
+  IsResizeable(): boolean {
+    return (lib.symbols.wxHeaderColumnSimple_IsResizeable(this._ptr) as number) !== 0;
+  }
+
+  IsSortable(): boolean {
+    return (lib.symbols.wxHeaderColumnSimple_IsSortable(this._ptr) as number) !== 0;
+  }
+
+  SetFlag(flag: number): void {
+    lib.symbols.wxHeaderColumnSimple_SetFlag(this._ptr, flag);
+  }
+
+  SetHidden(hidden: boolean): void {
+    lib.symbols.wxHeaderColumnSimple_SetHidden(this._ptr, hidden ? 1 : 0);
+  }
+
+  SetReorderable(reorderable: boolean): void {
+    lib.symbols.wxHeaderColumnSimple_SetReorderable(this._ptr, reorderable ? 1 : 0);
+  }
+
+  SetResizeable(resizable: boolean): void {
+    lib.symbols.wxHeaderColumnSimple_SetResizeable(this._ptr, resizable ? 1 : 0);
+  }
+
+  SetSortable(sortable: boolean): void {
+    lib.symbols.wxHeaderColumnSimple_SetSortable(this._ptr, sortable ? 1 : 0);
+  }
+
+  ToggleFlag(flag: number): void {
+    lib.symbols.wxHeaderColumnSimple_ToggleFlag(this._ptr, flag);
+  }
+
+  ToggleSortOrder(): void {
+    lib.symbols.wxHeaderColumnSimple_ToggleSortOrder(this._ptr);
+  }
+
+  UnsetAsSortKey(): void {
+    lib.symbols.wxHeaderColumnSimple_UnsetAsSortKey(this._ptr);
+  }
+
 }
 
-export function createWxHeaderColumnSimple(title: Pointer, width: number, align: number, flags: number): Pointer {
-    return lib.symbols.wxHeaderColumnSimple_Create(title, width, align, flags);
+export function createWxHeaderColumnSimple(title: string | Pointer, width: number, align: number, flags: number): Pointer {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof title === "string") __s0 = createWxString(title);
+      return lib.symbols.wxHeaderColumnSimple_Create(__s0 ? __s0.ptr : (title as Pointer), width, align, flags);
+    } finally {
+      __s0?.Delete();
+    }
 }
 
 export function createWxHeaderColumnSimpleWithBitmap(bitmap: Pointer, width: number, align: number, flags: number): Pointer {

@@ -39,6 +39,10 @@ export class wxTreeListItem {
     return new wxTreeListItem(rawPtr, true);
   }
 
+  Unset(): void {
+    lib.symbols.wxTreeListItem_Unset(this._ptr);
+  }
+
 }
 
 export function createWxTreeListItem(): wxTreeListItem | null {

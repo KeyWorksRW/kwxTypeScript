@@ -21,6 +21,14 @@ export class wxOutputStream extends wxStreamBase {
     this.Delete();
   }
 
+  Close(): boolean {
+    return (lib.symbols.wxOutputStream_Close(this._ptr) as number) !== 0;
+  }
+
+  TellO(): bigint {
+    return lib.symbols.wxOutputStream_TellO(this._ptr) as bigint;
+  }
+
   SeekO(pos: number, mode: number): number {
     return lib.symbols.wxOutputStream_SeekO(this._ptr, pos, mode);
   }

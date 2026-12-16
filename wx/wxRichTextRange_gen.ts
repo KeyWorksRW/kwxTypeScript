@@ -19,6 +19,48 @@ export class wxRichTextRange {
     return this._ptr;
   }
 
+  Delete(): void {
+    if (this._disposed || this._borrowed) return;
+    this._disposed = true;
+    lib.symbols.wxRichTextRange_Delete(this._ptr);
+  }
+
+  [Symbol.dispose](): void {
+    this.Delete();
+  }
+
+  Contains(pos: bigint): boolean {
+    return (lib.symbols.wxRichTextRange_Contains(this._ptr, pos) as number) !== 0;
+  }
+
+  FromInternal(): wxRichTextRange | null {
+    const rawPtr = lib.symbols.wxRichTextRange_FromInternal(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxRichTextRange(rawPtr);
+  }
+
+  SetEnd(end: bigint): void {
+    lib.symbols.wxRichTextRange_SetEnd(this._ptr, end);
+  }
+
+  SetRange(start: bigint, end: bigint): void {
+    lib.symbols.wxRichTextRange_SetRange(this._ptr, start, end);
+  }
+
+  SetStart(start: bigint): void {
+    lib.symbols.wxRichTextRange_SetStart(this._ptr, start);
+  }
+
+  Swap(): void {
+    lib.symbols.wxRichTextRange_Swap(this._ptr);
+  }
+
+  ToInternal(): wxRichTextRange | null {
+    const rawPtr = lib.symbols.wxRichTextRange_ToInternal(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxRichTextRange(rawPtr);
+  }
+
   GetStart(): bigint {
     return lib.symbols.wxRichTextRange_GetStart(this._ptr) as bigint;
   }
@@ -31,6 +73,18 @@ export class wxRichTextRange {
     return lib.symbols.wxRichTextRange_GetLength(this._ptr) as bigint;
   }
 
+}
+
+export function createWxRichTextRange(): wxRichTextRange | null {
+    const rawPtr = lib.symbols.wxRichTextRange_Create();
+    if (rawPtr === null) return null;
+    return new wxRichTextRange(rawPtr);
+}
+
+export function createWxRichTextRangeRange(start: bigint, end: bigint): wxRichTextRange | null {
+    const rawPtr = lib.symbols.wxRichTextRange_CreateRange(start, end);
+    if (rawPtr === null) return null;
+    return new wxRichTextRange(rawPtr);
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

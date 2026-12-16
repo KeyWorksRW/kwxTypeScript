@@ -57,6 +57,12 @@ export function createWxPoint(xx: number, yy: number): wxPoint | null {
     return new wxPoint(rawPtr);
 }
 
+export function createWxPointDefault(): wxPoint | null {
+    const rawPtr = lib.symbols.wxPoint_CreateDefault();
+    if (rawPtr === null) return null;
+    return new wxPoint(rawPtr);
+}
+
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */
 export function wrapWxPoint(ptr: Pointer): wxPoint {
     return new wxPoint(ptr, true);

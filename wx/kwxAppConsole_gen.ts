@@ -11,14 +11,18 @@ export class kwxAppConsole extends wxAppConsole {
     return this._ptr;
   }
 
-  Delete(): void {
+  override Delete(): void {
     if (this._disposed || this._borrowed) return;
     this._disposed = true;
     lib.symbols.kwxAppConsole_Delete(this._ptr);
   }
 
-  [Symbol.dispose](): void {
+  override [Symbol.dispose](): void {
     this.Delete();
+  }
+
+  override SetOnOnInit(pFunction: Pointer): void {
+    lib.symbols.kwxAppConsole_SetOnOnInit(this._ptr, pFunction);
   }
 
   override SetOnOnCmdLineParsed(pFunction: Pointer): void {
@@ -63,6 +67,10 @@ export class kwxAppConsole extends wxAppConsole {
 
   override SetOnRethrowStoredException(pFunction: Pointer): void {
     lib.symbols.kwxAppConsole_SetOnRethrowStoredException(this._ptr, pFunction);
+  }
+
+  SetHookResult(result: Pointer): void {
+    lib.symbols.kwxAppConsole_SetHookResult(this._ptr, result);
   }
 
   override SetOnCreateTraits(pFunction: Pointer): void {

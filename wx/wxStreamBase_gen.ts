@@ -3,30 +3,30 @@
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
+import { wxObject } from "./wxObject_gen.ts";
 
-export class wxStreamBase {
-  protected readonly _ptr: Pointer;
-  protected _borrowed: boolean = false;
-  protected _disposed: boolean = false;
-
-  constructor(ptr: Pointer, borrowed: boolean = false) {
-    this._ptr = ptr;
-    this._borrowed = borrowed;
-  }
-
+export class wxStreamBase extends wxObject {
   /** Returns the underlying native pointer. */
-  get ptr(): Pointer {
+  override get ptr(): Pointer {
     return this._ptr;
   }
 
-  Delete(): void {
+  override Delete(): void {
     if (this._disposed || this._borrowed) return;
     this._disposed = true;
     lib.symbols.wxStreamBase_Delete(this._ptr);
   }
 
-  [Symbol.dispose](): void {
+  override [Symbol.dispose](): void {
     this.Delete();
+  }
+
+  GetLength(): bigint {
+    return lib.symbols.wxStreamBase_GetLength(this._ptr) as bigint;
+  }
+
+  IsSeekable(): boolean {
+    return (lib.symbols.wxStreamBase_IsSeekable(this._ptr) as number) !== 0;
   }
 
   GetLastError(): number {

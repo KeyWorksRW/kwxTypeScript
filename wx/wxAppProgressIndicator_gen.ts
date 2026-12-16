@@ -45,6 +45,10 @@ export class wxAppProgressIndicator {
     lib.symbols.wxAppProgressIndicator_Pulse(this._ptr);
   }
 
+  Reset(): void {
+    lib.symbols.wxAppProgressIndicator_Reset(this._ptr);
+  }
+
 }
 
 export function createWxAppProgressIndicator(parent: Pointer, maxValue: number): wxAppProgressIndicator | null {

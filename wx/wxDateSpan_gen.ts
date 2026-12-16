@@ -105,6 +105,10 @@ export class wxDateSpan {
     return (lib.symbols.wxDateSpan_IsEqualTo(this._ptr, other) as number) !== 0;
   }
 
+  Neg(): void {
+    lib.symbols.wxDateSpan_Neg(this._ptr);
+  }
+
 }
 
 export function createWxDateSpan(years: number, months: number): wxDateSpan | null {

@@ -2,11 +2,17 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxObject } from "./wxObject_gen.ts";
+import { wxPoint } from "./wxPoint_gen.ts";
 import { wxRichTextProperties } from "./wxRichTextProperties_gen.ts";
+import { wxRichTextRange } from "./wxRichTextRange_gen.ts";
+import { wxSize } from "./wxSize_gen.ts";
 import { wxString } from "./wxString_gen.ts";
-import type { wxClosure } from "./wxClosure_gen.ts";
+import { wxTextAttrSize } from "./wxTextAttrSize_gen.ts";
+import type { wxRichTextBuffer } from "./wxRichTextBuffer_gen.ts";
+import type { wxRichTextParagraphLayoutBox } from "./wxRichTextParagraphLayoutBox_gen.ts";
 
 export class wxRichTextObject extends wxObject {
   /** Returns the underlying native pointer. */
@@ -87,17 +93,23 @@ export class wxRichTextObject extends wxObject {
   GetName(): wxString | null {
     const rawPtr = lib.symbols.wxRichTextObject_GetName(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
-  SetName(name: Pointer): void {
-    lib.symbols.wxRichTextObject_SetName(this._ptr, name);
+  SetName(name: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof name === "string") __s0 = createWxString(name);
+      lib.symbols.wxRichTextObject_SetName(this._ptr, __s0 ? __s0.ptr : (name as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   GetTextForRange(start: bigint, end: bigint): wxString | null {
     const rawPtr = lib.symbols.wxRichTextObject_GetTextForRange(this._ptr, start, end);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   IsComposite(): boolean {
@@ -118,6 +130,159 @@ export class wxRichTextObject extends wxObject {
 
   Show(show: boolean): void {
     lib.symbols.wxRichTextObject_Show(this._ptr, show ? 1 : 0);
+  }
+
+  Clone(): wxRichTextObject | null {
+    const rawPtr = lib.symbols.wxRichTextObject_Clone(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxRichTextObject(rawPtr);
+  }
+
+  GetBuffer(): wxRichTextBuffer | null {
+    const rawPtr = lib.symbols.wxRichTextObject_GetBuffer(this._ptr);
+    if (rawPtr === null) return null;
+    const WrapperClass = getClass<wxRichTextBuffer>("wxRichTextBuffer");
+    return new WrapperClass(rawPtr, true);
+  }
+
+  GetDescent(): number {
+    return lib.symbols.wxRichTextObject_GetDescent(this._ptr);
+  }
+
+  SetDescent(descent: number): void {
+    lib.symbols.wxRichTextObject_SetDescent(this._ptr, descent);
+  }
+
+  GetOwnRange(): wxRichTextRange | null {
+    const rawPtr = lib.symbols.wxRichTextObject_GetOwnRange(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxRichTextRange(rawPtr, true);
+  }
+
+  GetOwnRangeIfTopLevel(): wxRichTextRange | null {
+    const rawPtr = lib.symbols.wxRichTextObject_GetOwnRangeIfTopLevel(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxRichTextRange(rawPtr);
+  }
+
+  AcceptsFocus(): boolean {
+    return (lib.symbols.wxRichTextObject_AcceptsFocus(this._ptr) as number) !== 0;
+  }
+
+  CalculateRange(start: bigint, end: Pointer): void {
+    lib.symbols.wxRichTextObject_CalculateRange(this._ptr, start, end);
+  }
+
+  CanEditProperties(): boolean {
+    return (lib.symbols.wxRichTextObject_CanEditProperties(this._ptr) as number) !== 0;
+  }
+
+  GetAbsolutePosition(): wxPoint | null {
+    const rawPtr = lib.symbols.wxRichTextObject_GetAbsolutePosition(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxPoint(rawPtr);
+  }
+
+  GetBestSize(): wxSize | null {
+    const rawPtr = lib.symbols.wxRichTextObject_GetBestSize(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxSize(rawPtr);
+  }
+
+  GetBottomMargin(): number {
+    return lib.symbols.wxRichTextObject_GetBottomMargin(this._ptr);
+  }
+
+  GetCachedSize(): wxSize | null {
+    const rawPtr = lib.symbols.wxRichTextObject_GetCachedSize(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxSize(rawPtr);
+  }
+
+  GetContainer(): wxRichTextParagraphLayoutBox | null {
+    const rawPtr = lib.symbols.wxRichTextObject_GetContainer(this._ptr);
+    if (rawPtr === null) return null;
+    const WrapperClass = getClass<wxRichTextParagraphLayoutBox>("wxRichTextParagraphLayoutBox");
+    return new WrapperClass(rawPtr, true);
+  }
+
+  GetFloatDirection(): number {
+    return lib.symbols.wxRichTextObject_GetFloatDirection(this._ptr);
+  }
+
+  GetLeftMargin(): number {
+    return lib.symbols.wxRichTextObject_GetLeftMargin(this._ptr);
+  }
+
+  GetMaxSize(): wxSize | null {
+    const rawPtr = lib.symbols.wxRichTextObject_GetMaxSize(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxSize(rawPtr);
+  }
+
+  GetMinSize(): wxSize | null {
+    const rawPtr = lib.symbols.wxRichTextObject_GetMinSize(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxSize(rawPtr);
+  }
+
+  GetNaturalSize(): wxTextAttrSize | null {
+    const rawPtr = lib.symbols.wxRichTextObject_GetNaturalSize(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxTextAttrSize(rawPtr);
+  }
+
+  GetParentContainer(): wxRichTextParagraphLayoutBox | null {
+    const rawPtr = lib.symbols.wxRichTextObject_GetParentContainer(this._ptr);
+    if (rawPtr === null) return null;
+    const WrapperClass = getClass<wxRichTextParagraphLayoutBox>("wxRichTextParagraphLayoutBox");
+    return new WrapperClass(rawPtr, true);
+  }
+
+  GetPropertiesMenuLabel(): Pointer {
+    return lib.symbols.wxRichTextObject_GetPropertiesMenuLabel(this._ptr);  // caller-owned buffer: free with wxCFree
+  }
+
+  GetRightMargin(): number {
+    return lib.symbols.wxRichTextObject_GetRightMargin(this._ptr);
+  }
+
+  GetTopMargin(): number {
+    return lib.symbols.wxRichTextObject_GetTopMargin(this._ptr);
+  }
+
+  GetXMLNodeName(): wxString | null {
+    const rawPtr = lib.symbols.wxRichTextObject_GetXMLNodeName(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxString(rawPtr);
+  }
+
+  HandlesChildSelections(): boolean {
+    return (lib.symbols.wxRichTextObject_HandlesChildSelections(this._ptr) as number) !== 0;
+  }
+
+  IsAtomic(): boolean {
+    return (lib.symbols.wxRichTextObject_IsAtomic(this._ptr) as number) !== 0;
+  }
+
+  IsFloatable(): boolean {
+    return (lib.symbols.wxRichTextObject_IsFloatable(this._ptr) as number) !== 0;
+  }
+
+  IsFloating(): boolean {
+    return (lib.symbols.wxRichTextObject_IsFloating(this._ptr) as number) !== 0;
+  }
+
+  SetMargins(leftMargin: number, rightMargin: number, topMargin: number, bottomMargin: number): void {
+    lib.symbols.wxRichTextObject_SetMargins(this._ptr, leftMargin, rightMargin, topMargin, bottomMargin);
+  }
+
+  SetMarginsEx(margin: number): void {
+    lib.symbols.wxRichTextObject_SetMarginsEx(this._ptr, margin);
+  }
+
+  UsesParagraphAttributes(): boolean {
+    return (lib.symbols.wxRichTextObject_UsesParagraphAttributes(this._ptr) as number) !== 0;
   }
 
 }

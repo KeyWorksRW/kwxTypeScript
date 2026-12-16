@@ -2,8 +2,10 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxInputStream } from "./wxInputStream_gen.ts";
+import { wxFile } from "./wxFile_gen.ts";
 
 export class wxFileInputStream extends wxInputStream {
   /** Returns the underlying native pointer. */
@@ -21,7 +23,7 @@ export class wxFileInputStream extends wxInputStream {
     this.Delete();
   }
 
-  GetLength(): bigint {
+  override GetLength(): bigint {
     return lib.symbols.wxFileInputStream_GetLength(this._ptr) as bigint;
   }
 
@@ -29,10 +31,32 @@ export class wxFileInputStream extends wxInputStream {
     return (lib.symbols.wxFileInputStream_IsOk(this._ptr) as number) !== 0;
   }
 
+  Ok(): boolean {
+    return (lib.symbols.wxFileInputStream_Ok(this._ptr) as number) !== 0;
+  }
+
+  GetFile(): wxFile | null {
+    const rawPtr = lib.symbols.wxFileInputStream_GetFile(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxFile(rawPtr, true);
+  }
+
 }
 
-export function createWxFileInputStream(ofileName: Pointer): wxFileInputStream | null {
-    const rawPtr = lib.symbols.wxFileInputStream_Create(ofileName);
+export function createWxFileInputStream(ofileName: string | Pointer): wxFileInputStream | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof ofileName === "string") __s0 = createWxString(ofileName);
+      const rawPtr = lib.symbols.wxFileInputStream_Create(__s0 ? __s0.ptr : (ofileName as Pointer));
+      if (rawPtr === null) return null;
+      return new wxFileInputStream(rawPtr);
+    } finally {
+      __s0?.Delete();
+    }
+}
+
+export function createWxFileInputStreamFromFd(file_descriptor: number): wxFileInputStream | null {
+    const rawPtr = lib.symbols.wxFileInputStream_CreateFromFd(file_descriptor);
     if (rawPtr === null) return null;
     return new wxFileInputStream(rawPtr);
 }

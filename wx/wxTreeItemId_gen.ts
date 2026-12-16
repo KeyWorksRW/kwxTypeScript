@@ -35,8 +35,8 @@ export class wxTreeItemId {
     return new wxTreeItemId(rawPtr, true);
   }
 
-  GetValue(): number {
-    return lib.symbols.wxTreeItemId_GetValue(this._ptr);
+  GetValue(): bigint {
+    return lib.symbols.wxTreeItemId_GetValue(this._ptr) as bigint;
   }
 
   Unset(): void {
@@ -47,9 +47,13 @@ export class wxTreeItemId {
     return (lib.symbols.wxTreeItemId_IsOk(this._ptr) as number) !== 0;
   }
 
+  GetID(): Pointer {
+    return lib.symbols.wxTreeItemId_GetID(this._ptr);
+  }
+
 }
 
-export function createWxTreeItemIdFromValue(value: number): wxTreeItemId | null {
+export function createWxTreeItemIdFromValue(value: bigint): wxTreeItemId | null {
     const rawPtr = lib.symbols.wxTreeItemId_CreateFromValue(value);
     if (rawPtr === null) return null;
     return new wxTreeItemId(rawPtr);

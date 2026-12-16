@@ -4,6 +4,7 @@ import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxInputStream } from "./wxInputStream_gen.ts";
+import { wxStreamBuffer } from "./wxStreamBuffer_gen.ts";
 
 export class wxMemoryInputStream extends wxInputStream {
   /** Returns the underlying native pointer. */
@@ -19,6 +20,12 @@ export class wxMemoryInputStream extends wxInputStream {
 
   override [Symbol.dispose](): void {
     this.Delete();
+  }
+
+  GetInputStreamBuffer(): wxStreamBuffer | null {
+    const rawPtr = lib.symbols.wxMemoryInputStream_GetInputStreamBuffer(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxStreamBuffer(rawPtr, true);
   }
 
 }

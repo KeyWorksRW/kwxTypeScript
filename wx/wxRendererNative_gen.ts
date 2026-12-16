@@ -2,7 +2,10 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
+import { wxRendererVersion } from "./wxRendererVersion_gen.ts";
+import { wxSize } from "./wxSize_gen.ts";
 
 export class wxRendererNative {
   protected readonly _ptr: Pointer;
@@ -19,12 +22,114 @@ export class wxRendererNative {
     return this._ptr;
   }
 
+  Delete(): void {
+    if (this._disposed || this._borrowed) return;
+    this._disposed = true;
+    lib.symbols.wxRendererNative_Delete(this._ptr);
+  }
+
+  [Symbol.dispose](): void {
+    this.Delete();
+  }
+
   SetOnDrawHeaderButton(pFunction: Pointer): void {
     lib.symbols.wxRendererNative_SetOnDrawHeaderButton(this._ptr, pFunction);
   }
 
   SetOnGetVersion(pFunction: Pointer): void {
     lib.symbols.wxRendererNative_SetOnGetVersion(this._ptr, pFunction);
+  }
+
+  DrawHeaderButton(win: Pointer, dc: Pointer, left: number, top: number, width: number, height: number, flags: number, sortArrow: number, params: Pointer): number {
+    return lib.symbols.wxRendererNative_DrawHeaderButton(this._ptr, win, dc, left, top, width, height, flags, sortArrow, params);
+  }
+
+  DrawHeaderButtonContents(win: Pointer, dc: Pointer, left: number, top: number, width: number, height: number, flags: number, sortArrow: number, params: Pointer): number {
+    return lib.symbols.wxRendererNative_DrawHeaderButtonContents(this._ptr, win, dc, left, top, width, height, flags, sortArrow, params);
+  }
+
+  GetHeaderButtonHeight(win: Pointer): number {
+    return lib.symbols.wxRendererNative_GetHeaderButtonHeight(this._ptr, win);
+  }
+
+  DrawTreeItemButton(win: Pointer, dc: Pointer, left: number, top: number, width: number, height: number, flags: number): void {
+    lib.symbols.wxRendererNative_DrawTreeItemButton(this._ptr, win, dc, left, top, width, height, flags);
+  }
+
+  DrawCheckBox(win: Pointer, dc: Pointer, left: number, top: number, width: number, height: number, flags: number): void {
+    lib.symbols.wxRendererNative_DrawCheckBox(this._ptr, win, dc, left, top, width, height, flags);
+  }
+
+  DrawCheckMark(win: Pointer, dc: Pointer, left: number, top: number, width: number, height: number, flags: number): void {
+    lib.symbols.wxRendererNative_DrawCheckMark(this._ptr, win, dc, left, top, width, height, flags);
+  }
+
+  GetCheckBoxSize(win: Pointer, flags: number): wxSize | null {
+    const rawPtr = lib.symbols.wxRendererNative_GetCheckBoxSize(this._ptr, win, flags);
+    if (rawPtr === null) return null;
+    return new wxSize(rawPtr);
+  }
+
+  GetCheckMarkSize(win: Pointer): wxSize | null {
+    const rawPtr = lib.symbols.wxRendererNative_GetCheckMarkSize(this._ptr, win);
+    if (rawPtr === null) return null;
+    return new wxSize(rawPtr);
+  }
+
+  GetExpanderSize(win: Pointer): wxSize | null {
+    const rawPtr = lib.symbols.wxRendererNative_GetExpanderSize(this._ptr, win);
+    if (rawPtr === null) return null;
+    return new wxSize(rawPtr);
+  }
+
+  DrawCollapseButton(win: Pointer, dc: Pointer, left: number, top: number, width: number, height: number, flags: number): void {
+    lib.symbols.wxRendererNative_DrawCollapseButton(this._ptr, win, dc, left, top, width, height, flags);
+  }
+
+  GetCollapseButtonSize(win: Pointer, dc: Pointer): wxSize | null {
+    const rawPtr = lib.symbols.wxRendererNative_GetCollapseButtonSize(this._ptr, win, dc);
+    if (rawPtr === null) return null;
+    return new wxSize(rawPtr);
+  }
+
+  DrawItemSelectionRect(win: Pointer, dc: Pointer, left: number, top: number, width: number, height: number, flags: number): void {
+    lib.symbols.wxRendererNative_DrawItemSelectionRect(this._ptr, win, dc, left, top, width, height, flags);
+  }
+
+  DrawChoice(win: Pointer, dc: Pointer, left: number, top: number, width: number, height: number, flags: number): void {
+    lib.symbols.wxRendererNative_DrawChoice(this._ptr, win, dc, left, top, width, height, flags);
+  }
+
+  DrawTextCtrl(win: Pointer, dc: Pointer, left: number, top: number, width: number, height: number, flags: number): void {
+    lib.symbols.wxRendererNative_DrawTextCtrl(this._ptr, win, dc, left, top, width, height, flags);
+  }
+
+  DrawRadioBitmap(win: Pointer, dc: Pointer, left: number, top: number, width: number, height: number, flags: number): void {
+    lib.symbols.wxRendererNative_DrawRadioBitmap(this._ptr, win, dc, left, top, width, height, flags);
+  }
+
+  DrawTitleBarBitmap(win: Pointer, dc: Pointer, left: number, top: number, width: number, height: number, button: number, flags: number): void {
+    lib.symbols.wxRendererNative_DrawTitleBarBitmap(this._ptr, win, dc, left, top, width, height, button, flags);
+  }
+
+  DrawGauge(win: Pointer, dc: Pointer, left: number, top: number, width: number, height: number, value: number, maxValue: number, flags: number): void {
+    lib.symbols.wxRendererNative_DrawGauge(this._ptr, win, dc, left, top, width, height, value, maxValue, flags);
+  }
+
+  DrawItemText(win: Pointer, dc: Pointer, text: string | Pointer, left: number, top: number, width: number, height: number, align: number, flags: number, ellipsizeMode: number): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof text === "string") __s0 = createWxString(text);
+      lib.symbols.wxRendererNative_DrawItemText(this._ptr, win, dc, __s0 ? __s0.ptr : (text as Pointer), left, top, width, height, align, flags, ellipsizeMode);
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  GetVersion(): wxRendererVersion | null {
+    const rawPtr = lib.symbols.wxRendererNative_GetVersion(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxRendererVersion(rawPtr);
   }
 
 }

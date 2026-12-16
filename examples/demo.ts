@@ -47,6 +47,7 @@ import {
     setTopWindow,
     shutdown,
     VERTICAL,
+    kwxFrame_Hooks,
 } from "kwx";
 import { Callback, Pointer } from "kwx/platform";
 
@@ -187,10 +188,9 @@ export function main(): number
     // the native function pointer becomes dangling and causes a crash.
 
     // Button click
-    const btnCb = new Callback({
-        parameters: ["pointer", "pointer", "pointer"],
-        result: "void",
-    }, (_closureFun: Pointer, _data: Pointer, _event: Pointer) =>
+    const btnCb = new Callback(
+        kwxFrame_Hooks.SetOnProcessEventWithData,
+        (_closureFun: Pointer, _data: Pointer, _event: Pointer) =>
     {
         const wxStrPtr = lib.symbols.wxTextCtrl_GetValue(textCtrl.ptr);
         const text = readAndDeleteWxString(wxStrPtr);
@@ -235,10 +235,9 @@ export function main(): number
     );
 
     // File > Exit
-    const exitCb = new Callback({
-        parameters: ["pointer", "pointer", "pointer"],
-        result: "void",
-    }, () =>
+    const exitCb = new Callback(
+        kwxFrame_Hooks.SetOnProcessEventWithData,
+        () =>
     {
         frame.Close(true);
     });
@@ -252,10 +251,9 @@ export function main(): number
     );
 
     // Help > About
-    const aboutCb = new Callback({
-        parameters: ["pointer", "pointer", "pointer"],
-        result: "void",
-    }, () =>
+    const aboutCb = new Callback(
+        kwxFrame_Hooks.SetOnProcessEventWithData,
+        () =>
     {
         const msgStr = createWxString(
             "kwxTypeScript Demo\nTypeScript bindings for wxWidgets via kwxFFI",
@@ -282,10 +280,9 @@ export function main(): number
     );
 
     // Window close — exit main loop (do NOT call Close inside close handler)
-    const closeCb = new Callback({
-        parameters: ["pointer", "pointer", "pointer"],
-        result: "void",
-    }, () =>
+    const closeCb = new Callback(
+        kwxFrame_Hooks.SetOnProcessEventWithData,
+        () =>
     {
         exitMainLoop();
     });

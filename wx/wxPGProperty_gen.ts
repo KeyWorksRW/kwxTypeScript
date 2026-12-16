@@ -2,14 +2,18 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxObject } from "./wxObject_gen.ts";
+import { wxBitmap } from "./wxBitmap_gen.ts";
 import { wxPGCell } from "./wxPGCell_gen.ts";
 import { wxPGChoices } from "./wxPGChoices_gen.ts";
+import { wxPGEditor } from "./wxPGEditor_gen.ts";
 import { wxString } from "./wxString_gen.ts";
+import { wxValidator } from "./wxValidator_gen.ts";
 import { wxVariant } from "./wxVariant_gen.ts";
-import type { wxClosure } from "./wxClosure_gen.ts";
 import type { wxPropertyGrid } from "./wxPropertyGrid_gen.ts";
+import type { wxPropertyGridPageState } from "./wxPropertyGridPageState_gen.ts";
 
 export class wxPGProperty extends wxObject {
   /** Returns the underlying native pointer. */
@@ -24,17 +28,279 @@ export class wxPGProperty extends wxObject {
   GetChoices(): wxPGChoices | null {
     const rawPtr = lib.symbols.wxPGProperty_GetChoices(this._ptr);
     if (rawPtr === null) return null;
-    return new wxPGChoices(rawPtr, true);
+    return new wxPGChoices(rawPtr);
+  }
+
+  DeleteChildren(): void {
+    lib.symbols.wxPGProperty_DeleteChildren(this._ptr);
+  }
+
+  FixIndicesOfChildren(start_here: number): void {
+    lib.symbols.wxPGProperty_FixIndicesOfChildren(this._ptr, start_here);
+  }
+
+  GenerateComposedValue(): wxString | null {
+    const rawPtr = lib.symbols.wxPGProperty_GenerateComposedValue(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxString(rawPtr);
+  }
+
+  GetAttribute(name: string | Pointer): wxVariant | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof name === "string") __s0 = createWxString(name);
+      const rawPtr = lib.symbols.wxPGProperty_GetAttribute(this._ptr, __s0 ? __s0.ptr : (name as Pointer));
+      if (rawPtr === null) return null;
+      return new wxVariant(rawPtr);
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  GetAttributeStr(name: string | Pointer, default_value: string | Pointer): wxString | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof name === "string") __s0 = createWxString(name);
+      if (typeof default_value === "string") __s1 = createWxString(default_value);
+      const rawPtr = lib.symbols.wxPGProperty_GetAttributeStr(this._ptr, __s0 ? __s0.ptr : (name as Pointer), __s1 ? __s1.ptr : (default_value as Pointer));
+      if (rawPtr === null) return null;
+      return new wxString(rawPtr);
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
+  }
+
+  GetAttributeAsDouble(name: string | Pointer, default_value: number): number {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof name === "string") __s0 = createWxString(name);
+      return lib.symbols.wxPGProperty_GetAttributeAsDouble(this._ptr, __s0 ? __s0.ptr : (name as Pointer), default_value);
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  GetAttributeAsLong(name: string | Pointer, default_value: bigint): bigint {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof name === "string") __s0 = createWxString(name);
+      return lib.symbols.wxPGProperty_GetAttributeAsLong(this._ptr, __s0 ? __s0.ptr : (name as Pointer), default_value) as bigint;
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  GetAttributesAsList(): wxVariant | null {
+    const rawPtr = lib.symbols.wxPGProperty_GetAttributesAsList(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxVariant(rawPtr);
+  }
+
+  GetChildrenHeight(line_height: number, max_children: number): number {
+    return lib.symbols.wxPGProperty_GetChildrenHeight(this._ptr, line_height, max_children);
+  }
+
+  GetClientData(): Pointer {
+    return lib.symbols.wxPGProperty_GetClientData(this._ptr);
+  }
+
+  GetColumnEditor(column: number): wxPGEditor | null {
+    const rawPtr = lib.symbols.wxPGProperty_GetColumnEditor(this._ptr, column);
+    if (rawPtr === null) return null;
+    return new wxPGEditor(rawPtr, true);
+  }
+
+  GetCommonValue(): number {
+    return lib.symbols.wxPGProperty_GetCommonValue(this._ptr);
+  }
+
+  GetDefaultValue(): wxVariant | null {
+    const rawPtr = lib.symbols.wxPGProperty_GetDefaultValue(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxVariant(rawPtr);
+  }
+
+  GetDepth(): number {
+    return lib.symbols.wxPGProperty_GetDepth(this._ptr);
+  }
+
+  GetEditorClass(): wxPGEditor | null {
+    const rawPtr = lib.symbols.wxPGProperty_GetEditorClass(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxPGEditor(rawPtr, true);
+  }
+
+  GetHelpString(): wxString | null {
+    const rawPtr = lib.symbols.wxPGProperty_GetHelpString(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxString(rawPtr);
+  }
+
+  GetImageOffset(image_width: number): number {
+    return lib.symbols.wxPGProperty_GetImageOffset(this._ptr, image_width);
+  }
+
+  GetItemAtY(y: number): wxPGProperty | null {
+    const rawPtr = lib.symbols.wxPGProperty_GetItemAtY(this._ptr, y);
+    if (rawPtr === null) return null;
+    return new wxPGProperty(rawPtr, true);
+  }
+
+  GetItemAtYWithLineHeight(y: number, line_height: number, next_item_y: Pointer): wxPGProperty | null {
+    const rawPtr = lib.symbols.wxPGProperty_GetItemAtYWithLineHeight(this._ptr, y, line_height, next_item_y);
+    if (rawPtr === null) return null;
+    return new wxPGProperty(rawPtr, true);
+  }
+
+  GetLastVisibleSubItem(): wxPGProperty | null {
+    const rawPtr = lib.symbols.wxPGProperty_GetLastVisibleSubItem(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxPGProperty(rawPtr, true);
+  }
+
+  GetMaxLength(): number {
+    return lib.symbols.wxPGProperty_GetMaxLength(this._ptr);
+  }
+
+  GetOrCreateCell(column: number): wxPGCell | null {
+    const rawPtr = lib.symbols.wxPGProperty_GetOrCreateCell(this._ptr, column);
+    if (rawPtr === null) return null;
+    return new wxPGCell(rawPtr, true);
+  }
+
+  GetParentState(): wxPropertyGridPageState | null {
+    const rawPtr = lib.symbols.wxPGProperty_GetParentState(this._ptr);
+    if (rawPtr === null) return null;
+    const WrapperClass = getClass<wxPropertyGridPageState>("wxPropertyGridPageState");
+    return new WrapperClass(rawPtr, true);
+  }
+
+  GetPropertyByName(name: string | Pointer): wxPGProperty | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof name === "string") __s0 = createWxString(name);
+      const rawPtr = lib.symbols.wxPGProperty_GetPropertyByName(this._ptr, __s0 ? __s0.ptr : (name as Pointer));
+      if (rawPtr === null) return null;
+      return new wxPGProperty(rawPtr, true);
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  GetValidator(): wxValidator | null {
+    const rawPtr = lib.symbols.wxPGProperty_GetValidator(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxValidator(rawPtr, true);
+  }
+
+  GetValueImage(): wxBitmap | null {
+    const rawPtr = lib.symbols.wxPGProperty_GetValueImage(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxBitmap(rawPtr, true);
+  }
+
+  GetValuePlain(): wxVariant | null {
+    const rawPtr = lib.symbols.wxPGProperty_GetValuePlain(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxVariant(rawPtr);
+  }
+
+  HasVisibleChildren(): boolean {
+    return (lib.symbols.wxPGProperty_HasVisibleChildren(this._ptr) as number) !== 0;
+  }
+
+  IsRoot(): boolean {
+    return (lib.symbols.wxPGProperty_IsRoot(this._ptr) as number) !== 0;
+  }
+
+  IsSubProperty(): boolean {
+    return (lib.symbols.wxPGProperty_IsSubProperty(this._ptr) as number) !== 0;
+  }
+
+  IsTextEditable(): boolean {
+    return (lib.symbols.wxPGProperty_IsTextEditable(this._ptr) as number) !== 0;
+  }
+
+  IsVisible(): boolean {
+    return (lib.symbols.wxPGProperty_IsVisible(this._ptr) as number) !== 0;
+  }
+
+  Last(): wxPGProperty | null {
+    const rawPtr = lib.symbols.wxPGProperty_Last(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxPGProperty(rawPtr, true);
+  }
+
+  RecreateEditor(): boolean {
+    return (lib.symbols.wxPGProperty_RecreateEditor(this._ptr) as number) !== 0;
+  }
+
+  SetCommonValue(common_value: number): void {
+    lib.symbols.wxPGProperty_SetCommonValue(this._ptr, common_value);
+  }
+
+  SetEditor(editor_name: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof editor_name === "string") __s0 = createWxString(editor_name);
+      lib.symbols.wxPGProperty_SetEditor(this._ptr, __s0 ? __s0.ptr : (editor_name as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  SetFlagsFromString(flags: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof flags === "string") __s0 = createWxString(flags);
+      lib.symbols.wxPGProperty_SetFlagsFromString(this._ptr, __s0 ? __s0.ptr : (flags as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  SetMaxLength(max_length: number): boolean {
+    return (lib.symbols.wxPGProperty_SetMaxLength(this._ptr, max_length) as number) !== 0;
+  }
+
+  SetModifiedStatus(modified: boolean): void {
+    lib.symbols.wxPGProperty_SetModifiedStatus(this._ptr, modified ? 1 : 0);
+  }
+
+  SetValueToUnspecified(): void {
+    lib.symbols.wxPGProperty_SetValueToUnspecified(this._ptr);
+  }
+
+  SetWasModified(was_modified: boolean): void {
+    lib.symbols.wxPGProperty_SetWasModified(this._ptr, was_modified ? 1 : 0);
+  }
+
+  UpdateParentValues(): wxPGProperty | null {
+    const rawPtr = lib.symbols.wxPGProperty_UpdateParentValues(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxPGProperty(rawPtr, true);
+  }
+
+  UsesAutoUnspecified(): boolean {
+    return (lib.symbols.wxPGProperty_UsesAutoUnspecified(this._ptr) as number) !== 0;
   }
 
   GetBaseName(): wxString | null {
     const rawPtr = lib.symbols.wxPGProperty_GetBaseName(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
-  AddChoice(label: Pointer, value: number): number {
-    return lib.symbols.wxPGProperty_AddChoice(this._ptr, label, value);
+  AddChoice(label: string | Pointer, value: number): number {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof label === "string") __s0 = createWxString(label);
+      return lib.symbols.wxPGProperty_AddChoice(this._ptr, __s0 ? __s0.ptr : (label as Pointer), value);
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   AddPrivateChild(prop: Pointer): void {
@@ -56,13 +322,13 @@ export class wxPGProperty extends wxObject {
   GetCell(column: number): wxPGCell | null {
     const rawPtr = lib.symbols.wxPGProperty_GetCell(this._ptr, column);
     if (rawPtr === null) return null;
-    return new wxPGCell(rawPtr, true);
+    return new wxPGCell(rawPtr);
   }
 
   GetDisplayedString(): wxString | null {
     const rawPtr = lib.symbols.wxPGProperty_GetDisplayedString(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   GetIndexInParent(): number {
@@ -73,8 +339,14 @@ export class wxPGProperty extends wxObject {
     return (lib.symbols.wxPGProperty_HasAnyChild(this._ptr) as number) !== 0;
   }
 
-  InsertChoice(label: Pointer, index: number, value: number): number {
-    return lib.symbols.wxPGProperty_InsertChoice(this._ptr, label, index, value);
+  InsertChoice(label: string | Pointer, index: number, value: number): number {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof label === "string") __s0 = createWxString(label);
+      return lib.symbols.wxPGProperty_InsertChoice(this._ptr, __s0 ? __s0.ptr : (label as Pointer), index, value);
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   IsCategory(): boolean {
@@ -97,8 +369,14 @@ export class wxPGProperty extends wxObject {
     lib.symbols.wxPGProperty_RefreshEditor(this._ptr);
   }
 
-  SetAttribute(name: Pointer, value: Pointer): void {
-    lib.symbols.wxPGProperty_SetAttribute(this._ptr, name, value);
+  SetAttribute(name: string | Pointer, value: Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof name === "string") __s0 = createWxString(name);
+      lib.symbols.wxPGProperty_SetAttribute(this._ptr, __s0 ? __s0.ptr : (name as Pointer), value);
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   SetAutoUnspecified(enable: boolean): void {
@@ -116,13 +394,13 @@ export class wxPGProperty extends wxObject {
   GetValue(): wxVariant | null {
     const rawPtr = lib.symbols.wxPGProperty_GetValue(this._ptr);
     if (rawPtr === null) return null;
-    return new wxVariant(rawPtr, true);
+    return new wxVariant(rawPtr);
   }
 
   GetHintText(): wxString | null {
     const rawPtr = lib.symbols.wxPGProperty_GetHintText(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   GetGrid(): wxPropertyGrid | null {
@@ -181,40 +459,62 @@ export class wxPGProperty extends wxObject {
     return lib.symbols.wxPGProperty_GetDisplayedCommonValueCount(this._ptr);
   }
 
-  SetLabel(label: Pointer): void {
-    lib.symbols.wxPGProperty_SetLabel(this._ptr, label);
+  SetLabel(label: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof label === "string") __s0 = createWxString(label);
+      lib.symbols.wxPGProperty_SetLabel(this._ptr, __s0 ? __s0.ptr : (label as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
-  SetName(name: Pointer): void {
-    lib.symbols.wxPGProperty_SetName(this._ptr, name);
+  SetName(name: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof name === "string") __s0 = createWxString(name);
+      lib.symbols.wxPGProperty_SetName(this._ptr, __s0 ? __s0.ptr : (name as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  SetValue(value: Pointer): void {
+    lib.symbols.wxPGProperty_SetValue(this._ptr, value);
   }
 
   GetLabel(): wxString | null {
     const rawPtr = lib.symbols.wxPGProperty_GetLabel(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   GetName(): wxString | null {
     const rawPtr = lib.symbols.wxPGProperty_GetName(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   GetValueAsString(): wxString | null {
     const rawPtr = lib.symbols.wxPGProperty_GetValueAsString(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   GetValueType(): wxString | null {
     const rawPtr = lib.symbols.wxPGProperty_GetValueType(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
-  SetHelpString(helpString: Pointer): void {
-    lib.symbols.wxPGProperty_SetHelpString(this._ptr, helpString);
+  SetHelpString(helpString: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof helpString === "string") __s0 = createWxString(helpString);
+      lib.symbols.wxPGProperty_SetHelpString(this._ptr, __s0 ? __s0.ptr : (helpString as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
 }

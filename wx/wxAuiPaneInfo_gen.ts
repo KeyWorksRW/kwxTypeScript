@@ -2,24 +2,17 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
+import { wxAuiDockCoords } from "./wxAuiDockCoords_gen.ts";
 import { wxPoint } from "./wxPoint_gen.ts";
 import { wxSize } from "./wxSize_gen.ts";
 import { wxString } from "./wxString_gen.ts";
 import { wxWindow } from "./wxWindow_gen.ts";
 
-export class wxAuiPaneInfo {
-  protected readonly _ptr: Pointer;
-  protected _borrowed: boolean = false;
-  protected _disposed: boolean = false;
-
-  constructor(ptr: Pointer, borrowed: boolean = false) {
-    this._ptr = ptr;
-    this._borrowed = borrowed;
-  }
-
+export class wxAuiPaneInfo extends wxAuiDockCoords {
   /** Returns the underlying native pointer. */
-  get ptr(): Pointer {
+  override get ptr(): Pointer {
     return this._ptr;
   }
 
@@ -36,13 +29,13 @@ export class wxAuiPaneInfo {
   GetName(): wxString | null {
     const rawPtr = lib.symbols.wxAuiPaneInfo_GetName(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   GetCaption(): wxString | null {
     const rawPtr = lib.symbols.wxAuiPaneInfo_GetCaption(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   GetWindow(): wxWindow | null {
@@ -115,10 +108,16 @@ export class wxAuiPaneInfo {
     return new wxAuiPaneInfo(rawPtr, true);
   }
 
-  Caption(caption: Pointer): wxAuiPaneInfo | null {
-    const rawPtr = lib.symbols.wxAuiPaneInfo_Caption(this._ptr, caption);
-    if (rawPtr === null) return null;
-    return new wxAuiPaneInfo(rawPtr, true);
+  Caption(caption: string | Pointer): wxAuiPaneInfo | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof caption === "string") __s0 = createWxString(caption);
+      const rawPtr = lib.symbols.wxAuiPaneInfo_Caption(this._ptr, __s0 ? __s0.ptr : (caption as Pointer));
+      if (rawPtr === null) return null;
+      return new wxAuiPaneInfo(rawPtr, true);
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   CaptionVisible(visible: boolean): wxAuiPaneInfo | null {
@@ -339,10 +338,16 @@ export class wxAuiPaneInfo {
     return new wxAuiPaneInfo(rawPtr, true);
   }
 
-  Name(name: Pointer): wxAuiPaneInfo | null {
-    const rawPtr = lib.symbols.wxAuiPaneInfo_Name(this._ptr, name);
-    if (rawPtr === null) return null;
-    return new wxAuiPaneInfo(rawPtr, true);
+  Name(name: string | Pointer): wxAuiPaneInfo | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof name === "string") __s0 = createWxString(name);
+      const rawPtr = lib.symbols.wxAuiPaneInfo_Name(this._ptr, __s0 ? __s0.ptr : (name as Pointer));
+      if (rawPtr === null) return null;
+      return new wxAuiPaneInfo(rawPtr, true);
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   PaneBorder(visible: boolean): wxAuiPaneInfo | null {
@@ -515,6 +520,40 @@ export class wxAuiPaneInfo {
     const rawPtr = lib.symbols.wxAuiPaneInfo_MinSizeXY(this._ptr, x, y);
     if (rawPtr === null) return null;
     return new wxAuiPaneInfo(rawPtr, true);
+  }
+
+  IconBundle(bitmap: Pointer): wxAuiPaneInfo | null {
+    const rawPtr = lib.symbols.wxAuiPaneInfo_IconBundle(this._ptr, bitmap);
+    if (rawPtr === null) return null;
+    return new wxAuiPaneInfo(rawPtr, true);
+  }
+
+  IsDestroyOnClose(): boolean {
+    return (lib.symbols.wxAuiPaneInfo_IsDestroyOnClose(this._ptr) as number) !== 0;
+  }
+
+  IsHorizontal(): boolean {
+    return (lib.symbols.wxAuiPaneInfo_IsHorizontal(this._ptr) as number) !== 0;
+  }
+
+  IsValid(): boolean {
+    return (lib.symbols.wxAuiPaneInfo_IsValid(this._ptr) as number) !== 0;
+  }
+
+  IsVertical(): boolean {
+    return (lib.symbols.wxAuiPaneInfo_IsVertical(this._ptr) as number) !== 0;
+  }
+
+  IsVerticalOrCenter(): boolean {
+    return (lib.symbols.wxAuiPaneInfo_IsVerticalOrCenter(this._ptr) as number) !== 0;
+  }
+
+  Maximize(): void {
+    lib.symbols.wxAuiPaneInfo_Maximize(this._ptr);
+  }
+
+  Restore(): void {
+    lib.symbols.wxAuiPaneInfo_Restore(this._ptr);
   }
 
 }

@@ -2,21 +2,14 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
+import { wxAuiDeserializer } from "./wxAuiDeserializer_gen.ts";
 import { wxString } from "./wxString_gen.ts";
 
-export class kwxAuiDeserializer {
-  protected readonly _ptr: Pointer;
-  protected _borrowed: boolean = false;
-  protected _disposed: boolean = false;
-
-  constructor(ptr: Pointer, borrowed: boolean = false) {
-    this._ptr = ptr;
-    this._borrowed = borrowed;
-  }
-
+export class kwxAuiDeserializer extends wxAuiDeserializer {
   /** Returns the underlying native pointer. */
-  get ptr(): Pointer {
+  override get ptr(): Pointer {
     return this._ptr;
   }
 
@@ -54,8 +47,14 @@ export class kwxAuiDeserializer {
     lib.symbols.kwxAuiDeserializer_SetOnAfterLoad(this._ptr, pFunction);
   }
 
-  SetError(message: Pointer): void {
-    lib.symbols.kwxAuiDeserializer_SetError(this._ptr, message);
+  SetError(message: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof message === "string") __s0 = createWxString(message);
+      lib.symbols.kwxAuiDeserializer_SetError(this._ptr, __s0 ? __s0.ptr : (message as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   GetError(): wxString | null {
@@ -72,11 +71,11 @@ export class kwxAuiDeserializer {
     lib.symbols.kwxAuiDeserializer_ClearError(this._ptr);
   }
 
-  BeforeLoad(): void {
+  override BeforeLoad(): void {
     lib.symbols.kwxAuiDeserializer_BeforeLoad(this._ptr);
   }
 
-  AfterLoad(): void {
+  override AfterLoad(): void {
     lib.symbols.kwxAuiDeserializer_AfterLoad(this._ptr);
   }
 

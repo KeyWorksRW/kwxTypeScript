@@ -2,14 +2,14 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxToolBarBase } from "./wxToolBarBase_gen.ts";
 import { wxControl } from "./wxControl_gen.ts";
 import { wxObject } from "./wxObject_gen.ts";
-import { wxPoint } from "./wxPoint_gen.ts";
 import { wxSize } from "./wxSize_gen.ts";
 import { wxString } from "./wxString_gen.ts";
-import type { wxClosure } from "./wxClosure_gen.ts";
+import type { wxToolBarToolBase } from "./wxToolBarToolBase_gen.ts";
 
 export class wxToolBar extends wxToolBarBase {
   /** Returns the underlying native pointer. */
@@ -27,84 +27,164 @@ export class wxToolBar extends wxToolBarBase {
     this.Delete();
   }
 
-  AddTool2(toolId: number, label: Pointer, bmp: Pointer, bmpDisabled: Pointer, itemKind: number, shortHelp: Pointer, longHelp: Pointer): void {
-    lib.symbols.wxToolBar_AddTool2(this._ptr, toolId, label, bmp, bmpDisabled, itemKind, shortHelp, longHelp);
+  AddTool2(toolId: number, label: string | Pointer, bmp: Pointer, bmpDisabled: Pointer, itemKind: number, shortHelp: string | Pointer, longHelp: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    let __s2: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof label === "string") __s0 = createWxString(label);
+      if (typeof shortHelp === "string") __s1 = createWxString(shortHelp);
+      if (typeof longHelp === "string") __s2 = createWxString(longHelp);
+      lib.symbols.wxToolBar_AddTool2(this._ptr, toolId, __s0 ? __s0.ptr : (label as Pointer), bmp, bmpDisabled, itemKind, __s1 ? __s1.ptr : (shortHelp as Pointer), __s2 ? __s2.ptr : (longHelp as Pointer));
+    } finally {
+      __s2?.Delete();
+      __s1?.Delete();
+      __s0?.Delete();
+    }
   }
 
-  GetToolMargins(): wxSize | null {
+  override GetToolMargins(): wxSize | null {
     const rawPtr = lib.symbols.wxToolBar_GetToolMargins(this._ptr);
     if (rawPtr === null) return null;
-    return new wxSize(rawPtr, true);
+    return new wxSize(rawPtr);
   }
 
-  SetMaxRowsCols(rows: number, cols: number): void {
+  override SetMaxRowsCols(rows: number, cols: number): void {
     lib.symbols.wxToolBar_SetMaxRowsCols(this._ptr, rows, cols);
   }
 
-  GetMaxRows(): number {
+  override GetMaxRows(): number {
     return lib.symbols.wxToolBar_GetMaxRows(this._ptr);
   }
 
-  GetMaxCols(): number {
+  override GetMaxCols(): number {
     return lib.symbols.wxToolBar_GetMaxCols(this._ptr);
   }
 
-  GetDirection(): number {
+  override GetDirection(): number {
     return lib.symbols.wxToolBar_GetDirection(this._ptr);
   }
 
-  GetToolByPos(pos: number): Pointer {
-    return lib.symbols.wxToolBar_GetToolByPos(this._ptr, pos);
+  override GetToolByPos(pos: number): wxToolBarToolBase | null {
+    const rawPtr = lib.symbols.wxToolBar_GetToolByPos(this._ptr, pos);
+    if (rawPtr === null) return null;
+    const WrapperClass = getClass<wxToolBarToolBase>("wxToolBarToolBase");
+    return new WrapperClass(rawPtr, true);
   }
 
   override SetRows(nRows: number): void {
     lib.symbols.wxToolBar_SetRows(this._ptr, nRows);
   }
 
-  override AddControl(ctrl: Pointer): boolean;
-  override AddControl(control: Pointer, label: Pointer): Pointer;
-  override AddControl(ctrl: Pointer, label?: Pointer): boolean | Pointer {
-    if (arguments.length === 1) {
-      return (lib.symbols.wxToolBar_AddControl(this._ptr, ctrl) as number) !== 0;
-    }
-    else {
-      return super.AddControl(ctrl, label as Pointer);
+  override OnLeftClick(toolid: number, toggleDown: boolean): boolean {
+    return (lib.symbols.wxToolBar_OnLeftClick(this._ptr, toolid, toggleDown ? 1 : 0) as number) !== 0;
+  }
+
+  override OnRightClick(toolid: number, x: bigint, y: bigint): void {
+    lib.symbols.wxToolBar_OnRightClick(this._ptr, toolid, x, y);
+  }
+
+  override OnMouseEnter(toolid: number): void {
+    lib.symbols.wxToolBar_OnMouseEnter(this._ptr, toolid);
+  }
+
+  override AddControl(ctrl: Pointer, label: string | Pointer): wxToolBarToolBase | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof label === "string") __s0 = createWxString(label);
+      const rawPtr = lib.symbols.wxToolBar_AddControl(this._ptr, ctrl, __s0 ? __s0.ptr : (label as Pointer));
+      if (rawPtr === null) return null;
+      const WrapperClass = getClass<wxToolBarToolBase>("wxToolBarToolBase");
+      return new WrapperClass(rawPtr, true);
+    } finally {
+      __s0?.Delete();
     }
   }
 
-  override AddSeparator(): Pointer {
-    return lib.symbols.wxToolBar_AddSeparator(this._ptr);
+  override AddSeparator(): wxToolBarToolBase | null {
+    const rawPtr = lib.symbols.wxToolBar_AddSeparator(this._ptr);
+    if (rawPtr === null) return null;
+    const WrapperClass = getClass<wxToolBarToolBase>("wxToolBarToolBase");
+    return new WrapperClass(rawPtr, true);
   }
 
-  override AddTool(toolid: number, label: Pointer, bitmap: Pointer, bmpDisabled: Pointer, kind: number, shortHelp: Pointer, longHelp: Pointer, data: Pointer): Pointer {
-    return lib.symbols.wxToolBar_AddTool(this._ptr, toolid, label, bitmap, bmpDisabled, kind, shortHelp, longHelp, data);
+  override AddTool(toolid: number, label: string | Pointer, bitmap: Pointer, bmpDisabled: Pointer, kind: number, shortHelp: string | Pointer, longHelp: string | Pointer, data: Pointer): wxToolBarToolBase | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    let __s2: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof label === "string") __s0 = createWxString(label);
+      if (typeof shortHelp === "string") __s1 = createWxString(shortHelp);
+      if (typeof longHelp === "string") __s2 = createWxString(longHelp);
+      const rawPtr = lib.symbols.wxToolBar_AddTool(this._ptr, toolid, __s0 ? __s0.ptr : (label as Pointer), bitmap, bmpDisabled, kind, __s1 ? __s1.ptr : (shortHelp as Pointer), __s2 ? __s2.ptr : (longHelp as Pointer), data);
+      if (rawPtr === null) return null;
+      const WrapperClass = getClass<wxToolBarToolBase>("wxToolBarToolBase");
+      return new WrapperClass(rawPtr, true);
+    } finally {
+      __s2?.Delete();
+      __s1?.Delete();
+      __s0?.Delete();
+    }
+  }
+
+  AddToolBundle(toolid: number, label: string | Pointer, bitmap: Pointer, bmpDisabled: Pointer, kind: number, shortHelp: string | Pointer, longHelp: string | Pointer, data: Pointer): wxToolBarToolBase | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    let __s2: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof label === "string") __s0 = createWxString(label);
+      if (typeof shortHelp === "string") __s1 = createWxString(shortHelp);
+      if (typeof longHelp === "string") __s2 = createWxString(longHelp);
+      const rawPtr = lib.symbols.wxToolBar_AddToolBundle(this._ptr, toolid, __s0 ? __s0.ptr : (label as Pointer), bitmap, bmpDisabled, kind, __s1 ? __s1.ptr : (shortHelp as Pointer), __s2 ? __s2.ptr : (longHelp as Pointer), data);
+      if (rawPtr === null) return null;
+      const WrapperClass = getClass<wxToolBarToolBase>("wxToolBarToolBase");
+      return new WrapperClass(rawPtr, true);
+    } finally {
+      __s2?.Delete();
+      __s1?.Delete();
+      __s0?.Delete();
+    }
   }
 
   override DeleteTool(id: number): boolean {
     return (lib.symbols.wxToolBar_DeleteTool(this._ptr, id) as number) !== 0;
   }
 
-  DeleteToolByPos(pos: number): boolean {
-    return (lib.symbols.wxToolBar_DeleteToolByPos(this._ptr, pos) as number) !== 0;
+  DeleteDetachedTool(tool: Pointer): void {
+    lib.symbols.wxToolBar_DeleteDetachedTool(this._ptr, tool);
+  }
+
+  override DeleteToolByPos(pos: number): boolean;
+  override DeleteToolByPos(pos: bigint): boolean;
+  override DeleteToolByPos(pos: number | bigint): boolean {
+    if (arguments.length === 1 && typeof pos === "number") {
+      return (lib.symbols.wxToolBar_DeleteToolByPos(this._ptr, pos as number) as number) !== 0;
+    }
+    else if (arguments.length === 1 && typeof pos === "bigint") {
+      return super.DeleteToolByPos(pos as bigint);
+    }
+    else {
+      throw new TypeError("No matching overload for DeleteToolByPos");
+    }
   }
 
   override EnableTool(id: number, enable: boolean): void {
     lib.symbols.wxToolBar_EnableTool(this._ptr, id, enable ? 1 : 0);
   }
 
-  GetMargins(): wxPoint | null {
+  override GetMargins(): wxSize | null {
     const rawPtr = lib.symbols.wxToolBar_GetMargins(this._ptr);
     if (rawPtr === null) return null;
-    return new wxPoint(rawPtr, true);
+    return new wxSize(rawPtr);
   }
 
-  GetToolBitmapSize(): wxSize | null {
+  override GetToolBitmapSize(): wxSize | null {
     const rawPtr = lib.symbols.wxToolBar_GetToolBitmapSize(this._ptr);
     if (rawPtr === null) return null;
-    return new wxSize(rawPtr, true);
+    return new wxSize(rawPtr);
   }
 
-  GetToolClientData(id: number): wxObject | null {
+  override GetToolClientData(id: number): wxObject | null {
     const rawPtr = lib.symbols.wxToolBar_GetToolClientData(this._ptr, id);
     if (rawPtr === null) return null;
     return new wxObject(rawPtr, true);
@@ -114,26 +194,26 @@ export class wxToolBar extends wxToolBarBase {
     return (lib.symbols.wxToolBar_GetToolEnabled(this._ptr, id) as number) !== 0;
   }
 
-  GetToolLongHelp(id: number): wxString | null {
+  override GetToolLongHelp(id: number): wxString | null {
     const rawPtr = lib.symbols.wxToolBar_GetToolLongHelp(this._ptr, id);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   override GetToolPacking(): number {
     return lib.symbols.wxToolBar_GetToolPacking(this._ptr);
   }
 
-  GetToolShortHelp(id: number): wxString | null {
+  override GetToolShortHelp(id: number): wxString | null {
     const rawPtr = lib.symbols.wxToolBar_GetToolShortHelp(this._ptr, id);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
-  GetToolSize(): wxSize | null {
+  override GetToolSize(): wxSize | null {
     const rawPtr = lib.symbols.wxToolBar_GetToolSize(this._ptr);
     if (rawPtr === null) return null;
-    return new wxSize(rawPtr, true);
+    return new wxSize(rawPtr);
   }
 
   override GetToolState(id: number): boolean {
@@ -144,16 +224,36 @@ export class wxToolBar extends wxToolBarBase {
     lib.symbols.wxToolBar_InsertControl(this._ptr, pos, ctrl);
   }
 
-  InsertSeparator(pos: number): void {
-    lib.symbols.wxToolBar_InsertSeparator(this._ptr, pos);
+  override InsertSeparator(pos: number): void;
+  override InsertSeparator(pos: bigint): wxToolBarToolBase | null;
+  override InsertSeparator(pos: number | bigint): void | wxToolBarToolBase | null {
+    if (arguments.length === 1 && typeof pos === "number") {
+      lib.symbols.wxToolBar_InsertSeparator(this._ptr, pos as number);
+    }
+    else if (arguments.length === 1 && typeof pos === "bigint") {
+      return super.InsertSeparator(pos as bigint);
+    }
+    else {
+      throw new TypeError("No matching overload for InsertSeparator");
+    }
   }
 
   override Realize(): boolean {
     return (lib.symbols.wxToolBar_Realize(this._ptr) as number) !== 0;
   }
 
-  override RemoveTool(id: number): Pointer {
-    return lib.symbols.wxToolBar_RemoveTool(this._ptr, id);
+  override RemoveTool(id: number): wxToolBarToolBase | null {
+    const rawPtr = lib.symbols.wxToolBar_RemoveTool(this._ptr, id);
+    if (rawPtr === null) return null;
+    const WrapperClass = getClass<wxToolBarToolBase>("wxToolBarToolBase");
+    return new WrapperClass(rawPtr, true);
+  }
+
+  AddDetachedTool(tool: Pointer): wxToolBarToolBase | null {
+    const rawPtr = lib.symbols.wxToolBar_AddDetachedTool(this._ptr, tool);
+    if (rawPtr === null) return null;
+    const WrapperClass = getClass<wxToolBarToolBase>("wxToolBarToolBase");
+    return new WrapperClass(rawPtr, true);
   }
 
   override SetMargins(x: number, y: number): void {
@@ -166,8 +266,11 @@ export class wxToolBar extends wxToolBarBase {
     if (arguments.length === 2) {
       lib.symbols.wxToolBar_SetToolBitmapSize(this._ptr, x as number, y as number);
     }
-    else {
+    else if (arguments.length === 1) {
       super.SetToolBitmapSize(x as Pointer);
+    }
+    else {
+      throw new TypeError("No matching overload for SetToolBitmapSize");
     }
   }
 
@@ -175,11 +278,17 @@ export class wxToolBar extends wxToolBarBase {
     lib.symbols.wxToolBar_SetToolClientData(this._ptr, id, data);
   }
 
-  SetToolLongHelp(id: number, str: Pointer): void {
-    lib.symbols.wxToolBar_SetToolLongHelp(this._ptr, id, str);
+  override SetToolLongHelp(id: number, str: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof str === "string") __s0 = createWxString(str);
+      lib.symbols.wxToolBar_SetToolLongHelp(this._ptr, id, __s0 ? __s0.ptr : (str as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
-  SetToolPacking(packing: number): void {
+  override SetToolPacking(packing: number): void {
     lib.symbols.wxToolBar_SetToolPacking(this._ptr, packing);
   }
 
@@ -187,60 +296,117 @@ export class wxToolBar extends wxToolBarBase {
     lib.symbols.wxToolBar_SetToolSeparation(this._ptr, separation);
   }
 
-  override SetToolShortHelp(id: number, str: Pointer): void {
-    lib.symbols.wxToolBar_SetToolShortHelp(this._ptr, id, str);
+  override SetToolShortHelp(id: number, str: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof str === "string") __s0 = createWxString(str);
+      lib.symbols.wxToolBar_SetToolShortHelp(this._ptr, id, __s0 ? __s0.ptr : (str as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   override ToggleTool(id: number, toggle: boolean): void {
     lib.symbols.wxToolBar_ToggleTool(this._ptr, id, toggle ? 1 : 0);
   }
 
-  override AddCheckTool(toolid: number, label: Pointer, bitmap: Pointer, bmpDisabled: Pointer, shortHelp: Pointer, longHelp: Pointer): void;
-  override AddCheckTool(toolid: number, label: Pointer, bitmap: Pointer, bmpDisabled: Pointer, shortHelp: Pointer, longHelp: Pointer, clientData: Pointer): Pointer;
-  override AddCheckTool(toolid: number, label: Pointer, bitmap: Pointer, bmpDisabled: Pointer, shortHelp: Pointer, longHelp: Pointer, clientData?: Pointer): void | Pointer {
+  override AddCheckTool(toolid: number, label: string | Pointer, bitmap: Pointer, bmpDisabled: Pointer, shortHelp: string | Pointer, longHelp: string | Pointer): void;
+  override AddCheckTool(toolid: number, label: string | Pointer, bitmap: Pointer, bmpDisabled: Pointer, shortHelp: string | Pointer, longHelp: string | Pointer, clientData: Pointer): wxToolBarToolBase | null;
+  override AddCheckTool(toolid: number, label: string | Pointer, bitmap: Pointer, bmpDisabled: Pointer, shortHelp: string | Pointer, longHelp: string | Pointer, clientData?: Pointer): void | wxToolBarToolBase | null {
     if (arguments.length === 6) {
-      lib.symbols.wxToolBar_AddCheckTool(this._ptr, toolid, label, bitmap, bmpDisabled, shortHelp, longHelp);
+      let __s0: ReturnType<typeof createWxString> | null = null;
+      let __s1: ReturnType<typeof createWxString> | null = null;
+      let __s2: ReturnType<typeof createWxString> | null = null;
+      try {
+        if (typeof label === "string") __s0 = createWxString(label);
+        if (typeof shortHelp === "string") __s1 = createWxString(shortHelp);
+        if (typeof longHelp === "string") __s2 = createWxString(longHelp);
+        lib.symbols.wxToolBar_AddCheckTool(this._ptr, toolid, __s0 ? __s0.ptr : (label as Pointer), bitmap, bmpDisabled, __s1 ? __s1.ptr : (shortHelp as Pointer), __s2 ? __s2.ptr : (longHelp as Pointer));
+      } finally {
+        __s2?.Delete();
+        __s1?.Delete();
+        __s0?.Delete();
+      }
     }
-    else {
+    else if (arguments.length === 7) {
       return super.AddCheckTool(toolid, label, bitmap, bmpDisabled, shortHelp, longHelp, clientData as Pointer);
     }
+    else {
+      throw new TypeError("No matching overload for AddCheckTool");
+    }
   }
 
-  override AddRadioTool(toolid: number, label: Pointer, bitmap: Pointer, bmpDisabled: Pointer, shortHelp: Pointer, longHelp: Pointer): void;
-  override AddRadioTool(toolid: number, label: Pointer, bitmap: Pointer, bmpDisabled: Pointer, shortHelp: Pointer, longHelp: Pointer, clientData: Pointer): Pointer;
-  override AddRadioTool(toolid: number, label: Pointer, bitmap: Pointer, bmpDisabled: Pointer, shortHelp: Pointer, longHelp: Pointer, clientData?: Pointer): void | Pointer {
+  override AddRadioTool(toolid: number, label: string | Pointer, bitmap: Pointer, bmpDisabled: Pointer, shortHelp: string | Pointer, longHelp: string | Pointer): void;
+  override AddRadioTool(toolid: number, label: string | Pointer, bitmap: Pointer, bmpDisabled: Pointer, shortHelp: string | Pointer, longHelp: string | Pointer, clientData: Pointer): wxToolBarToolBase | null;
+  override AddRadioTool(toolid: number, label: string | Pointer, bitmap: Pointer, bmpDisabled: Pointer, shortHelp: string | Pointer, longHelp: string | Pointer, clientData?: Pointer): void | wxToolBarToolBase | null {
     if (arguments.length === 6) {
-      lib.symbols.wxToolBar_AddRadioTool(this._ptr, toolid, label, bitmap, bmpDisabled, shortHelp, longHelp);
+      let __s0: ReturnType<typeof createWxString> | null = null;
+      let __s1: ReturnType<typeof createWxString> | null = null;
+      let __s2: ReturnType<typeof createWxString> | null = null;
+      try {
+        if (typeof label === "string") __s0 = createWxString(label);
+        if (typeof shortHelp === "string") __s1 = createWxString(shortHelp);
+        if (typeof longHelp === "string") __s2 = createWxString(longHelp);
+        lib.symbols.wxToolBar_AddRadioTool(this._ptr, toolid, __s0 ? __s0.ptr : (label as Pointer), bitmap, bmpDisabled, __s1 ? __s1.ptr : (shortHelp as Pointer), __s2 ? __s2.ptr : (longHelp as Pointer));
+      } finally {
+        __s2?.Delete();
+        __s1?.Delete();
+        __s0?.Delete();
+      }
     }
-    else {
+    else if (arguments.length === 7) {
       return super.AddRadioTool(toolid, label, bitmap, bmpDisabled, shortHelp, longHelp, clientData as Pointer);
     }
-  }
-
-  override AddStretchableSpace(): Pointer {
-    return lib.symbols.wxToolBar_AddStretchableSpace(this._ptr);
-  }
-
-  InsertStretchableSpace(pos: bigint): Pointer {
-    return lib.symbols.wxToolBar_InsertStretchableSpace(this._ptr, pos);
-  }
-
-  override InsertTool(pos: bigint, toolid: number, label: Pointer, bitmap: Pointer, bmpDisabled: Pointer, kind: number, shortHelp: Pointer, longHelp: Pointer): void;
-  override InsertTool(pos: bigint, toolid: number, label: Pointer, bitmap: Pointer, bmpDisabled: Pointer, kind: number, shortHelp: Pointer, longHelp: Pointer, clientData: Pointer): Pointer;
-  override InsertTool(pos: bigint, toolid: number, label: Pointer, bitmap: Pointer, bmpDisabled: Pointer, kind: number, shortHelp: Pointer, longHelp: Pointer, clientData?: Pointer): void | Pointer {
-    if (arguments.length === 8) {
-      lib.symbols.wxToolBar_InsertTool(this._ptr, pos, toolid, label, bitmap, bmpDisabled, kind, shortHelp, longHelp);
-    }
     else {
+      throw new TypeError("No matching overload for AddRadioTool");
+    }
+  }
+
+  override AddStretchableSpace(): wxToolBarToolBase | null {
+    const rawPtr = lib.symbols.wxToolBar_AddStretchableSpace(this._ptr);
+    if (rawPtr === null) return null;
+    const WrapperClass = getClass<wxToolBarToolBase>("wxToolBarToolBase");
+    return new WrapperClass(rawPtr, true);
+  }
+
+  override InsertStretchableSpace(pos: bigint): wxToolBarToolBase | null {
+    const rawPtr = lib.symbols.wxToolBar_InsertStretchableSpace(this._ptr, pos);
+    if (rawPtr === null) return null;
+    const WrapperClass = getClass<wxToolBarToolBase>("wxToolBarToolBase");
+    return new WrapperClass(rawPtr, true);
+  }
+
+  override InsertTool(pos: bigint, toolid: number, label: string | Pointer, bitmap: Pointer, bmpDisabled: Pointer, kind: number, shortHelp: string | Pointer, longHelp: string | Pointer): void;
+  override InsertTool(pos: bigint, toolid: number, label: string | Pointer, bitmap: Pointer, bmpDisabled: Pointer, kind: number, shortHelp: string | Pointer, longHelp: string | Pointer, clientData: Pointer): wxToolBarToolBase | null;
+  override InsertTool(pos: bigint, toolid: number, label: string | Pointer, bitmap: Pointer, bmpDisabled: Pointer, kind: number, shortHelp: string | Pointer, longHelp: string | Pointer, clientData?: Pointer): void | wxToolBarToolBase | null {
+    if (arguments.length === 8) {
+      let __s0: ReturnType<typeof createWxString> | null = null;
+      let __s1: ReturnType<typeof createWxString> | null = null;
+      let __s2: ReturnType<typeof createWxString> | null = null;
+      try {
+        if (typeof label === "string") __s0 = createWxString(label);
+        if (typeof shortHelp === "string") __s1 = createWxString(shortHelp);
+        if (typeof longHelp === "string") __s2 = createWxString(longHelp);
+        lib.symbols.wxToolBar_InsertTool(this._ptr, pos, toolid, __s0 ? __s0.ptr : (label as Pointer), bitmap, bmpDisabled, kind, __s1 ? __s1.ptr : (shortHelp as Pointer), __s2 ? __s2.ptr : (longHelp as Pointer));
+      } finally {
+        __s2?.Delete();
+        __s1?.Delete();
+        __s0?.Delete();
+      }
+    }
+    else if (arguments.length === 9) {
       return super.InsertTool(pos, toolid, label, bitmap, bmpDisabled, kind, shortHelp, longHelp, clientData as Pointer);
     }
+    else {
+      throw new TypeError("No matching overload for InsertTool");
+    }
   }
 
-  ClearTools(): void {
+  override ClearTools(): void {
     lib.symbols.wxToolBar_ClearTools(this._ptr);
   }
 
-  FindControl(id: number): wxControl | null {
+  override FindControl(id: number): wxControl | null {
     const rawPtr = lib.symbols.wxToolBar_FindControl(this._ptr, id);
     if (rawPtr === null) return null;
     return new wxControl(rawPtr, true);
@@ -250,15 +416,18 @@ export class wxToolBar extends wxToolBarBase {
     return lib.symbols.wxToolBar_FindToolForPosition(this._ptr, x, y);
   }
 
-  FindById(id: number): Pointer {
-    return lib.symbols.wxToolBar_FindById(this._ptr, id);
+  override FindById(id: number): wxToolBarToolBase | null {
+    const rawPtr = lib.symbols.wxToolBar_FindById(this._ptr, id);
+    if (rawPtr === null) return null;
+    const WrapperClass = getClass<wxToolBarToolBase>("wxToolBarToolBase");
+    return new WrapperClass(rawPtr, true);
   }
 
-  GetToolPos(id: number): number {
+  override GetToolPos(id: number): number {
     return lib.symbols.wxToolBar_GetToolPos(this._ptr, id);
   }
 
-  GetToolSeparation(): number {
+  override GetToolSeparation(): number {
     return lib.symbols.wxToolBar_GetToolSeparation(this._ptr);
   }
 
@@ -282,7 +451,7 @@ export class wxToolBar extends wxToolBarBase {
     return (lib.symbols.wxToolBar_SetDropdownMenu(this._ptr, id, menu) as number) !== 0;
   }
 
-  SetToggle(id: number, toggle: boolean): void {
+  override SetToggle(id: number, toggle: boolean): void {
     lib.symbols.wxToolBar_SetToggle(this._ptr, id, toggle ? 1 : 0);
   }
 

@@ -21,7 +21,7 @@ export class wxFilterOutputStream extends wxOutputStream {
     this.Delete();
   }
 
-  GetLength(): bigint {
+  override GetLength(): bigint {
     return lib.symbols.wxFilterOutputStream_GetLength(this._ptr) as bigint;
   }
 
@@ -31,7 +31,7 @@ export class wxFilterOutputStream extends wxOutputStream {
     return new wxOutputStream(rawPtr, true);
   }
 
-  Close(): boolean {
+  override Close(): boolean {
     return (lib.symbols.wxFilterOutputStream_Close(this._ptr) as number) !== 0;
   }
 

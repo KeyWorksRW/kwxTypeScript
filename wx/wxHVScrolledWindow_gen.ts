@@ -2,25 +2,26 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
+import { wxPanel } from "./wxPanel_gen.ts";
+import { wxSize } from "./wxSize_gen.ts";
+import { wxWindow } from "./wxWindow_gen.ts";
 
-export class wxHVScrolledWindow {
-  protected readonly _ptr: Pointer;
-  protected _borrowed: boolean = false;
-  protected _disposed: boolean = false;
-
-  constructor(ptr: Pointer, borrowed: boolean = false) {
-    this._ptr = ptr;
-    this._borrowed = borrowed;
-  }
-
+export class wxHVScrolledWindow extends wxPanel {
   /** Returns the underlying native pointer. */
-  get ptr(): Pointer {
+  override get ptr(): Pointer {
     return this._ptr;
   }
 
-  Create(parent: Pointer, id: number, x: number, y: number, width: number, height: number, style: bigint, name: Pointer): boolean {
-    return (lib.symbols.wxHVScrolledWindow_Create(this._ptr, parent, id, x, y, width, height, style, name) as number) !== 0;
+  Create(parent: Pointer, id: number, x: number, y: number, width: number, height: number, style: bigint, name: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof name === "string") __s0 = createWxString(name);
+      return (lib.symbols.wxHVScrolledWindow_Create(this._ptr, parent, id, x, y, width, height, style, __s0 ? __s0.ptr : (name as Pointer)) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   RefreshRowColumn(row: bigint, column: bigint): void {
@@ -35,6 +36,204 @@ export class wxHVScrolledWindow {
     return (lib.symbols.wxHVScrolledWindow_ScrollToRowColumn(this._ptr, row, column) as number) !== 0;
   }
 
+  SetOnOnGetRowHeight(pFunction: Pointer): void {
+    lib.symbols.wxHVScrolledWindow_SetOnOnGetRowHeight(this._ptr, pFunction);
+  }
+
+  SetOnOnGetRowHeightWithData(pFunction: Pointer, data: Pointer): void {
+    lib.symbols.wxHVScrolledWindow_SetOnOnGetRowHeightWithData(this._ptr, pFunction, data);
+  }
+
+  SetOnGetRowHeightResult(result: number): void {
+    lib.symbols.wxHVScrolledWindow_SetOnGetRowHeightResult(this._ptr, result);
+  }
+
+  GetPendingRow(): number {
+    return lib.symbols.wxHVScrolledWindow_GetPendingRow(this._ptr);
+  }
+
+  SetOnOnGetColumnWidth(pFunction: Pointer): void {
+    lib.symbols.wxHVScrolledWindow_SetOnOnGetColumnWidth(this._ptr, pFunction);
+  }
+
+  SetOnOnGetColumnWidthWithData(pFunction: Pointer, data: Pointer): void {
+    lib.symbols.wxHVScrolledWindow_SetOnOnGetColumnWidthWithData(this._ptr, pFunction, data);
+  }
+
+  SetOnGetColumnWidthResult(result: number): void {
+    lib.symbols.wxHVScrolledWindow_SetOnGetColumnWidthResult(this._ptr, result);
+  }
+
+  GetPendingColumn(): number {
+    return lib.symbols.wxHVScrolledWindow_GetPendingColumn(this._ptr);
+  }
+
+  SetRowColumnCount(rowCount: bigint, columnCount: bigint): void {
+    lib.symbols.wxHVScrolledWindow_SetRowColumnCount(this._ptr, rowCount, columnCount);
+  }
+
+  SetRowCount(rowCount: bigint): void {
+    lib.symbols.wxHVScrolledWindow_SetRowCount(this._ptr, rowCount);
+  }
+
+  SetColumnCount(columnCount: bigint): void {
+    lib.symbols.wxHVScrolledWindow_SetColumnCount(this._ptr, columnCount);
+  }
+
+  GetRowCount(): bigint {
+    return lib.symbols.wxHVScrolledWindow_GetRowCount(this._ptr) as bigint;
+  }
+
+  GetColumnCount(): bigint {
+    return lib.symbols.wxHVScrolledWindow_GetColumnCount(this._ptr) as bigint;
+  }
+
+  GetVisibleRowsBegin(): bigint {
+    return lib.symbols.wxHVScrolledWindow_GetVisibleRowsBegin(this._ptr) as bigint;
+  }
+
+  GetVisibleRowsEnd(): bigint {
+    return lib.symbols.wxHVScrolledWindow_GetVisibleRowsEnd(this._ptr) as bigint;
+  }
+
+  GetVisibleColumnsBegin(): bigint {
+    return lib.symbols.wxHVScrolledWindow_GetVisibleColumnsBegin(this._ptr) as bigint;
+  }
+
+  GetVisibleColumnsEnd(): bigint {
+    return lib.symbols.wxHVScrolledWindow_GetVisibleColumnsEnd(this._ptr) as bigint;
+  }
+
+  IsRowVisible(row: bigint): boolean {
+    return (lib.symbols.wxHVScrolledWindow_IsRowVisible(this._ptr, row) as number) !== 0;
+  }
+
+  IsColumnVisible(column: bigint): boolean {
+    return (lib.symbols.wxHVScrolledWindow_IsColumnVisible(this._ptr, column) as number) !== 0;
+  }
+
+  RefreshRow(row: bigint): void {
+    lib.symbols.wxHVScrolledWindow_RefreshRow(this._ptr, row);
+  }
+
+  RefreshColumn(column: bigint): void {
+    lib.symbols.wxHVScrolledWindow_RefreshColumn(this._ptr, column);
+  }
+
+  ScrollRows(rows: number): boolean {
+    return (lib.symbols.wxHVScrolledWindow_ScrollRows(this._ptr, rows) as number) !== 0;
+  }
+
+  ScrollColumns(columns: number): boolean {
+    return (lib.symbols.wxHVScrolledWindow_ScrollColumns(this._ptr, columns) as number) !== 0;
+  }
+
+  ScrollToRow(row: bigint): boolean {
+    return (lib.symbols.wxHVScrolledWindow_ScrollToRow(this._ptr, row) as number) !== 0;
+  }
+
+  ScrollToColumn(column: bigint): boolean {
+    return (lib.symbols.wxHVScrolledWindow_ScrollToColumn(this._ptr, column) as number) !== 0;
+  }
+
+  CalcScrolledPosition(coord: number): number {
+    return lib.symbols.wxHVScrolledWindow_CalcScrolledPosition(this._ptr, coord);
+  }
+
+  CalcUnscrolledPosition(coord: number): number {
+    return lib.symbols.wxHVScrolledWindow_CalcUnscrolledPosition(this._ptr, coord);
+  }
+
+  DisableKeyboardScrolling(): void {
+    lib.symbols.wxHVScrolledWindow_DisableKeyboardScrolling(this._ptr);
+  }
+
+  EnablePhysicalScrolling(scrolling: boolean): void {
+    lib.symbols.wxHVScrolledWindow_EnablePhysicalScrolling(this._ptr, scrolling ? 1 : 0);
+  }
+
+  EnablePhysicalScrollingBoth(vscrolling: boolean, hscrolling: boolean): void {
+    lib.symbols.wxHVScrolledWindow_EnablePhysicalScrollingBoth(this._ptr, vscrolling ? 1 : 0, hscrolling ? 1 : 0);
+  }
+
+  GetRowColumnCount(): wxSize | null {
+    const rawPtr = lib.symbols.wxHVScrolledWindow_GetRowColumnCount(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxSize(rawPtr);
+  }
+
+  GetTargetWindow(): wxWindow | null {
+    const rawPtr = lib.symbols.wxHVScrolledWindow_GetTargetWindow(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxWindow(rawPtr, true);
+  }
+
+  GetVisibleBegin(): bigint {
+    return lib.symbols.wxHVScrolledWindow_GetVisibleBegin(this._ptr) as bigint;
+  }
+
+  GetVisibleEnd(): bigint {
+    return lib.symbols.wxHVScrolledWindow_GetVisibleEnd(this._ptr) as bigint;
+  }
+
+  IsVisible(unit: bigint): boolean {
+    return (lib.symbols.wxHVScrolledWindow_IsVisible(this._ptr, unit) as number) !== 0;
+  }
+
+  IsVisibleCell(row: bigint, column: bigint): boolean {
+    return (lib.symbols.wxHVScrolledWindow_IsVisibleCell(this._ptr, row, column) as number) !== 0;
+  }
+
+  RemoveScrollbar(): void {
+    lib.symbols.wxHVScrolledWindow_RemoveScrollbar(this._ptr);
+  }
+
+  ScrollLayout(): boolean {
+    return (lib.symbols.wxHVScrolledWindow_ScrollLayout(this._ptr) as number) !== 0;
+  }
+
+  GetOrientationTargetSize(): number {
+    return lib.symbols.wxHVScrolledWindow_GetOrientationTargetSize(this._ptr);
+  }
+
+  GetNonOrientationTargetSize(): number {
+    return lib.symbols.wxHVScrolledWindow_GetNonOrientationTargetSize(this._ptr);
+  }
+
+  GetOrientation(): number {
+    return lib.symbols.wxHVScrolledWindow_GetOrientation(this._ptr);
+  }
+
+  RefreshAll(): void {
+    lib.symbols.wxHVScrolledWindow_RefreshAll(this._ptr);
+  }
+
+  RefreshColumns(from_: bigint, to: bigint): void {
+    lib.symbols.wxHVScrolledWindow_RefreshColumns(this._ptr, from_, to);
+  }
+
+  RefreshRows(from_: bigint, to: bigint): void {
+    lib.symbols.wxHVScrolledWindow_RefreshRows(this._ptr, from_, to);
+  }
+
+  ScrollColumnPages(pages: number): boolean {
+    return (lib.symbols.wxHVScrolledWindow_ScrollColumnPages(this._ptr, pages) as number) !== 0;
+  }
+
+  ScrollRowPages(pages: number): boolean {
+    return (lib.symbols.wxHVScrolledWindow_ScrollRowPages(this._ptr, pages) as number) !== 0;
+  }
+
+  UpdateScrollbar(): void {
+    lib.symbols.wxHVScrolledWindow_UpdateScrollbar(this._ptr);
+  }
+
+}
+
+export function createWxHVScrolledWindowWithHooks(pObject: Pointer, parent: Pointer, id: number, x: number, y: number, width: number, height: number, style: bigint): wxHVScrolledWindow | null {
+    const rawPtr = lib.symbols.wxHVScrolledWindow_CreateWithHooks(pObject, parent, id, x, y, width, height, style);
+    if (rawPtr === null) return null;
+    return new wxHVScrolledWindow(rawPtr);
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

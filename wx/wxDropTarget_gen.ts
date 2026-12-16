@@ -3,6 +3,8 @@
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
+import { wxDataFormat } from "./wxDataFormat_gen.ts";
+import { wxDataObject } from "./wxDataObject_gen.ts";
 
 export class wxDropTarget {
   protected readonly _ptr: Pointer;
@@ -19,12 +21,36 @@ export class wxDropTarget {
     return this._ptr;
   }
 
-  GetData(): void {
-    lib.symbols.wxDropTarget_GetData(this._ptr);
+  GetData(): boolean {
+    return (lib.symbols.wxDropTarget_GetData(this._ptr) as number) !== 0;
+  }
+
+  GetDataObject(): wxDataObject | null {
+    const rawPtr = lib.symbols.wxDropTarget_GetDataObject(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxDataObject(rawPtr, true);
   }
 
   SetDataObject(dataObject: Pointer): void {
     lib.symbols.wxDropTarget_SetDataObject(this._ptr, dataObject);
+  }
+
+  OnDrop(x_coord: number, y_coord: number): boolean {
+    return (lib.symbols.wxDropTarget_OnDrop(this._ptr, x_coord, y_coord) as number) !== 0;
+  }
+
+  GetDefaultAction(): number {
+    return lib.symbols.wxDropTarget_GetDefaultAction(this._ptr);
+  }
+
+  GetMatchingPair(): wxDataFormat | null {
+    const rawPtr = lib.symbols.wxDropTarget_GetMatchingPair(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxDataFormat(rawPtr);
+  }
+
+  OnLeave(): void {
+    lib.symbols.wxDropTarget_OnLeave(this._ptr);
   }
 
 }

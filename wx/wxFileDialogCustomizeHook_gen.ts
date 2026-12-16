@@ -29,6 +29,14 @@ export class wxFileDialogCustomizeHook {
     this.Delete();
   }
 
+  TransferDataFromCustomControls(): void {
+    lib.symbols.wxFileDialogCustomizeHook_TransferDataFromCustomControls(this._ptr);
+  }
+
+  UpdateCustomControls(): void {
+    lib.symbols.wxFileDialogCustomizeHook_UpdateCustomControls(this._ptr);
+  }
+
 }
 
 export function createWxFileDialogCustomizeHook(pObject: Pointer, add_custom_controls_func: Pointer, update_custom_controls_func: Pointer, transfer_data_func: Pointer): wxFileDialogCustomizeHook | null {

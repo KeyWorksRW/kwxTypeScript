@@ -37,8 +37,9 @@
 #include <wx/timer.h>
 
 #include "bindings_gen.h"
-#include "kwx_host_app.h"
+#include "kwx_hook_thunks_gen.h"
 #include "kwx_js_marshal.h"
+#include "kwxapp_host.h"
 #include "quickjs_host.h"
 
 /* TypeScript -> CommonJS transformer, built from kwxts/third_party/
@@ -58,17 +59,19 @@ extern "C"
 /* QuickJS bytecode for runtime/kwx_runtime.js, generated at build time by qjsc
  * (see CMakeLists.txt) and compiled as C. The bytecode is a small script that
  * publishes the CommonJS factory on globalThis, so the module body itself is
- * never parsed at startup. */
-extern const std::uint8_t kwx_runtime_bytecode[];
-extern const std::uint32_t kwx_runtime_bytecode_size;
+ * never parsed at startup. The definitions are C symbols, so the declarations
+ * must have C language linkage. */
+extern "C"
+{
+    extern const std::uint8_t kwx_runtime_bytecode[];
+    extern const std::uint32_t kwx_runtime_bytecode_size;
 
-extern const std::uint8_t kwx_platform_bytecode[];
-extern const std::uint32_t kwx_platform_bytecode_size;
+    extern const std::uint8_t kwx_platform_bytecode[];
+    extern const std::uint32_t kwx_platform_bytecode_size;
+}
 
 namespace
 {
-
-    constexpr std::size_t KWX_CALLBACK_SLOT_COUNT = 64U;
 
 #if defined(_WIN32)
     constexpr const char* KWX_PLATFORM_OS = "windows";
@@ -100,6 +103,10 @@ namespace
 
         void Notify() override
         {
+            // Reached from the wx event loop, i.e. the GUI thread, which is not
+            // the thread that owns the runtime entry the timer was created in.
+            const KwxRuntimeGuard guard;
+
             JSValueConst arguments[3] = { callback_, JS_NULL, JS_NULL };
             JSValue result = JS_Call(ctx_, callback_, JS_UNDEFINED, 3, arguments);
             if (JS_IsException(result))
@@ -848,19 +855,34 @@ namespace
         return JS_UNDEFINED;
     }
 
-    // -------------------------------------------------------------- callbacks ---
-
+    // A scripted callback occupies one slot of the fixed native callback pool.
+    // The slot records which generated shape it was installed as; the thunk the
+    // slot exposes is looked up in the generated table by (shape, slot). The
+    // generated thunk is declared with the shape's real C parameter spellings, so
+    // the argument widths a hook is called with are exact — a narrower thunk
+    // cannot even read arguments that live on the stack or in XMM registers. An
+    // unknown or unsupported shape is rejected when the callback is created
+    // instead of installing a thunk that would misread the calling convention.
     struct KwxCallbackSlot
     {
         JSContext* ctx = nullptr;
         JSValue callback = JS_UNDEFINED;
+        const KwxHookShapeEntry* shape = nullptr;
         bool occupied = false;
     };
 
     std::array<KwxCallbackSlot, KWX_CALLBACK_SLOT_COUNT> kwx_g_callback_slots {};
 
-    void KwxInvokeCallbackSlot(std::size_t slot, void* closure_fun, void* data, void* event)
+    // Calls the handler stored in `slot` with `argc` marshalled arguments, then
+    // reports any script exception. The arguments are borrowed: the caller frees
+    // them.
+    void KwxDispatchCallback(std::size_t slot, int argc, JSValueConst* arguments)
     {
+        // Hooks fire on whatever thread owns the native object (a worker thread
+        // for a thread body), so the entry has to take the runtime lock. It is
+        // recursive, so a hook that synchronously re-enters is fine.
+        const KwxRuntimeGuard guard;
+
         KwxCallbackSlot& entry = kwx_g_callback_slots[slot];
         JSContext* ctx = entry.ctx;
         if (ctx == nullptr)
@@ -868,13 +890,10 @@ namespace
             return;
         }
 
-        JSValue arguments[3] = { KwxPointerToValue(ctx, closure_fun), KwxPointerToValue(ctx, data),
-                                 KwxPointerToValue(ctx, event) };
-
         // Dup so a callback that closes itself mid-flight cannot free the function
         // while it is still executing.
         JSValue callback = JS_DupValue(ctx, entry.callback);
-        JSValue result = JS_Call(ctx, callback, JS_UNDEFINED, 3, arguments);
+        JSValue result = JS_Call(ctx, callback, JS_UNDEFINED, argc, arguments);
         JS_FreeValue(ctx, callback);
 
         if (JS_IsException(result))
@@ -890,37 +909,39 @@ namespace
             }
         }
         JS_FreeValue(ctx, result);
-
-        for (JSValue& argument: arguments)
-        {
-            JS_FreeValue(ctx, argument);
-        }
     }
 
-    template <int Slot>
-    void KwxCallbackThunk(void* closure_fun, void* data, void* event)
-    {
-        KwxInvokeCallbackSlot(static_cast<std::size_t>(Slot), closure_fun, data, event);
-    }
-
-    template <int... Slots>
-    [[nodiscard]] constexpr std::array<void (*)(void*, void*, void*), sizeof...(Slots)>
-        KwxMakeThunkTable(std::integer_sequence<int, Slots...>)
-    {
-        return { &KwxCallbackThunk<Slots>... };
-    }
-
-    const std::array<void (*)(void*, void*, void*), KWX_CALLBACK_SLOT_COUNT> kwx_g_callback_thunks =
-        KwxMakeThunkTable(std::make_integer_sequence<int, KWX_CALLBACK_SLOT_COUNT> {});
-
-    // __kwx_callback_create(fn) — reserve a slot and store `fn`; -1 when full.
+    // __kwx_callback_create(fn, shape_id) — reserve a slot and store `fn`; -1 when
+    // full. `shape_id` must name a generated shape: installing a callback without
+    // knowing the hook's real signature silently reproduces the wrong-arity bug
+    // the generated table exists to prevent.
     JSValue KwxJsCallbackCreate(JSContext* ctx, [[maybe_unused]] JSValueConst this_val, int argc,
                                 JSValueConst* argv)
     {
-        if (argc < 1 || !JS_IsFunction(ctx, argv[0]))
+        // Mutates the shared slot table that other threads read while
+        // dispatching, so the entry must be serialized like every other.
+        const KwxRuntimeGuard guard;
+
+        if (argc < 2 || !JS_IsFunction(ctx, argv[0]))
         {
-            return JS_ThrowTypeError(ctx, "__kwx_callback_create expects (function)");
+            return JS_ThrowTypeError(ctx, "__kwx_callback_create expects (function, shape)");
         }
+
+        const char* shape_id = JS_ToCString(ctx, argv[1]);
+        if (shape_id == nullptr)
+        {
+            return JS_EXCEPTION;
+        }
+
+        const KwxHookShapeEntry* shape = KwxFindHookShape(shape_id);
+        if (shape == nullptr)
+        {
+            JSValue error = JS_ThrowTypeError(
+                ctx, "__kwx_callback_create: '%s' is not a generated hook shape", shape_id);
+            JS_FreeCString(ctx, shape_id);
+            return error;
+        }
+        JS_FreeCString(ctx, shape_id);
 
         for (std::size_t slot = 0; slot < kwx_g_callback_slots.size(); ++slot)
         {
@@ -929,6 +950,7 @@ namespace
             {
                 entry.ctx = ctx;
                 entry.callback = JS_DupValue(ctx, argv[0]);
+                entry.shape = shape;
                 entry.occupied = true;
                 return JS_NewInt32(ctx, static_cast<std::int32_t>(slot));
             }
@@ -937,10 +959,13 @@ namespace
         return JS_NewInt32(ctx, -1);
     }
 
-    // __kwx_callback_pointer(slot) — address of the slot's native thunk.
+    // __kwx_callback_pointer(slot) — address of the slot's native thunk, resolved
+    // from the generated table by (shape, slot).
     JSValue KwxJsCallbackPointer(JSContext* ctx, [[maybe_unused]] JSValueConst this_val, int argc,
                                  JSValueConst* argv)
     {
+        const KwxRuntimeGuard guard;
+
         std::int32_t slot = 0;
         if (argc < 1 || JS_ToInt32(ctx, &slot, argv[0]) < 0)
         {
@@ -951,14 +976,20 @@ namespace
             return JS_ThrowRangeError(ctx, "__kwx_callback_pointer: slot %d is out of range", slot);
         }
 
-        const auto thunk = kwx_g_callback_thunks[static_cast<std::size_t>(slot)];
-        return KwxPointerToValue(ctx, std::bit_cast<const void*>(thunk));
+        const KwxCallbackSlot& entry = kwx_g_callback_slots[static_cast<std::size_t>(slot)];
+        const void* thunk =
+            entry.shape != nullptr ? entry.shape->thunks[static_cast<std::size_t>(slot)] : nullptr;
+        return KwxPointerToValue(ctx, thunk);
     }
 
     // __kwx_callback_close(slot) — release the stored function and free the slot.
     JSValue KwxJsCallbackClose(JSContext* ctx, [[maybe_unused]] JSValueConst this_val, int argc,
                                JSValueConst* argv)
     {
+        // Frees a JSValue and clears the slot while other threads may be
+        // dispatching through the same table.
+        const KwxRuntimeGuard guard;
+
         std::int32_t slot = 0;
         if (argc < 1 || JS_ToInt32(ctx, &slot, argv[0]) < 0)
         {
@@ -974,6 +1005,7 @@ namespace
         {
             JS_FreeValue(ctx, entry.callback);
             entry.callback = JS_UNDEFINED;
+            entry.shape = nullptr;
             entry.ctx = nullptr;
             entry.occupied = false;
         }
@@ -981,6 +1013,28 @@ namespace
     }
 
 }  // namespace
+
+// Installed / dispatched by every generated hook thunk
+// (kwx_hook_thunks_gen.cpp). They live outside the anonymous namespace so the
+// generated translation unit can link to them.
+JSContext* KwxHookSlotContext(std::size_t slot)
+{
+    // Called by a generated thunk that already holds the guard; reading the
+    // table under the same (recursive) lock keeps a concurrent close() from
+    // clearing the slot mid-dispatch.
+    const KwxRuntimeGuard guard;
+
+    if (slot >= kwx_g_callback_slots.size())
+    {
+        return nullptr;
+    }
+    return kwx_g_callback_slots[slot].ctx;
+}
+
+void KwxHookDispatchCallback(std::size_t slot, int argc, JSValueConst* arguments)
+{
+    KwxDispatchCallback(slot, argc, arguments);
+}
 
 void kwx_runtime_register_helpers(JSContext* ctx, JSValue native_object)
 {
@@ -1018,7 +1072,7 @@ void kwx_runtime_register_helpers(JSContext* ctx, JSValue native_object)
                       JS_NewCFunction(ctx, KwxJsEvalFactory, "__kwx_eval_factory", 2));
 
     JS_SetPropertyStr(ctx, native_object, "__kwx_callback_create",
-                      JS_NewCFunction(ctx, KwxJsCallbackCreate, "__kwx_callback_create", 1));
+                      JS_NewCFunction(ctx, KwxJsCallbackCreate, "__kwx_callback_create", 2));
     JS_SetPropertyStr(ctx, native_object, "__kwx_callback_pointer",
                       JS_NewCFunction(ctx, KwxJsCallbackPointer, "__kwx_callback_pointer", 1));
     JS_SetPropertyStr(ctx, native_object, "__kwx_callback_close",
@@ -1033,6 +1087,7 @@ void kwx_runtime_release_callbacks(JSContext* ctx)
         {
             JS_FreeValue(ctx, entry.callback);
             entry.callback = JS_UNDEFINED;
+            entry.shape = nullptr;
             entry.ctx = nullptr;
             entry.occupied = false;
         }

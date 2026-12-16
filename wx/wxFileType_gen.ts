@@ -2,6 +2,7 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxString } from "./wxString_gen.ts";
 
@@ -30,16 +31,41 @@ export class wxFileType {
     this.Delete();
   }
 
-  ExpandCommand(command: Pointer, params: Pointer): wxString | null {
-    const rawPtr = lib.symbols.wxFileType_ExpandCommand(this._ptr, command, params);
-    if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+  GetExpandedCommand(verb: string | Pointer, filename: string | Pointer, mime_type: string | Pointer): Pointer {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    let __s2: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof verb === "string") __s0 = createWxString(verb);
+      if (typeof filename === "string") __s1 = createWxString(filename);
+      if (typeof mime_type === "string") __s2 = createWxString(mime_type);
+      return lib.symbols.wxFileType_GetExpandedCommand(this._ptr, __s0 ? __s0.ptr : (verb as Pointer), __s1 ? __s1.ptr : (filename as Pointer), __s2 ? __s2.ptr : (mime_type as Pointer));  // caller-owned buffer: free with wxCFree
+    } finally {
+      __s2?.Delete();
+      __s1?.Delete();
+      __s0?.Delete();
+    }
+  }
+
+  ExpandCommand(command: Pointer, filename: string | Pointer, mime_type: string | Pointer): wxString | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof filename === "string") __s0 = createWxString(filename);
+      if (typeof mime_type === "string") __s1 = createWxString(mime_type);
+      const rawPtr = lib.symbols.wxFileType_ExpandCommand(this._ptr, command, __s0 ? __s0.ptr : (filename as Pointer), __s1 ? __s1.ptr : (mime_type as Pointer));
+      if (rawPtr === null) return null;
+      return new wxString(rawPtr);
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
   }
 
   GetDescription(): wxString | null {
     const rawPtr = lib.symbols.wxFileType_GetDescription(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   GetExtensions(list: Pointer): number {
@@ -53,19 +79,68 @@ export class wxFileType {
   GetMimeType(): wxString | null {
     const rawPtr = lib.symbols.wxFileType_GetMimeType(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   GetMimeTypes(list: Pointer): number {
     return lib.symbols.wxFileType_GetMimeTypes(this._ptr, list);
   }
 
-  GetOpenCommand(buffer: Pointer, params: Pointer): number {
-    return lib.symbols.wxFileType_GetOpenCommand(this._ptr, buffer, params);
+  GetOpenCommand(filename: string | Pointer, mime_type: string | Pointer): wxString | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof filename === "string") __s0 = createWxString(filename);
+      if (typeof mime_type === "string") __s1 = createWxString(mime_type);
+      const rawPtr = lib.symbols.wxFileType_GetOpenCommand(this._ptr, __s0 ? __s0.ptr : (filename as Pointer), __s1 ? __s1.ptr : (mime_type as Pointer));
+      if (rawPtr === null) return null;
+      return new wxString(rawPtr);
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
   }
 
-  GetPrintCommand(buffer: Pointer, params: Pointer): number {
-    return lib.symbols.wxFileType_GetPrintCommand(this._ptr, buffer, params);
+  GetPrintCommand(filename: string | Pointer, mime_type: string | Pointer): wxString | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof filename === "string") __s0 = createWxString(filename);
+      if (typeof mime_type === "string") __s1 = createWxString(mime_type);
+      const rawPtr = lib.symbols.wxFileType_GetPrintCommand(this._ptr, __s0 ? __s0.ptr : (filename as Pointer), __s1 ? __s1.ptr : (mime_type as Pointer));
+      if (rawPtr === null) return null;
+      return new wxString(rawPtr);
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
+  }
+
+  SetCommand(cmd: string | Pointer, verb: string | Pointer, overwriteprompt: boolean): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof cmd === "string") __s0 = createWxString(cmd);
+      if (typeof verb === "string") __s1 = createWxString(verb);
+      return (lib.symbols.wxFileType_SetCommand(this._ptr, __s0 ? __s0.ptr : (cmd as Pointer), __s1 ? __s1.ptr : (verb as Pointer), overwriteprompt ? 1 : 0) as number) !== 0;
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
+  }
+
+  SetDefaultIcon(cmd: string | Pointer, index: number): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof cmd === "string") __s0 = createWxString(cmd);
+      return (lib.symbols.wxFileType_SetDefaultIcon(this._ptr, __s0 ? __s0.ptr : (cmd as Pointer), index) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  Unassociate(): boolean {
+    return (lib.symbols.wxFileType_Unassociate(this._ptr) as number) !== 0;
   }
 
 }

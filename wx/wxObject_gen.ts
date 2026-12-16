@@ -41,6 +41,10 @@ export class wxObject {
     return new wxClassInfo(rawPtr, true);
   }
 
+  UnShare(): void {
+    lib.symbols.wxObject_UnShare(this._ptr);
+  }
+
   GetClientClosure(): wxClosure | null {
     const rawPtr = lib.symbols.wxObject_GetClientClosure(this._ptr);
     if (rawPtr === null) return null;
@@ -54,6 +58,10 @@ export class wxObject {
 
   IsScrolledWindow(): boolean {
     return (lib.symbols.wxObject_IsScrolledWindow(this._ptr) as number) !== 0;
+  }
+
+  IsOfClass(className: Pointer): boolean {
+    return (lib.symbols.wxObject_IsOfClass(this._ptr, className) as number) !== 0;
   }
 
   SetClientClosure(closure: Pointer): void {

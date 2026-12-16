@@ -1,0 +1,78 @@
+name: Build
+
+# Builds kwxts against the MSVC toolchain using the published win-msvc prebuilt
+# kwxFFI bundle. Pass -DKWXFFI_USE_PREBUILT=OFF to build from source instead.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-kwxtypescript-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: kwxts
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 350
+    env:
+      CI: true
+    steps:
+      - name: Checkout kwxTypeScript
+        uses: actions/checkout@v7
+        with:
+          path: kwxTypeScript
+
+      - name: Checkout kwxFFI (sibling sources, headers, kwxgen)
+        uses: actions/checkout@v7
+        with:
+          repository: KeyWorksRW/kwxFFI
+          path: kwxFFI
+
+      - name: Setup CMake 4.2+
+        uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: '~4.2.0'
+          ninjaVersion: 'latest'
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Download prebuilt kwxFFI bundle
+        working-directory: kwxTypeScript
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bundleDir = "${{ runner.temp }}/kwxffi-prebuilt/bundle"
+          New-Item -ItemType Directory -Force -Path $bundleDir | Out-Null
+          gh release download kwxffi-win-msvc-latest --repo KeyWorksRW/kwxFFI --pattern 'kwxffi-win-msvc-Release.tar.xz' --dir "${{ runner.temp }}/kwxffi-prebuilt" --clobber
+          if ($LASTEXITCODE -ne 0) { throw "gh release download failed (exit $LASTEXITCODE)." }
+          $tar = Join-Path $env:SystemRoot 'System32\tar.exe'
+          & $tar -x -f "${{ runner.temp }}/kwxffi-prebuilt/kwxffi-win-msvc-Release.tar.xz" -C $bundleDir
+          if ($LASTEXITCODE -ne 0) { throw "tar.exe extraction failed (exit $LASTEXITCODE)." }
+
+      - name: Configure
+        working-directory: kwxTypeScript
+        shell: pwsh
+        env:
+          KWXFFI_PREBUILT_BUNDLE: ${{ runner.temp }}/kwxffi-prebuilt/bundle
+        run: |
+          $configureArgs = @('--preset', 'ninja-multi')
+          if (-not (Test-Path "$env:KWXFFI_PREBUILT_BUNDLE/kwx-prebuilt-targets.cmake")) {
+            throw "Prebuilt bundle was not extracted to $env:KWXFFI_PREBUILT_BUNDLE."
+          }
+          $configureArgs += "-DKWXFFI_USE_PREBUILT=$env:KWXFFI_PREBUILT_BUNDLE"
+          & cmake @configureArgs
+          if ($LASTEXITCODE -ne 0) { throw "cmake configure failed (exit $LASTEXITCODE)." }
+
+      - name: Build kwxts (Release)
+        working-directory: kwxTypeScript
+        run: cmake --build build --config Release --target kwxts

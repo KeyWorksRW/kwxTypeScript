@@ -2,6 +2,7 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxString } from "./wxString_gen.ts";
 
@@ -23,7 +24,7 @@ export class wxLogRecordInfo {
   GetFilename(): wxString | null {
     const rawPtr = lib.symbols.wxLogRecordInfo_GetFilename(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   GetLine(): number {
@@ -33,13 +34,13 @@ export class wxLogRecordInfo {
   GetFunc(): wxString | null {
     const rawPtr = lib.symbols.wxLogRecordInfo_GetFunc(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   GetComponent(): wxString | null {
     const rawPtr = lib.symbols.wxLogRecordInfo_GetComponent(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   GetTimestamp(): bigint {
@@ -53,7 +54,33 @@ export class wxLogRecordInfo {
   GetMask(): wxString | null {
     const rawPtr = lib.symbols.wxLogRecordInfo_GetMask(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
+  }
+
+  StoreValue(key: string | Pointer, value: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof key === "string") __s0 = createWxString(key);
+      if (typeof value === "string") __s1 = createWxString(value);
+      lib.symbols.wxLogRecordInfo_StoreValue(this._ptr, __s0 ? __s0.ptr : (key as Pointer), __s1 ? __s1.ptr : (value as Pointer));
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
+  }
+
+  GetStrValue(key: string | Pointer, value: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof key === "string") __s0 = createWxString(key);
+      if (typeof value === "string") __s1 = createWxString(value);
+      return (lib.symbols.wxLogRecordInfo_GetStrValue(this._ptr, __s0 ? __s0.ptr : (key as Pointer), __s1 ? __s1.ptr : (value as Pointer)) as number) !== 0;
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
   }
 
 }

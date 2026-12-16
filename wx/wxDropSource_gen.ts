@@ -3,6 +3,7 @@
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
+import { wxDataObject } from "./wxDataObject_gen.ts";
 
 export class wxDropSource {
   protected readonly _ptr: Pointer;
@@ -33,10 +34,22 @@ export class wxDropSource {
     return lib.symbols.wxDropSource_DoDragDrop(this._ptr, flags);
   }
 
+  GetDataObject(): wxDataObject | null {
+    const rawPtr = lib.symbols.wxDropSource_GetDataObject(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxDataObject(rawPtr, true);
+  }
+
 }
 
 export function createWxDropSource(data: Pointer, win: Pointer, copy: Pointer, move: Pointer, none: Pointer): wxDropSource | null {
     const rawPtr = lib.symbols.DropSource_Create(data, win, copy, move, none);
+    if (rawPtr === null) return null;
+    return new wxDropSource(rawPtr);
+}
+
+export function createWxDropSourceDefault(data: Pointer, win: Pointer): wxDropSource | null {
+    const rawPtr = lib.symbols.DropSource_CreateDefault(data, win);
     if (rawPtr === null) return null;
     return new wxDropSource(rawPtr);
 }

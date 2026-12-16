@@ -4,6 +4,7 @@ import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxFilterOutputStream } from "./wxFilterOutputStream_gen.ts";
+import { wxStreamBuffer } from "./wxStreamBuffer_gen.ts";
 
 export class wxBufferedOutputStream extends wxFilterOutputStream {
   /** Returns the underlying native pointer. */
@@ -13,6 +14,12 @@ export class wxBufferedOutputStream extends wxFilterOutputStream {
 
   override SeekO(pos: number, mode: number): number {
     return lib.symbols.wxBufferedOutputStream_SeekO(this._ptr, pos, mode);
+  }
+
+  GetOutputStreamBuffer(): wxStreamBuffer | null {
+    const rawPtr = lib.symbols.wxBufferedOutputStream_GetOutputStreamBuffer(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxStreamBuffer(rawPtr, true);
   }
 
 }

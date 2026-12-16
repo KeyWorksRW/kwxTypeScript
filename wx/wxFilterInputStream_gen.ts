@@ -21,7 +21,7 @@ export class wxFilterInputStream extends wxInputStream {
     this.Delete();
   }
 
-  GetLength(): bigint {
+  override GetLength(): bigint {
     return lib.symbols.wxFilterInputStream_GetLength(this._ptr) as bigint;
   }
 

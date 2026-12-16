@@ -2,30 +2,23 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
+import { wxObject } from "./wxObject_gen.ts";
 
-export class wxAnimation {
-  protected readonly _ptr: Pointer;
-  protected _borrowed: boolean = false;
-  protected _disposed: boolean = false;
-
-  constructor(ptr: Pointer, borrowed: boolean = false) {
-    this._ptr = ptr;
-    this._borrowed = borrowed;
-  }
-
+export class wxAnimation extends wxObject {
   /** Returns the underlying native pointer. */
-  get ptr(): Pointer {
+  override get ptr(): Pointer {
     return this._ptr;
   }
 
-  Delete(): void {
+  override Delete(): void {
     if (this._disposed || this._borrowed) return;
     this._disposed = true;
     lib.symbols.wxAnimation_Delete(this._ptr);
   }
 
-  [Symbol.dispose](): void {
+  override [Symbol.dispose](): void {
     this.Delete();
   }
 
@@ -49,8 +42,14 @@ export class wxAnimation {
     return (lib.symbols.wxAnimation_IsOk(this._ptr) as number) !== 0;
   }
 
-  LoadFile(filename: Pointer, type_: number): boolean {
-    return (lib.symbols.wxAnimation_LoadFile(this._ptr, filename, type_) as number) !== 0;
+  LoadFile(filename: string | Pointer, type_: number): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof filename === "string") __s0 = createWxString(filename);
+      return (lib.symbols.wxAnimation_LoadFile(this._ptr, __s0 ? __s0.ptr : (filename as Pointer), type_) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   Load(stream: Pointer, type_: number): boolean {
@@ -65,10 +64,16 @@ export function createWxAnimation(): wxAnimation | null {
     return new wxAnimation(rawPtr);
 }
 
-export function createWxAnimationFromFile(filename: Pointer, type_: number): wxAnimation | null {
-    const rawPtr = lib.symbols.wxAnimation_CreateFromFile(filename, type_);
-    if (rawPtr === null) return null;
-    return new wxAnimation(rawPtr);
+export function createWxAnimationFromFile(filename: string | Pointer, type_: number): wxAnimation | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof filename === "string") __s0 = createWxString(filename);
+      const rawPtr = lib.symbols.wxAnimation_CreateFromFile(__s0 ? __s0.ptr : (filename as Pointer), type_);
+      if (rawPtr === null) return null;
+      return new wxAnimation(rawPtr);
+    } finally {
+      __s0?.Delete();
+    }
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

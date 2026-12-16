@@ -2,6 +2,7 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxString } from "./wxString_gen.ts";
 
@@ -30,6 +31,10 @@ export class wxSecretValue {
     this.Delete();
   }
 
+  CopyData(data: Pointer): bigint {
+    return lib.symbols.wxSecretValue_CopyData(this._ptr, data) as bigint;
+  }
+
   GetSize(): bigint {
     return lib.symbols.wxSecretValue_GetSize(this._ptr) as bigint;
   }
@@ -41,13 +46,29 @@ export class wxSecretValue {
   GetAsString(): wxString | null {
     const rawPtr = lib.symbols.wxSecretValue_GetAsString(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
+  }
+
+  IsEqual(other: Pointer): boolean {
+    return (lib.symbols.wxSecretValue_IsEqual(this._ptr, other) as number) !== 0;
   }
 
 }
 
-export function createWxSecretValue(secret: Pointer): wxSecretValue | null {
-    const rawPtr = lib.symbols.wxSecretValue_Create(secret);
+export function createWxSecretValue(secret: string | Pointer): wxSecretValue | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof secret === "string") __s0 = createWxString(secret);
+      const rawPtr = lib.symbols.wxSecretValue_Create(__s0 ? __s0.ptr : (secret as Pointer));
+      if (rawPtr === null) return null;
+      return new wxSecretValue(rawPtr);
+    } finally {
+      __s0?.Delete();
+    }
+}
+
+export function createWxSecretValueFromData(size: bigint, data: Pointer): wxSecretValue | null {
+    const rawPtr = lib.symbols.wxSecretValue_CreateFromData(size, data);
     if (rawPtr === null) return null;
     return new wxSecretValue(rawPtr);
 }

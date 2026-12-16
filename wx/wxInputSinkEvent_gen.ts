@@ -24,7 +24,7 @@ export class wxInputSinkEvent {
   }
 
   LastInput(): Pointer {
-    return lib.symbols.wxInputSinkEvent_LastInput(this._ptr);
+    return lib.symbols.wxInputSinkEvent_LastInput(this._ptr);  // borrowed buffer: valid only for this call; do not free
   }
 
   LastRead(): number {

@@ -25,7 +25,7 @@ export class wxDataObjectSimple extends wxDataObject {
   GetFormat(): wxDataFormat | null {
     const rawPtr = lib.symbols.wxDataObjectSimple_GetFormat(this._ptr);
     if (rawPtr === null) return null;
-    return new wxDataFormat(rawPtr, true);
+    return new wxDataFormat(rawPtr);
   }
 
   SetFormat(format: Pointer): void {
@@ -46,8 +46,11 @@ export class wxDataObjectSimple extends wxDataObject {
     if (arguments.length === 2) {
       return (lib.symbols.wxDataObjectSimple_SetData(this._ptr, len as bigint, buffer as Pointer) as number) !== 0;
     }
-    else {
+    else if (arguments.length === 3) {
       return super.SetData(len as Pointer, buffer as number, buffer2 as Pointer);
+    }
+    else {
+      throw new TypeError("No matching overload for SetData");
     }
   }
 

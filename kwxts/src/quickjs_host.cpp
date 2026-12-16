@@ -15,7 +15,9 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <mutex>
 #include <string>
+#include <thread>
 #include <tuple>
 #include <vector>
 
@@ -25,6 +27,7 @@
 #include <windows.h>
 #endif
 
+#include "kwxapp_host.h"
 #include "runtime_bindings.h"
 
 /* Embedded runtime/host_runtime.js, produced by kwx_ts_embed_file(). These
@@ -38,11 +41,49 @@ constexpr std::int64_t KWX_MAX_STACK_SIZE = 8LL * 1024LL * 1024LL;
 
 JSRuntime *kwx_g_runtime = nullptr;
 JSContext *kwx_g_context = nullptr;
+
+// One exclusive lock for the whole runtime; see KwxRuntimeGuard in
+// quickjs_host.h. std::recursive_mutex is constant-initialized, so it is usable
+// regardless of static initialization order.
+std::recursive_mutex kwx_g_runtime_mutex;
+
+// Recursion depth of guards that currently hold the lock on this thread (0 while
+// every held level has been released for a park). The runtime entry is usually
+// nested -- eval_file -> JS -> thunk -> JS -> wait -- so a park must release ALL
+// held levels, not just its own; otherwise the outer frame keeps the lock and the
+// thread it is waiting for can never enter the runtime. `held_depth_` on the
+// guard lets Resume() restore exactly the levels it released.
+thread_local int kwx_t_depth = 0;
+
+// The thread whose stack the runtime's overflow guard was sampled from.
+// QuickJS tests `frame_pointer - stack_size < stack_limit`, where stack_top is
+// captured on the thread that created the runtime. A worker thread whose frame
+// sits at a very different address is then misjudged as overflowing -- this is
+// the source of the "Maximum call stack size exceeded" that appeared when two
+// bodies ran at once. Re-anchoring is safe only while the runtime is held
+// exclusively, which KwxRuntimeGuard guarantees.
+std::thread::id kwx_g_stack_top_thread;
 std::vector<std::string> kwx_g_args;
 int kwx_g_exit_code = 0;
 bool kwx_g_exit_requested = false;
 
 void KwxTraceMark(const char *label);
+
+// Re-sample rt->stack_top when the calling thread differs from the one the last
+// sample came from (see kwx_g_stack_top_thread).
+void KwxAnchorStackTop() {
+  if (kwx_g_runtime == nullptr) {
+    return;
+  }
+
+  const std::thread::id current_thread = std::this_thread::get_id();
+  if (current_thread == kwx_g_stack_top_thread) {
+    return;
+  }
+
+  JS_UpdateStackTop(kwx_g_runtime);
+  kwx_g_stack_top_thread = current_thread;
+}
 
 /* __kwx_trace(label) — emit a startup timing mark; a no-op unless tracing is
  * enabled. Frees every value it creates. */
@@ -188,6 +229,66 @@ void KwxTraceMark(const char *label) {
 
 } // namespace
 
+KwxRuntimeGuard::KwxRuntimeGuard() {
+  kwx_g_runtime_mutex.lock();
+  ++kwx_t_depth;
+  KwxAnchorStackTop();
+}
+
+KwxRuntimeGuard::~KwxRuntimeGuard() {
+  if (suspended_depth_ != 0) {
+    // An exception unwound through the blocking call without Resume(). Take the
+    // released levels back so the accounting below stays balanced.
+    for (int level = 0; level < suspended_depth_; ++level) {
+      kwx_g_runtime_mutex.lock();
+    }
+    kwx_t_depth = suspended_depth_;
+    suspended_depth_ = 0;
+    KwxAnchorStackTop();
+  }
+  --kwx_t_depth;
+  kwx_g_runtime_mutex.unlock();
+}
+
+bool KwxRuntimeGuard::SuspendIfBlocking() const {
+  if (suspended_depth_ != 0 || kwx_t_depth <= 0) {
+    return false;
+  }
+
+  // std::recursive_mutex exposes no "release every held level" call, so unlock
+  // once per level this thread currently holds and remember the count. The park
+  // that follows makes no runtime call, so nothing else observes a half state.
+  const int held_depth = kwx_t_depth;
+  for (int level = 0; level < held_depth; ++level) {
+    kwx_g_runtime_mutex.unlock();
+  }
+  kwx_t_depth = 0;
+  suspended_depth_ = held_depth;
+  return true;
+}
+
+void KwxRuntimeGuard::Resume() const {
+  if (suspended_depth_ == 0) {
+    return;
+  }
+
+  for (int level = 0; level < suspended_depth_; ++level) {
+    kwx_g_runtime_mutex.lock();
+  }
+  kwx_t_depth = suspended_depth_;
+  suspended_depth_ = 0;
+  // The thread was inside wxWidgets while the lock was released, so its stack is
+  // not where it was; the overflow limit has to be re-sampled.
+  KwxAnchorStackTop();
+}
+
+/* Post-dispatch drain. The kwxFFI bridge calls this after every dispatched wx
+ * event and after every pending-event drain, so pending QuickJS jobs (promises
+ * and microtasks) make progress while the GUI event loop is running. The
+ * bridge skips the hook while no GUI application exists, so a console run
+ * never enters it. */
+static void kwx_drain_hook([[maybe_unused]] void *data) { kwx_host_drain_jobs(); }
+
 void kwx_trace_mark(const char *label) { KwxTraceMark(label); }
 
 void kwx_trace_process_start() {
@@ -217,6 +318,8 @@ void kwx_trace_process_start() {
 }
 
 bool kwx_runtime_init() {
+  const KwxRuntimeGuard guard;
+
   if (kwx_g_context != nullptr) {
     return true;
   }
@@ -230,6 +333,9 @@ bool kwx_runtime_init() {
   KwxTraceMark("runtime-created");
 
   JS_SetMaxStackSize(kwx_g_runtime, KWX_MAX_STACK_SIZE);
+  // JS_NewRuntime() sampled this thread's stack; record it so the first entry
+  // from another thread knows to re-anchor.
+  kwx_g_stack_top_thread = std::this_thread::get_id();
 
   kwx_g_context = JS_NewContext(kwx_g_runtime);
   if (kwx_g_context == nullptr) {
@@ -278,10 +384,20 @@ bool kwx_runtime_init() {
     return false;
   }
 
+  // Drive the job pump from the bridge: its wxApp subclass invokes the hook
+  // after every dispatched event and every pending-event drain. It is a no-op
+  // while no GUI application exists, so a console run is unaffected.
+  kwxApp_SetPostDispatchHook(kwx_drain_hook, nullptr);
+
   return true;
 }
 
 void kwx_runtime_shutdown() {
+  const KwxRuntimeGuard guard;
+
+  // Detach the bridge hook before the context it drains is destroyed.
+  kwxApp_ClearPostDispatchHook();
+
   if (kwx_g_context != nullptr) {
     // Release the callback slots while the context is still alive.
     kwx_host_release_callbacks(kwx_g_context);
@@ -292,6 +408,7 @@ void kwx_runtime_shutdown() {
   if (kwx_g_runtime != nullptr) {
     JS_FreeRuntime(kwx_g_runtime);
     kwx_g_runtime = nullptr;
+    kwx_g_stack_top_thread = std::thread::id();
   }
 }
 
@@ -300,6 +417,8 @@ JSContext *kwx_runtime_context() { return kwx_g_context; }
 JSRuntime *kwx_runtime_jsruntime() { return kwx_g_runtime; }
 
 void kwx_host_drain_jobs() {
+  const KwxRuntimeGuard guard;
+
   if (kwx_g_runtime == nullptr) {
     return;
   }
@@ -316,6 +435,12 @@ void kwx_host_drain_jobs() {
 }
 
 bool kwx_runtime_eval_file(const std::string &path, int &exit_code) {
+  // The module body and main() are JS, so this entry must be serialized like any
+  // other. It stays held across `run()` only until the run() thunk itself calls
+  // SuspendIfBlocking() (see KWX_BLOCKING_ENTRIES in gen_bindings.cpp), which is
+  // what lets worker bodies execute while the GUI thread is parked in the loop.
+  const KwxRuntimeGuard guard;
+
   KwxTraceMark("run-main-begin");
 
   exit_code = 0;
@@ -374,6 +499,13 @@ void kwx_runtime_set_args(const std::vector<std::string> &args) {
 const std::vector<std::string> &kwx_runtime_arguments() { return kwx_g_args; }
 
 void kwx_runtime_set_exit_code(int code) {
+  // First request wins. A handler's exit(N) is consumed and the event loop
+  // unwinds, but the entry module keeps running: its trailing exit(main()) then
+  // reports main()'s return value. Overwriting would replace N with that value
+  // (usually 0), so the first, deliberate request is the one that counts.
+  if (kwx_g_exit_requested) {
+    return;
+  }
   kwx_g_exit_code = code;
   kwx_g_exit_requested = true;
 }
@@ -387,11 +519,17 @@ bool kwx_host_consume_exit_exception(JSContext *ctx) {
     JSValue flag = JS_GetPropertyStr(ctx, exception, "__kwx_exit");
     if (JS_ToBool(ctx, flag) > 0) {
       is_exit = true;
+      // The sentinel may omit `code` (a hand-built sentinel, or an older
+      // kwx_platform build). Only overwrite the code already recorded by
+      // __kwx_set_exit_code() when the exception actually carries a number;
+      // JS_ToInt32 on undefined would write 0 and clobber a real exit code.
       JSValue code = JS_GetPropertyStr(ctx, exception, "code");
-      std::int32_t value = 0;
-      std::ignore = JS_ToInt32(ctx, &value, code);
+      if (JS_IsNumber(code)) {
+        std::int32_t value = 0;
+        std::ignore = JS_ToInt32(ctx, &value, code);
+        kwx_runtime_set_exit_code(value);
+      }
       JS_FreeValue(ctx, code);
-      kwx_runtime_set_exit_code(value);
     }
     JS_FreeValue(ctx, flag);
   }

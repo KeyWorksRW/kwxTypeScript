@@ -23,6 +23,66 @@ export class wxVarVScrollHelper {
     lib.symbols.wxVarVScrollHelper_SetOnOnGetRowHeight(this._ptr, pFunction);
   }
 
+  SetOnOnGetRowHeightWithData(pFunction: Pointer, data: Pointer): void {
+    lib.symbols.wxVarVScrollHelper_SetOnOnGetRowHeightWithData(this._ptr, pFunction, data);
+  }
+
+  SetOnGetRowHeightResult(result: number): void {
+    lib.symbols.wxVarVScrollHelper_SetOnGetRowHeightResult(this._ptr, result);
+  }
+
+  GetPendingRow(): number {
+    return lib.symbols.wxVarVScrollHelper_GetPendingRow(this._ptr);
+  }
+
+  SetRowCount(rowCount: bigint): void {
+    lib.symbols.wxVarVScrollHelper_SetRowCount(this._ptr, rowCount);
+  }
+
+  GetRowCount(): bigint {
+    return lib.symbols.wxVarVScrollHelper_GetRowCount(this._ptr) as bigint;
+  }
+
+  GetVisibleBegin(): bigint {
+    return lib.symbols.wxVarVScrollHelper_GetVisibleBegin(this._ptr) as bigint;
+  }
+
+  GetVisibleEnd(): bigint {
+    return lib.symbols.wxVarVScrollHelper_GetVisibleEnd(this._ptr) as bigint;
+  }
+
+  IsRowVisible(row: bigint): boolean {
+    return (lib.symbols.wxVarVScrollHelper_IsRowVisible(this._ptr, row) as number) !== 0;
+  }
+
+  RefreshRow(row: bigint): void {
+    lib.symbols.wxVarVScrollHelper_RefreshRow(this._ptr, row);
+  }
+
+  RefreshRows(from_: bigint, to: bigint): void {
+    lib.symbols.wxVarVScrollHelper_RefreshRows(this._ptr, from_, to);
+  }
+
+  ScrollRows(rows: number): boolean {
+    return (lib.symbols.wxVarVScrollHelper_ScrollRows(this._ptr, rows) as number) !== 0;
+  }
+
+  ScrollRowPages(pages: number): boolean {
+    return (lib.symbols.wxVarVScrollHelper_ScrollRowPages(this._ptr, pages) as number) !== 0;
+  }
+
+  ScrollToRow(row: bigint): boolean {
+    return (lib.symbols.wxVarVScrollHelper_ScrollToRow(this._ptr, row) as number) !== 0;
+  }
+
+  RefreshAll(): void {
+    lib.symbols.wxVarVScrollHelper_RefreshAll(this._ptr);
+  }
+
+  EnablePhysicalScrolling(scrolling: boolean): void {
+    lib.symbols.wxVarVScrollHelper_EnablePhysicalScrolling(this._ptr, scrolling ? 1 : 0);
+  }
+
 }
 
 /** Wraps a pointer to an object owned by wxWidgets; Delete() is a no-op. */

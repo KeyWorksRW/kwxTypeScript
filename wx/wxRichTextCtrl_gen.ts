@@ -2,15 +2,21 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
 import { wxControl } from "./wxControl_gen.ts";
+import { wxBitmap } from "./wxBitmap_gen.ts";
+import { wxCommandProcessor } from "./wxCommandProcessor_gen.ts";
+import { wxCursor } from "./wxCursor_gen.ts";
 import { wxMenu } from "./wxMenu_gen.ts";
+import { wxPoint } from "./wxPoint_gen.ts";
+import { wxRect } from "./wxRect_gen.ts";
 import { wxRichTextObject } from "./wxRichTextObject_gen.ts";
 import { wxRichTextParagraphLayoutBox } from "./wxRichTextParagraphLayoutBox_gen.ts";
 import { wxRichTextStyleSheet } from "./wxRichTextStyleSheet_gen.ts";
 import { wxString } from "./wxString_gen.ts";
 import { wxTextAttr } from "./wxTextAttr_gen.ts";
-import type { wxClosure } from "./wxClosure_gen.ts";
+import { wxWindow } from "./wxWindow_gen.ts";
 import type { wxRichTextBox } from "./wxRichTextBox_gen.ts";
 import type { wxRichTextBuffer } from "./wxRichTextBuffer_gen.ts";
 import type { wxRichTextField } from "./wxRichTextField_gen.ts";
@@ -37,15 +43,23 @@ export class wxRichTextCtrl extends wxControl {
     return (lib.symbols.wxRichTextCtrl_EndSuppressUndo(this._ptr) as number) !== 0;
   }
 
-  GetCommandProcessor(): Pointer {
-    return lib.symbols.wxRichTextCtrl_GetCommandProcessor(this._ptr);
+  GetCommandProcessor(): wxCommandProcessor | null {
+    const rawPtr = lib.symbols.wxRichTextCtrl_GetCommandProcessor(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxCommandProcessor(rawPtr, true);
   }
 
-  WriteField(fieldType: Pointer, properties: Pointer, textAttr: Pointer): wxRichTextField | null {
-    const rawPtr = lib.symbols.wxRichTextCtrl_WriteField(this._ptr, fieldType, properties, textAttr);
-    if (rawPtr === null) return null;
-    const WrapperClass = getClass<wxRichTextField>("wxRichTextField");
-    return new WrapperClass(rawPtr, true);
+  WriteField(fieldType: string | Pointer, properties: Pointer, textAttr: Pointer): wxRichTextField | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof fieldType === "string") __s0 = createWxString(fieldType);
+      const rawPtr = lib.symbols.wxRichTextCtrl_WriteField(this._ptr, __s0 ? __s0.ptr : (fieldType as Pointer), properties, textAttr);
+      if (rawPtr === null) return null;
+      const WrapperClass = getClass<wxRichTextField>("wxRichTextField");
+      return new WrapperClass(rawPtr, true);
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   WriteTable(rows: number, cols: number, tableAttr: Pointer, cellAttr: Pointer): wxRichTextTable | null {
@@ -228,8 +242,14 @@ export class wxRichTextCtrl extends wxControl {
     return (lib.symbols.wxRichTextCtrl_SetDefaultStyleToCursorStyle(this._ptr) as number) !== 0;
   }
 
-  AddParagraph(text: Pointer, start: Pointer, end: Pointer): void {
-    lib.symbols.wxRichTextCtrl_AddParagraph(this._ptr, text, start, end);
+  AddParagraph(text: string | Pointer, start: Pointer, end: Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof text === "string") __s0 = createWxString(text);
+      lib.symbols.wxRichTextCtrl_AddParagraph(this._ptr, __s0 ? __s0.ptr : (text as Pointer), start, end);
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   AddImage(image: Pointer, start: Pointer, end: Pointer): void {
@@ -272,44 +292,80 @@ export class wxRichTextCtrl extends wxControl {
     return (lib.symbols.wxRichTextCtrl_EndAllStyles(this._ptr) as number) !== 0;
   }
 
-  BeginCharacterStyle(name: Pointer): boolean {
-    return (lib.symbols.wxRichTextCtrl_BeginCharacterStyle(this._ptr, name) as number) !== 0;
+  BeginCharacterStyle(name: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof name === "string") __s0 = createWxString(name);
+      return (lib.symbols.wxRichTextCtrl_BeginCharacterStyle(this._ptr, __s0 ? __s0.ptr : (name as Pointer)) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   EndCharacterStyle(): boolean {
     return (lib.symbols.wxRichTextCtrl_EndCharacterStyle(this._ptr) as number) !== 0;
   }
 
-  BeginParagraphStyle(name: Pointer): boolean {
-    return (lib.symbols.wxRichTextCtrl_BeginParagraphStyle(this._ptr, name) as number) !== 0;
+  BeginParagraphStyle(name: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof name === "string") __s0 = createWxString(name);
+      return (lib.symbols.wxRichTextCtrl_BeginParagraphStyle(this._ptr, __s0 ? __s0.ptr : (name as Pointer)) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   EndParagraphStyle(): boolean {
     return (lib.symbols.wxRichTextCtrl_EndParagraphStyle(this._ptr) as number) !== 0;
   }
 
-  BeginListStyle(name: Pointer, level: number, number: number): boolean {
-    return (lib.symbols.wxRichTextCtrl_BeginListStyle(this._ptr, name, level, number) as number) !== 0;
+  BeginListStyle(name: string | Pointer, level: number, number: number): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof name === "string") __s0 = createWxString(name);
+      return (lib.symbols.wxRichTextCtrl_BeginListStyle(this._ptr, __s0 ? __s0.ptr : (name as Pointer), level, number) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   EndListStyle(): boolean {
     return (lib.symbols.wxRichTextCtrl_EndListStyle(this._ptr) as number) !== 0;
   }
 
-  SetListStyle(start: bigint, end: bigint, defName: Pointer, flags: number, startFrom: number, specifiedLevel: number): boolean {
-    return (lib.symbols.wxRichTextCtrl_SetListStyle(this._ptr, start, end, defName, flags, startFrom, specifiedLevel) as number) !== 0;
+  SetListStyle(start: bigint, end: bigint, defName: string | Pointer, flags: number, startFrom: number, specifiedLevel: number): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof defName === "string") __s0 = createWxString(defName);
+      return (lib.symbols.wxRichTextCtrl_SetListStyle(this._ptr, start, end, __s0 ? __s0.ptr : (defName as Pointer), flags, startFrom, specifiedLevel) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   ClearListStyle(start: bigint, end: bigint, flags: number): boolean {
     return (lib.symbols.wxRichTextCtrl_ClearListStyle(this._ptr, start, end, flags) as number) !== 0;
   }
 
-  NumberList(start: bigint, end: bigint, defName: Pointer, flags: number, startFrom: number, specifiedLevel: number): boolean {
-    return (lib.symbols.wxRichTextCtrl_NumberList(this._ptr, start, end, defName, flags, startFrom, specifiedLevel) as number) !== 0;
+  NumberList(start: bigint, end: bigint, defName: string | Pointer, flags: number, startFrom: number, specifiedLevel: number): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof defName === "string") __s0 = createWxString(defName);
+      return (lib.symbols.wxRichTextCtrl_NumberList(this._ptr, start, end, __s0 ? __s0.ptr : (defName as Pointer), flags, startFrom, specifiedLevel) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
   }
 
-  PromoteList(promoteBy: number, start: bigint, end: bigint, defName: Pointer, flags: number, specifiedLevel: number): boolean {
-    return (lib.symbols.wxRichTextCtrl_PromoteList(this._ptr, promoteBy, start, end, defName, flags, specifiedLevel) as number) !== 0;
+  PromoteList(promoteBy: number, start: bigint, end: bigint, defName: string | Pointer, flags: number, specifiedLevel: number): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof defName === "string") __s0 = createWxString(defName);
+      return (lib.symbols.wxRichTextCtrl_PromoteList(this._ptr, promoteBy, start, end, __s0 ? __s0.ptr : (defName as Pointer), flags, specifiedLevel) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   ApplyStyle(def: Pointer): boolean {
@@ -472,6 +528,14 @@ export class wxRichTextCtrl extends wxControl {
     return lib.symbols.wxRichTextCtrl_GetAdjustedCaretPosition(this._ptr, caretPosition) as bigint;
   }
 
+  GetCaretPosition(): bigint {
+    return lib.symbols.wxRichTextCtrl_GetCaretPosition(this._ptr) as bigint;
+  }
+
+  SetMargins(left: number, top: number): boolean {
+    return (lib.symbols.wxRichTextCtrl_SetMargins(this._ptr, left, top) as number) !== 0;
+  }
+
   FindNextWordPosition(direction: number): bigint {
     return lib.symbols.wxRichTextCtrl_FindNextWordPosition(this._ptr, direction) as bigint;
   }
@@ -488,20 +552,276 @@ export class wxRichTextCtrl extends wxControl {
     lib.symbols.wxRichTextCtrl_GetFirstVisiblePoint(this._ptr, x, y);
   }
 
+  CalcScrolledPosition(x: number, y: number, xx: Pointer, yy: Pointer): void {
+    lib.symbols.wxRichTextCtrl_CalcScrolledPosition(this._ptr, x, y, xx, yy);
+  }
+
+  CalcUnscrolledPosition(x: number, y: number, xx: Pointer, yy: Pointer): void {
+    lib.symbols.wxRichTextCtrl_CalcUnscrolledPosition(this._ptr, x, y, xx, yy);
+  }
+
+  DisableAutoScrollOutside(): void {
+    lib.symbols.wxRichTextCtrl_DisableAutoScrollOutside(this._ptr);
+  }
+
+  DisableAutoscrollWithoutCapture(): void {
+    lib.symbols.wxRichTextCtrl_DisableAutoscrollWithoutCapture(this._ptr);
+  }
+
+  DisableKeyboardScrolling(): void {
+    lib.symbols.wxRichTextCtrl_DisableKeyboardScrolling(this._ptr);
+  }
+
+  EnableAutoscrollWithoutCapture(): void {
+    lib.symbols.wxRichTextCtrl_EnableAutoscrollWithoutCapture(this._ptr);
+  }
+
+  EnableScrolling(x_scrolling: boolean, y_scrolling: boolean): void {
+    lib.symbols.wxRichTextCtrl_EnableScrolling(this._ptr, x_scrolling ? 1 : 0, y_scrolling ? 1 : 0);
+  }
+
+  GetScrollLines(orient: number): number {
+    return lib.symbols.wxRichTextCtrl_GetScrollLines(this._ptr, orient);
+  }
+
+  GetScrollPageSize(orient: number): number {
+    return lib.symbols.wxRichTextCtrl_GetScrollPageSize(this._ptr, orient);
+  }
+
+  GetScrollPixelsPerUnit(pixelsPerUnitX: Pointer, pixelsPerUnitY: Pointer): void {
+    lib.symbols.wxRichTextCtrl_GetScrollPixelsPerUnit(this._ptr, pixelsPerUnitX, pixelsPerUnitY);
+  }
+
+  GetTargetRect(): wxRect | null {
+    const rawPtr = lib.symbols.wxRichTextCtrl_GetTargetRect(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxRect(rawPtr);
+  }
+
+  GetTargetWindow(): wxWindow | null {
+    const rawPtr = lib.symbols.wxRichTextCtrl_GetTargetWindow(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxWindow(rawPtr, true);
+  }
+
+  GetViewStart(x: Pointer, y: Pointer): void {
+    lib.symbols.wxRichTextCtrl_GetViewStart(this._ptr, x, y);
+  }
+
+  GetViewStartPoint(): wxPoint | null {
+    const rawPtr = lib.symbols.wxRichTextCtrl_GetViewStartPoint(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxPoint(rawPtr);
+  }
+
+  IsAutoScrolling(): boolean {
+    return (lib.symbols.wxRichTextCtrl_IsAutoScrolling(this._ptr) as number) !== 0;
+  }
+
+  IsScrollbarShown(orient: number): boolean {
+    return (lib.symbols.wxRichTextCtrl_IsScrollbarShown(this._ptr, orient) as number) !== 0;
+  }
+
+  Scroll(x: number, y: number): void {
+    lib.symbols.wxRichTextCtrl_Scroll(this._ptr, x, y);
+  }
+
+  SetScaleXY(xs: number, ys: number): void {
+    lib.symbols.wxRichTextCtrl_SetScaleXY(this._ptr, xs, ys);
+  }
+
+  GetScaleX(): number {
+    return lib.symbols.wxRichTextCtrl_GetScaleX(this._ptr);
+  }
+
+  GetScaleY(): number {
+    return lib.symbols.wxRichTextCtrl_GetScaleY(this._ptr);
+  }
+
+  SetScrollPageSize(orient: number, pageSize: number): void {
+    lib.symbols.wxRichTextCtrl_SetScrollPageSize(this._ptr, orient, pageSize);
+  }
+
+  SetScrollRate(xstep: number, ystep: number): void {
+    lib.symbols.wxRichTextCtrl_SetScrollRate(this._ptr, xstep, ystep);
+  }
+
+  SetScrollbars(pixelsPerUnitX: number, pixelsPerUnitY: number, noUnitsX: number, noUnitsY: number, xPos: number, yPos: number, noRefresh: boolean): void {
+    lib.symbols.wxRichTextCtrl_SetScrollbars(this._ptr, pixelsPerUnitX, pixelsPerUnitY, noUnitsX, noUnitsY, xPos, yPos, noRefresh ? 1 : 0);
+  }
+
+  StopAutoScrolling(): void {
+    lib.symbols.wxRichTextCtrl_StopAutoScrolling(this._ptr);
+  }
+
+  AdjustScrollbars(): void {
+    lib.symbols.wxRichTextCtrl_AdjustScrollbars(this._ptr);
+  }
+
+  GetBufferBitmap(): wxBitmap | null {
+    const rawPtr = lib.symbols.wxRichTextCtrl_GetBufferBitmap(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxBitmap(rawPtr, true);
+  }
+
+  GetCaretPositionForDefaultStyle(): bigint {
+    return lib.symbols.wxRichTextCtrl_GetCaretPositionForDefaultStyle(this._ptr) as bigint;
+  }
+
+  SetCaretPositionForDefaultStyle(pos: bigint): void {
+    lib.symbols.wxRichTextCtrl_SetCaretPositionForDefaultStyle(this._ptr, pos);
+  }
+
+  IsDefaultStyleShowing(): boolean {
+    return (lib.symbols.wxRichTextCtrl_IsDefaultStyleShowing(this._ptr) as number) !== 0;
+  }
+
+  EnableImages(enable: boolean): void {
+    lib.symbols.wxRichTextCtrl_EnableImages(this._ptr, enable ? 1 : 0);
+  }
+
+  GetImagesEnabled(): boolean {
+    return (lib.symbols.wxRichTextCtrl_GetImagesEnabled(this._ptr) as number) !== 0;
+  }
+
+  EnableDelayedImageLoading(enable: boolean): void {
+    lib.symbols.wxRichTextCtrl_EnableDelayedImageLoading(this._ptr, enable ? 1 : 0);
+  }
+
+  GetDelayedImageLoading(): boolean {
+    return (lib.symbols.wxRichTextCtrl_GetDelayedImageLoading(this._ptr) as number) !== 0;
+  }
+
+  ProcessDelayedImageLoading(refresh: boolean): boolean {
+    return (lib.symbols.wxRichTextCtrl_ProcessDelayedImageLoading(this._ptr, refresh ? 1 : 0) as number) !== 0;
+  }
+
+  RequestDelayedImageProcessing(): void {
+    lib.symbols.wxRichTextCtrl_RequestDelayedImageProcessing(this._ptr);
+  }
+
+  GetVisibleLineForCaretPosition(caretPosition: bigint): Pointer {
+    return lib.symbols.wxRichTextCtrl_GetVisibleLineForCaretPosition(this._ptr, caretPosition);
+  }
+
+  MoveCaretBack(oldPosition: bigint): void {
+    lib.symbols.wxRichTextCtrl_MoveCaretBack(this._ptr, oldPosition);
+  }
+
+  MoveCaretForward(oldPosition: bigint): void {
+    lib.symbols.wxRichTextCtrl_MoveCaretForward(this._ptr, oldPosition);
+  }
+
+  PositionToCoords(pos: bigint): wxPoint | null {
+    const rawPtr = lib.symbols.wxRichTextCtrl_PositionToCoords(this._ptr, pos);
+    if (rawPtr === null) return null;
+    return new wxPoint(rawPtr);
+  }
+
+  Invalidate(): void {
+    lib.symbols.wxRichTextCtrl_Invalidate(this._ptr);
+  }
+
+  SetModified(modified: boolean): void {
+    lib.symbols.wxRichTextCtrl_SetModified(this._ptr, modified ? 1 : 0);
+  }
+
+  EmptyUndoBuffer(): void {
+    lib.symbols.wxRichTextCtrl_EmptyUndoBuffer(this._ptr);
+  }
+
+  BeginBatchUndo(cmdName: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof cmdName === "string") __s0 = createWxString(cmdName);
+      return (lib.symbols.wxRichTextCtrl_BeginBatchUndo(this._ptr, __s0 ? __s0.ptr : (cmdName as Pointer)) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  EndBatchUndo(): boolean {
+    return (lib.symbols.wxRichTextCtrl_EndBatchUndo(this._ptr) as number) !== 0;
+  }
+
+  BatchingUndo(): boolean {
+    return (lib.symbols.wxRichTextCtrl_BatchingUndo(this._ptr) as number) !== 0;
+  }
+
+  SuppressingUndo(): boolean {
+    return (lib.symbols.wxRichTextCtrl_SuppressingUndo(this._ptr) as number) !== 0;
+  }
+
+  DeleteSelectedContent(newPos: Pointer): boolean {
+    return (lib.symbols.wxRichTextCtrl_DeleteSelectedContent(this._ptr, newPos) as number) !== 0;
+  }
+
+  ExtendSelection(oldPosition: bigint, newPosition: bigint, flags: number): boolean {
+    return (lib.symbols.wxRichTextCtrl_ExtendSelection(this._ptr, oldPosition, newPosition, flags) as number) !== 0;
+  }
+
+  KeyboardNavigate(keyCode: number, flags: number): boolean {
+    return (lib.symbols.wxRichTextCtrl_KeyboardNavigate(this._ptr, keyCode, flags) as number) !== 0;
+  }
+
+  IsRTFSupported(): boolean {
+    return (lib.symbols.wxRichTextCtrl_IsRTFSupported(this._ptr) as number) !== 0;
+  }
+
+  GetRTFValue(): Pointer {
+    return lib.symbols.wxRichTextCtrl_GetRTFValue(this._ptr);  // caller-owned buffer: free with wxCFree
+  }
+
+  SetRTFValue(value: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof value === "string") __s0 = createWxString(value);
+      lib.symbols.wxRichTextCtrl_SetRTFValue(this._ptr, __s0 ? __s0.ptr : (value as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
+  }
+
+  GetLineHeight(): number {
+    return lib.symbols.wxRichTextCtrl_GetLineHeight(this._ptr);
+  }
+
+  SetLineHeight(height: number): void {
+    lib.symbols.wxRichTextCtrl_SetLineHeight(this._ptr, height);
+  }
+
+  GetTextCursor(): wxCursor | null {
+    const rawPtr = lib.symbols.wxRichTextCtrl_GetTextCursor(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxCursor(rawPtr);
+  }
+
+  GetURLCursor(): wxCursor | null {
+    const rawPtr = lib.symbols.wxRichTextCtrl_GetURLCursor(this._ptr);
+    if (rawPtr === null) return null;
+    return new wxCursor(rawPtr);
+  }
+
   GetValue(): wxString | null {
     const rawPtr = lib.symbols.wxRichTextCtrl_GetValue(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
-  SetValue(value: Pointer): void {
-    lib.symbols.wxRichTextCtrl_SetValue(this._ptr, value);
+  SetValue(value: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof value === "string") __s0 = createWxString(value);
+      lib.symbols.wxRichTextCtrl_SetValue(this._ptr, __s0 ? __s0.ptr : (value as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   GetRange(from_: bigint, toPos: bigint): wxString | null {
     const rawPtr = lib.symbols.wxRichTextCtrl_GetRange(this._ptr, from_, toPos);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   GetLineLength(lineNo: bigint): number {
@@ -511,7 +831,7 @@ export class wxRichTextCtrl extends wxControl {
   GetLineText(lineNo: bigint): wxString | null {
     const rawPtr = lib.symbols.wxRichTextCtrl_GetLineText(this._ptr, lineNo);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   GetNumberOfLines(): number {
@@ -557,7 +877,7 @@ export class wxRichTextCtrl extends wxControl {
   GetStringSelection(): wxString | null {
     const rawPtr = lib.symbols.wxRichTextCtrl_GetStringSelection(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
   GetInsertionPoint(): bigint {
@@ -576,42 +896,78 @@ export class wxRichTextCtrl extends wxControl {
     lib.symbols.wxRichTextCtrl_SetInsertionPointEnd(this._ptr);
   }
 
-  WriteText(text: Pointer): void {
-    lib.symbols.wxRichTextCtrl_WriteText(this._ptr, text);
+  WriteText(text: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof text === "string") __s0 = createWxString(text);
+      lib.symbols.wxRichTextCtrl_WriteText(this._ptr, __s0 ? __s0.ptr : (text as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
-  AppendText(text: Pointer): void {
-    lib.symbols.wxRichTextCtrl_AppendText(this._ptr, text);
+  AppendText(text: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof text === "string") __s0 = createWxString(text);
+      lib.symbols.wxRichTextCtrl_AppendText(this._ptr, __s0 ? __s0.ptr : (text as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   Clear(): void {
     lib.symbols.wxRichTextCtrl_Clear(this._ptr);
   }
 
-  Replace(from_: bigint, toPos: bigint, value: Pointer): void {
-    lib.symbols.wxRichTextCtrl_Replace(this._ptr, from_, toPos, value);
+  Replace(from_: bigint, toPos: bigint, value: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof value === "string") __s0 = createWxString(value);
+      lib.symbols.wxRichTextCtrl_Replace(this._ptr, from_, toPos, __s0 ? __s0.ptr : (value as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   Remove(from_: bigint, toPos: bigint): void {
     lib.symbols.wxRichTextCtrl_Remove(this._ptr, from_, toPos);
   }
 
-  LoadFile(file: Pointer, type_: number): boolean {
-    return (lib.symbols.wxRichTextCtrl_LoadFile(this._ptr, file, type_) as number) !== 0;
+  LoadFile(file: string | Pointer, type_: number): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof file === "string") __s0 = createWxString(file);
+      return (lib.symbols.wxRichTextCtrl_LoadFile(this._ptr, __s0 ? __s0.ptr : (file as Pointer), type_) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
   }
 
-  SaveFile(file: Pointer, type_: number): boolean {
-    return (lib.symbols.wxRichTextCtrl_SaveFile(this._ptr, file, type_) as number) !== 0;
+  SaveFile(file: string | Pointer, type_: number): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof file === "string") __s0 = createWxString(file);
+      return (lib.symbols.wxRichTextCtrl_SaveFile(this._ptr, __s0 ? __s0.ptr : (file as Pointer), type_) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   GetFilename(): wxString | null {
     const rawPtr = lib.symbols.wxRichTextCtrl_GetFilename(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
+    return new wxString(rawPtr);
   }
 
-  SetFilename(filename: Pointer): void {
-    lib.symbols.wxRichTextCtrl_SetFilename(this._ptr, filename);
+  SetFilename(filename: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof filename === "string") __s0 = createWxString(filename);
+      lib.symbols.wxRichTextCtrl_SetFilename(this._ptr, __s0 ? __s0.ptr : (filename as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   Undo(): void {
@@ -677,7 +1033,7 @@ export class wxRichTextCtrl extends wxControl {
   GetDefaultStyle(): wxTextAttr | null {
     const rawPtr = lib.symbols.wxRichTextCtrl_GetDefaultStyle(this._ptr);
     if (rawPtr === null) return null;
-    return new wxTextAttr(rawPtr, true);
+    return new wxTextAttr(rawPtr);
   }
 
   override SetFont(font: Pointer): boolean {
@@ -816,24 +1172,45 @@ export class wxRichTextCtrl extends wxControl {
     return (lib.symbols.wxRichTextCtrl_EndNumberedBullet(this._ptr) as number) !== 0;
   }
 
-  BeginSymbolBullet(symbol: Pointer, leftIndent: number, leftSubIndent: number, bulletStyle: number): boolean {
-    return (lib.symbols.wxRichTextCtrl_BeginSymbolBullet(this._ptr, symbol, leftIndent, leftSubIndent, bulletStyle) as number) !== 0;
+  BeginSymbolBullet(symbol: string | Pointer, leftIndent: number, leftSubIndent: number, bulletStyle: number): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof symbol === "string") __s0 = createWxString(symbol);
+      return (lib.symbols.wxRichTextCtrl_BeginSymbolBullet(this._ptr, __s0 ? __s0.ptr : (symbol as Pointer), leftIndent, leftSubIndent, bulletStyle) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   EndSymbolBullet(): boolean {
     return (lib.symbols.wxRichTextCtrl_EndSymbolBullet(this._ptr) as number) !== 0;
   }
 
-  BeginStandardBullet(bulletName: Pointer, leftIndent: number, leftSubIndent: number, bulletStyle: number): boolean {
-    return (lib.symbols.wxRichTextCtrl_BeginStandardBullet(this._ptr, bulletName, leftIndent, leftSubIndent, bulletStyle) as number) !== 0;
+  BeginStandardBullet(bulletName: string | Pointer, leftIndent: number, leftSubIndent: number, bulletStyle: number): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof bulletName === "string") __s0 = createWxString(bulletName);
+      return (lib.symbols.wxRichTextCtrl_BeginStandardBullet(this._ptr, __s0 ? __s0.ptr : (bulletName as Pointer), leftIndent, leftSubIndent, bulletStyle) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   EndStandardBullet(): boolean {
     return (lib.symbols.wxRichTextCtrl_EndStandardBullet(this._ptr) as number) !== 0;
   }
 
-  BeginURL(url: Pointer, characterStyle: Pointer): boolean {
-    return (lib.symbols.wxRichTextCtrl_BeginURL(this._ptr, url, characterStyle) as number) !== 0;
+  BeginURL(url: string | Pointer, characterStyle: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    let __s1: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof url === "string") __s0 = createWxString(url);
+      if (typeof characterStyle === "string") __s1 = createWxString(characterStyle);
+      return (lib.symbols.wxRichTextCtrl_BeginURL(this._ptr, __s0 ? __s0.ptr : (url as Pointer), __s1 ? __s1.ptr : (characterStyle as Pointer)) as number) !== 0;
+    } finally {
+      __s1?.Delete();
+      __s0?.Delete();
+    }
   }
 
   EndURL(): boolean {
@@ -844,8 +1221,14 @@ export class wxRichTextCtrl extends wxControl {
     return (lib.symbols.wxRichTextCtrl_WriteImage(this._ptr, image, bitmapType, textAttr) as number) !== 0;
   }
 
-  WriteImageFile(filename: Pointer, bitmapType: number, textAttr: Pointer): boolean {
-    return (lib.symbols.wxRichTextCtrl_WriteImageFile(this._ptr, filename, bitmapType, textAttr) as number) !== 0;
+  WriteImageFile(filename: string | Pointer, bitmapType: number, textAttr: Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof filename === "string") __s0 = createWxString(filename);
+      return (lib.symbols.wxRichTextCtrl_WriteImageFile(this._ptr, __s0 ? __s0.ptr : (filename as Pointer), bitmapType, textAttr) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   Newline(): boolean {
@@ -864,8 +1247,14 @@ export class wxRichTextCtrl extends wxControl {
     lib.symbols.wxTextEntry_ForwardEnableTextChangedEvents(this._ptr, enable ? 1 : 0);
   }
 
-  ChangeValue(value: Pointer): void {
-    lib.symbols.wxTextEntry_ChangeValue(this._ptr, value);
+  ChangeValue(value: string | Pointer): void {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof value === "string") __s0 = createWxString(value);
+      lib.symbols.wxTextEntry_ChangeValue(this._ptr, __s0 ? __s0.ptr : (value as Pointer));
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   IsEmpty(): boolean {
@@ -884,18 +1273,20 @@ export class wxRichTextCtrl extends wxControl {
     lib.symbols.wxTextEntry_ForceUpper(this._ptr);
   }
 
-  SetHint(hint: Pointer): boolean {
-    return (lib.symbols.wxTextEntry_SetHint(this._ptr, hint) as number) !== 0;
+  SetHint(hint: string | Pointer): boolean {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof hint === "string") __s0 = createWxString(hint);
+      return (lib.symbols.wxTextEntry_SetHint(this._ptr, __s0 ? __s0.ptr : (hint as Pointer)) as number) !== 0;
+    } finally {
+      __s0?.Delete();
+    }
   }
 
   GetHint(): wxString | null {
     const rawPtr = lib.symbols.wxTextEntry_GetHint(this._ptr);
     if (rawPtr === null) return null;
-    return new wxString(rawPtr, true);
-  }
-
-  SetMargins(left: number, top: number): boolean {
-    return (lib.symbols.wxTextEntry_SetMargins(this._ptr, left, top) as number) !== 0;
+    return new wxString(rawPtr);
   }
 
   GetMargins(left: Pointer, top: Pointer): void {
@@ -906,12 +1297,24 @@ export class wxRichTextCtrl extends wxControl {
     return (lib.symbols.wxTextEntry_AutoComplete(this._ptr, count, items) as number) !== 0;
   }
 
+  AutoCompleteStrings(items: Pointer): boolean {
+    return (lib.symbols.wxTextEntry_AutoCompleteStrings(this._ptr, items) as number) !== 0;
+  }
+
   AutoCompleteFileNames(): boolean {
     return (lib.symbols.wxTextEntry_AutoCompleteFileNames(this._ptr) as number) !== 0;
   }
 
   AutoCompleteDirectories(): boolean {
     return (lib.symbols.wxTextEntry_AutoCompleteDirectories(this._ptr) as number) !== 0;
+  }
+
+  AutoCompleteCompleter(completer: Pointer): boolean {
+    return (lib.symbols.wxTextEntry_AutoCompleteCompleter(this._ptr, completer) as number) !== 0;
+  }
+
+  SetCompleter(completer: Pointer): void {
+    lib.symbols.wxTextEntry_SetCompleter(this._ptr, completer);
   }
 
 }

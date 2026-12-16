@@ -2,31 +2,24 @@
 
 import { lib } from "./kwx_ffi_gen.ts";
 import { getClass, registerClass } from "./kwx_class_registry_gen.ts";
+import { createWxString } from "./kwx_helpers_gen.ts";
 import { Pointer } from "kwx/platform";
+import { wxObject } from "./wxObject_gen.ts";
 import type { wxAcceleratorEntry } from "./wxAcceleratorEntry_gen.ts";
 
-export class wxAcceleratorTable {
-  protected readonly _ptr: Pointer;
-  protected _borrowed: boolean = false;
-  protected _disposed: boolean = false;
-
-  constructor(ptr: Pointer, borrowed: boolean = false) {
-    this._ptr = ptr;
-    this._borrowed = borrowed;
-  }
-
+export class wxAcceleratorTable extends wxObject {
   /** Returns the underlying native pointer. */
-  get ptr(): Pointer {
+  override get ptr(): Pointer {
     return this._ptr;
   }
 
-  Delete(): void {
+  override Delete(): void {
     if (this._disposed || this._borrowed) return;
     this._disposed = true;
     lib.symbols.wxAcceleratorTable_Delete(this._ptr);
   }
 
-  [Symbol.dispose](): void {
+  override [Symbol.dispose](): void {
     this.Delete();
   }
 
@@ -41,12 +34,22 @@ export class wxAcceleratorTable {
     return new WrapperClass(rawPtr, true);
   }
 
+  Ok(): boolean {
+    return (lib.symbols.wxAcceleratorTable_Ok(this._ptr) as number) !== 0;
+  }
+
 }
 
-export function createWxAcceleratorTableFromResource(resource: Pointer): wxAcceleratorTable | null {
-    const rawPtr = lib.symbols.wxAcceleratorTable_CreateFromResource(resource);
-    if (rawPtr === null) return null;
-    return new wxAcceleratorTable(rawPtr);
+export function createWxAcceleratorTableFromResource(resource: string | Pointer): wxAcceleratorTable | null {
+    let __s0: ReturnType<typeof createWxString> | null = null;
+    try {
+      if (typeof resource === "string") __s0 = createWxString(resource);
+      const rawPtr = lib.symbols.wxAcceleratorTable_CreateFromResource(__s0 ? __s0.ptr : (resource as Pointer));
+      if (rawPtr === null) return null;
+      return new wxAcceleratorTable(rawPtr);
+    } finally {
+      __s0?.Delete();
+    }
 }
 
 export function createWxAcceleratorTable(count: number, entries: Pointer): wxAcceleratorTable | null {
